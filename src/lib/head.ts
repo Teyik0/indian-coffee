@@ -3,7 +3,7 @@
  * `string`. Un tableau littéral mêlant des objets de formes différentes — l'un
  * avec `type`, l'autre sans — est inféré comme une union où TypeScript ajoute
  * `type?: undefined`, ce qui viole cette signature et fait échouer en silence la
- * surcharge de `route.page`, jusqu'à faire perdre le typage du loader.
+ * signature de `head`, jusqu'à faire perdre le typage du loader.
  *
  * Ces helpers vérifient chaque entrée séparément et renvoient un tableau
  * homogène.

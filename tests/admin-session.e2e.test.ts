@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { or } from "drizzle-orm";
 import { db, eq } from "@/api/lib/db";
 import { auth } from "@/api/plugins/better-auth.plugin";
@@ -11,6 +11,13 @@ const TEST_EMAIL = "e2e-session@indiancoffee.test";
 const TEST_PASSWORD = "e2e-Session-Password-123456";
 const EDITOR_EMAIL = "e2e-editor@indiancoffee.test";
 const EDITOR_PASSWORD = "e2e-Editor-Password-123456";
+const CUSTOMER_EMAIL = "e2e-customer@indiancoffee.test";
+const CUSTOMER_PASSWORD = "e2e-Customer-Password-123456";
+
+// Furin 0.4 compile les surfaces à la demande en développement. Sur un cache
+// froid, le premier rendu public ou admin peut donc dépasser le délai Bun par
+// défaut sans que le serveur soit en échec.
+setDefaultTimeout(120_000);
 
 const port = 33_000 + Math.floor(Math.random() * 1000);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -39,9 +46,24 @@ async function ensureBackOfficeUser(
     .where(eq(user.id, id));
 }
 
+async function createCustomerUser() {
+  const created = await auth.api.createUser({
+    body: {
+      email: CUSTOMER_EMAIL,
+      name: "E2E Customer",
+      password: CUSTOMER_PASSWORD,
+    },
+  });
+  await db
+    .update(user)
+    .set({ emailVerified: true })
+    .where(eq(user.id, created.user.id));
+  return created.user.id;
+}
+
 async function fetchWhenReady(path: string, init?: RequestInit) {
   let lastError: unknown;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
     try {
       // biome-ignore lint/performance/noAwaitInLoops: cette boucle attend volontairement le démarrage du serveur.
       return await fetch(`${baseUrl}${path}`, init);
@@ -54,9 +76,19 @@ async function fetchWhenReady(path: string, init?: RequestInit) {
 }
 
 beforeAll(async () => {
+  await db
+    .delete(user)
+    .where(
+      or(
+        eq(user.email, TEST_EMAIL),
+        eq(user.email, EDITOR_EMAIL),
+        eq(user.email, CUSTOMER_EMAIL)
+      )
+    );
   await Promise.all([
     ensureBackOfficeUser(TEST_EMAIL, TEST_PASSWORD, "admin"),
     ensureBackOfficeUser(EDITOR_EMAIL, EDITOR_PASSWORD, "editor"),
+    createCustomerUser(),
   ]);
   const runtimeEnv = { ...process.env };
   runtimeEnv.NODE_ENV = "development";
@@ -79,14 +111,20 @@ beforeAll(async () => {
     );
   }
   expect(health.status).toBe(200);
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   server?.kill();
   await server?.exited;
   await db
     .delete(user)
-    .where(or(eq(user.email, TEST_EMAIL), eq(user.email, EDITOR_EMAIL)));
+    .where(
+      or(
+        eq(user.email, TEST_EMAIL),
+        eq(user.email, EDITOR_EMAIL),
+        eq(user.email, CUSTOMER_EMAIL)
+      )
+    );
 });
 
 test("a session cannot be retrieved before signing in", async () => {
@@ -153,8 +191,7 @@ test("the session cookie unlocks the protected admin surface", async () => {
 });
 
 // Le rôle `editor` est celui de l'équipe de salle : il gère le service et la
-// carte, mais jamais les comptes. L'assertion précédente lui refusait tout accès,
-// ce qui rendait ce rôle — pourtant le défaut de Better Auth — inutilisable.
+// carte, mais jamais les comptes.
 test("an editor reaches the service screens but not account management", async () => {
   const cookieHeader = await signInCookie(EDITOR_EMAIL, EDITOR_PASSWORD);
 
@@ -183,6 +220,29 @@ test("an editor reaches the service screens but not account management", async (
   expect(usersPage.headers.get("location")?.endsWith("/admin/forbidden")).toBe(
     true
   );
+});
+
+test("a new account defaults to customer and reaches the forbidden page", async () => {
+  const [customer] = await db
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.email, CUSTOMER_EMAIL));
+  expect(customer?.role).toBe("customer");
+
+  const cookieHeader = await signInCookie(CUSTOMER_EMAIL, CUSTOMER_PASSWORD);
+  const dashboard = await fetchWhenReady("/admin", {
+    headers: { accept: "text/html", Cookie: cookieHeader },
+    redirect: "manual",
+  });
+  expect(dashboard.status).toBe(302);
+  expect(dashboard.headers.get("location")?.endsWith("/admin/forbidden")).toBe(
+    true
+  );
+
+  const menu = await fetchWhenReady("/api/admin/menu", {
+    headers: { Cookie: cookieHeader },
+  });
+  expect(menu.status).toBe(403);
 });
 
 test("signing out invalidates the session", async () => {

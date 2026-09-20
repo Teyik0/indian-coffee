@@ -1,8 +1,14 @@
-import { notFound } from "@teyik0/furin";
-import { route } from "./root";
+import { defineRoute, notFound } from "@teyik0/furin";
+import { t } from "elysia";
+import { route as rootRoute } from "./root";
 
-export default route.page({
-  component: () => null,
-  loader: () =>
-    notFound({ message: "La page demandée a peut-être quitté la carte." }),
-});
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "ssr",
+    params: t.Object({ "*": t.String() }),
+  })
+  .loader(() =>
+    notFound({ message: "La page demandée a peut-être quitté la carte." })
+  )
+  .page(() => null);

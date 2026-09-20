@@ -1,6 +1,7 @@
+import { defineRoute } from "@teyik0/furin";
 import { ArrowDownIcon, ArrowRightIcon, SparklesIcon } from "lucide-react";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
 const concepts = [
   {
@@ -23,8 +24,23 @@ const concepts = [
   },
 ] as const;
 
-export default route.page({
-  component: () => (
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "isr", revalidate: 300 })
+  .loader(() => ({}))
+  .head(() => ({
+    links: headLinks({ href: `${appUrl}/visuals`, rel: "canonical" }),
+    meta: [
+      ...socialMeta({
+        description:
+          "Trois directions artistiques proposées pour le site Indian Coffee.",
+        image: `${appUrl}/public/cover1.webp`,
+        title: "Pistes visuelles · Indian Coffee",
+        url: `${appUrl}/visuals`,
+      }),
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(() => (
     <div className="visual-lab">
       <section className="visual-lab-intro">
         <div>
@@ -275,18 +291,4 @@ export default route.page({
         </p>
       </section>
     </div>
-  ),
-  head: () => ({
-    links: headLinks({ href: `${appUrl}/visuals`, rel: "canonical" }),
-    meta: [
-      ...socialMeta({
-        description:
-          "Trois directions artistiques proposées pour le site Indian Coffee.",
-        image: `${appUrl}/public/cover1.webp`,
-        title: "Pistes visuelles · Indian Coffee",
-        url: `${appUrl}/visuals`,
-      }),
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

@@ -1,12 +1,14 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
 import { AdminPage } from "@/components/admin/page-shell";
 import { ReservationManager } from "@/components/admin/reservation-manager";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
-export default route.page({
-  loader: ({ request, redirect }) =>
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(({ request, redirect }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         yield* requireBackOfficeSession(
@@ -31,19 +33,19 @@ export default route.page({
         return { result };
       }),
       request.signal
-    ),
-  component: ({ result }) => (
+    )
+  )
+  .head(() => ({
+    meta: [
+      { title: "Réservations · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ result }) => (
     <AdminPage
       description="Confirmez ou refusez les demandes. Chaque décision envoie un courriel au client et reste tracée dans le journal."
       title="Réservations"
     >
       <ReservationManager initialResult={result} />
     </AdminPage>
-  ),
-  head: () => ({
-    meta: [
-      { title: "Réservations · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

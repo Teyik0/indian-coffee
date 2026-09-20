@@ -1,38 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "app": {
-      "root": ".",
-      "entrypoint": "Dockerfile.vercel",
-      "runtime": "container"
-    }
-  },
-  "headers": [
+  "buildCommand": "bun run build:vercel",
+  "bunVersion": "1.4.x",
+  "crons": [
     {
-      "source": "/_client/(.*)",
-      "headers": [
-        {
-          "key": "Vercel-CDN-Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/public/(.*)",
-      "headers": [
-        {
-          "key": "Vercel-CDN-Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
+      "path": "/internal/jobs/drain",
+      "schedule": "0 0 * * *"
     }
   ],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "app"
-      }
-    }
-  ]
+  "framework": null,
+  "installCommand": "bun install --ignore-scripts"
 }

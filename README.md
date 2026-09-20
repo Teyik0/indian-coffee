@@ -17,7 +17,7 @@
 
 ## Stack
 
-- Bun 1.4, `@teyik0/furin@0.3.0-alpha.1`, Elysia, and Effect 4 beta.102 (installed as `effect4`);
+- Bun 1.4, `@teyik0/furin@0.4.0-alpha.2`, Elysia, and Effect 4 beta.102 (installed as `effect4`);
 - React 19.2, Tailwind CSS 4, and shadcn `base-nova` on Base UI;
 - Valibot and Formisch for React forms; Effect Schema v4 and Standard Schema for Elysia validation;
 - Drizzle and Neon for persistence;
@@ -106,7 +106,7 @@ bun run build
 bun run smoke
 ```
 
-The `furin build --target bun --compile embed` command validates the configured environment while producing a standalone Bun binary with separate `client/` and `client-admin/` bundles. The smoke test runs against the configured database and verifies public rendering, the administration login, unauthenticated redirects, the public not-found boundary, English route paths, bundle isolation, the legal pages, the sitemap and robots files, the `Restaurant` structured data, the absence of any administration link on public pages, and that `/api/auth/*` reaches Better Auth rather than the page catch-all.
+The `furin build --target bun --compile server` command validates the configured environment while producing a compiled Bun binary with separate `client/`, `client-admin/`, and `public/` asset directories. Deploy the complete `.furin/build/bun` directory. The smoke test runs against the configured database and verifies public rendering, the administration login, unauthenticated redirects, the public not-found boundary, English route paths, bundle isolation, the legal pages, the sitemap and robots files, the `Restaurant` structured data, the absence of any administration link on public pages, and that `/api/auth/*` reaches Better Auth rather than the page catch-all.
 
 Public pages use tagged ISR with a five-minute TTL. Administration pages remain uncached SSR, and replayable mutations use Furin's durable PostgreSQL sync runtime.
 

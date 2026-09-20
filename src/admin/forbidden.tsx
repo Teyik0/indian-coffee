@@ -1,3 +1,4 @@
+import { defineRoute } from "@teyik0/furin";
 import { ShieldAlertIcon } from "lucide-react";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { Button } from "@/components/ui/button";
@@ -9,21 +10,31 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getApi } from "@/lib/api-client";
-import { route } from "./root";
+import { route as rootRoute } from "./root";
 
 /**
  * Un compte sans droits recevait jusqu'ici « Accès refusé. » en texte brut, sans
  * aucune issue. C'est le cas systématique après une connexion Google, qui crée
  * le compte avec le rôle `customer`.
  */
-export default route.page({
-  loader: async ({ request }) => {
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(async ({ request }) => {
     const { data } = await getApi().api.admin.session.get({
       headers: request.headers,
     });
     return { email: data?.user.email ?? null };
-  },
-  component: ({ email }) => (
+  })
+  .head(() => ({
+    links: [
+      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
+    ],
+    meta: [
+      { title: "Accès refusé · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ email }) => (
     <main className="flex min-h-screen items-center justify-center bg-background p-5">
       <Card className="w-full max-w-lg">
         <CardHeader>
@@ -58,14 +69,4 @@ export default route.page({
         </CardContent>
       </Card>
     </main>
-  ),
-  head: () => ({
-    links: [
-      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
-    ],
-    meta: [
-      { title: "Accès refusé · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

@@ -1,3 +1,4 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
 import { GalleryManager } from "@/components/admin/gallery-manager";
@@ -11,10 +12,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
-export default route.page({
-  loader: ({ request, redirect }) =>
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(({ request, redirect }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         yield* requireBackOfficeSession(request, redirect, "gallery:write");
@@ -28,8 +30,15 @@ export default route.page({
         return { gallery };
       }),
       request.signal
-    ),
-  component: ({ gallery }) => (
+    )
+  )
+  .head(() => ({
+    meta: [
+      { title: "Galerie · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ gallery }) => (
     <AdminPage
       description={`${gallery.total} images. Trois formats WebP et un aperçu flouté sont générés automatiquement à l’envoi.`}
       title="Galerie"
@@ -55,11 +64,4 @@ export default route.page({
         </Card>
       </div>
     </AdminPage>
-  ),
-  head: () => ({
-    meta: [
-      { title: "Galerie · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

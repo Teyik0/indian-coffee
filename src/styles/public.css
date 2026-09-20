@@ -142,6 +142,71 @@ body {
   border-color: rgb(244 234 215 / 18%);
 }
 
+/**
+ * Le menu mobile ne peut pas compter sur `hover` : sur un écran tactile,
+ * `active` donne le retour immédiat au toucher et l'état courant reste visible.
+ */
+.madras-mobile-nav-link {
+  position: relative;
+  justify-content: flex-start;
+  min-height: 3rem;
+  padding-inline: 1rem;
+  color: var(--foreground);
+  touch-action: manipulation;
+  background: transparent;
+  border-color: transparent;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+  &::before {
+    position: absolute;
+    top: 0.65rem;
+    bottom: 0.65rem;
+    left: 0.35rem;
+    width: 2px;
+    content: "";
+    background: var(--saffron);
+    border-radius: 999px;
+    opacity: 0;
+    transform: scaleY(0.35);
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:active {
+    color: var(--paper);
+    background: var(--tamarind);
+    border-color: color-mix(in oklch, var(--tamarind), transparent 72%);
+  }
+
+  &:hover::before,
+  &:focus-visible::before,
+  &:active::before {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.madras-mobile-nav-link-active,
+.madras-mobile-nav-link-active:hover,
+.madras-mobile-nav-link-active:focus-visible,
+.madras-mobile-nav-link-active:active {
+  color: var(--accent-foreground);
+  background: var(--accent);
+  border-color: color-mix(in oklch, var(--accent), var(--tamarind) 24%);
+
+  &::before {
+    background: currentColor;
+    opacity: 0.72;
+    transform: scaleY(1);
+  }
+}
+
 .madras-page-hero {
   position: relative;
   overflow: hidden;

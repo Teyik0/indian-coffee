@@ -5,8 +5,8 @@ import { schema } from "@/db/schema";
 import { env, reveal } from "./env";
 
 export const sqlClient = new SQL(reveal(env.DATABASE_URL), {
-  connectionTimeout: 10,
-  idleTimeout: 20,
+  connectionTimeout: 60,
+  idleTimeout: 300,
   max: 5,
 });
 

@@ -35,7 +35,7 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     revokeSessionsOnPasswordReset: true,
   },
-  plugins: [admin({ adminRoles: ["admin"], defaultRole: "editor" })],
+  plugins: [admin({ adminRoles: ["admin"], defaultRole: "customer" })],
   rateLimit: {
     customRules: {
       "/sign-in/email": { max: 5, window: 60 },
@@ -138,7 +138,7 @@ export const betterAuthPlugin = new Elysia({ name: "better-auth" })
         return status(403, SUSPENDED);
       }
       if (!isBackOfficeRole(user.role)) {
-        return status(403, FORBIDDEN);
+        return redirect(FORBIDDEN_PAGE, 302);
       }
       return {};
     },

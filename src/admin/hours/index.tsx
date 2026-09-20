@@ -1,13 +1,15 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
 import { HoursManager } from "@/components/admin/hours-manager";
 import { AdminPage } from "@/components/admin/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
-export default route.page({
-  loader: ({ request, redirect }) =>
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(({ request, redirect }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         yield* requireBackOfficeSession(request, redirect, "hours:write");
@@ -37,8 +39,15 @@ export default route.page({
         return { exceptions, openState: content.openState, week };
       }),
       request.signal
-    ),
-  component: ({ week, exceptions, openState }) => {
+    )
+  )
+  .head(() => ({
+    meta: [
+      { title: "Horaires · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ week, exceptions, openState }) => {
     let statusLabel = "Fermé";
     if (openState.isOpen) {
       statusLabel = `Ouvert · ferme à ${openState.closesAt}`;
@@ -59,11 +68,4 @@ export default route.page({
         <HoursManager initialExceptions={exceptions} initialWeek={week} />
       </AdminPage>
     );
-  },
-  head: () => ({
-    meta: [
-      { title: "Horaires · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  });

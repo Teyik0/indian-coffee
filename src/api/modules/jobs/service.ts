@@ -1,5 +1,5 @@
 import * as Schema from "effect4/Schema";
-import { and, asc, db, eq, lte } from "@/api/lib/db";
+import { and, asc, db, eq, inArray, lte, or } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import { getResend } from "@/api/lib/resend";
 import { getUploadThing } from "@/api/lib/uploadthing";
@@ -73,28 +73,63 @@ async function processJob(job: typeof outboxJobs.$inferSelect) {
   }
 }
 
-export const jobService = {
-  async drain() {
-    const jobs = await db
+const JOB_CLAIM_LIMIT = 10;
+const JOB_LEASE_MS = 10 * 60_000;
+
+/**
+ * Réserve les jobs dans une transaction. Le verrou de ligne empêche deux
+ * drains concurrents d'envoyer le même effet, tandis que le bail remet en
+ * circulation un job abandonné par une fonction interrompue.
+ */
+export function claimOutboxJobs(now = new Date(), limit = JOB_CLAIM_LIMIT) {
+  const staleBefore = new Date(now.getTime() - JOB_LEASE_MS);
+
+  return db.transaction(async (tx) => {
+    const jobs = await tx
       .select()
       .from(outboxJobs)
       .where(
-        and(
-          eq(outboxJobs.state, "PENDING"),
-          lte(outboxJobs.nextAttemptAt, new Date())
+        or(
+          and(
+            eq(outboxJobs.state, "PENDING"),
+            lte(outboxJobs.nextAttemptAt, now)
+          ),
+          and(
+            eq(outboxJobs.state, "PROCESSING"),
+            lte(outboxJobs.lockedAt, staleBefore)
+          )
         )
       )
       .orderBy(asc(outboxJobs.createdAt))
-      .limit(10);
+      .limit(limit)
+      .for("update", { skipLocked: true });
+
+    if (jobs.length === 0) {
+      return [];
+    }
+
+    const ids = jobs.map(({ id }) => id);
+    await tx
+      .update(outboxJobs)
+      .set({ lockedAt: now, state: "PROCESSING" })
+      .where(inArray(outboxJobs.id, ids));
+
+    return jobs.map((job) => ({
+      ...job,
+      lockedAt: now,
+      state: "PROCESSING" as const,
+    }));
+  });
+}
+
+export const jobService = {
+  async drain() {
+    const jobs = await claimOutboxJobs();
     let processed = 0;
     let failed = 0;
     for (const job of jobs) {
-      // biome-ignore lint/performance/noAwaitInLoops: le drain traite les tâches dans l'ordre et met à jour ses compteurs.
-      await db
-        .update(outboxJobs)
-        .set({ lockedAt: new Date(), state: "PROCESSING" })
-        .where(and(eq(outboxJobs.id, job.id), eq(outboxJobs.state, "PENDING")));
       try {
+        // biome-ignore lint/performance/noAwaitInLoops: le drain traite les tâches dans l'ordre et met à jour ses compteurs.
         await processJob(job);
         await db
           .update(outboxJobs)

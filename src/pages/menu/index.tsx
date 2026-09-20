@@ -1,9 +1,10 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { MenuView } from "@/components/public/menu-view";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
 import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
 import { jsonLdScript, menuJsonLd } from "@/lib/structured-data";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
 const menuLoader = async () =>
   await runLoaderEffect(
@@ -32,8 +33,28 @@ const menuLoader = async () =>
     })
   );
 
-export default route.page({
-  component: ({ categories }) => (
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "isr",
+    revalidate: 300,
+    tags: ["content", "menu"],
+  })
+  .loader(menuLoader)
+  .head(({ jsonLd, total }) => ({
+    links: headLinks({ href: `${appUrl}/menu`, rel: "canonical" }),
+    meta: socialMeta({
+      description: `${total} plats indiens et sri-lankais préparés maison, à Savigny-le-Temple. Prix, régimes et niveaux d’épice.`,
+      image: `${appUrl}/public/thali.webp`,
+      title: "La carte · Indian Coffee",
+      url: `${appUrl}/menu`,
+    }),
+    scripts: headScripts({
+      children: jsonLd,
+      type: "application/ld+json",
+    }),
+  }))
+  .page(({ categories }) => (
     <>
       <section className="madras-page-hero grain">
         <div className="madras-page-hero-inner">
@@ -63,20 +84,4 @@ export default route.page({
       </section>
       <MenuView categories={categories} />
     </>
-  ),
-  head: ({ jsonLd, total }) => ({
-    links: headLinks({ href: `${appUrl}/menu`, rel: "canonical" }),
-    meta: socialMeta({
-      description: `${total} plats indiens et sri-lankais préparés maison, à Savigny-le-Temple. Prix, régimes et niveaux d’épice.`,
-      image: `${appUrl}/public/thali.webp`,
-      title: "La carte · Indian Coffee",
-      url: `${appUrl}/menu`,
-    }),
-    scripts: headScripts({
-      children: jsonLd,
-      type: "application/ld+json",
-    }),
-  }),
-  loader: menuLoader,
-  tags: ["content", "menu"],
-});
+  ));

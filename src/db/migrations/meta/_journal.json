@@ -15,6 +15,13 @@
       "when": 1785053513952,
       "tag": "0001_greedy_scarlet_spider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789586981084,
+      "tag": "0002_tired_unus",
+      "breakpoints": true
     }
   ]
 }

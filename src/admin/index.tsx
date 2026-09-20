@@ -1,3 +1,4 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import {
   AlertTriangleIcon,
@@ -37,10 +38,11 @@ import {
   MENU_STATUS_LABELS,
   RESERVATION_STATUS_LABELS,
 } from "@/lib/format";
-import { route } from "./root";
+import { route as rootRoute } from "./root";
 
-export default route.page({
-  loader: ({ request, redirect }) =>
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(({ request, redirect }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         yield* requireBackOfficeSession(request, redirect, "dashboard:read");
@@ -64,8 +66,15 @@ export default route.page({
         return { dashboard, unavailable };
       }),
       request.signal
-    ),
-  component: ({ dashboard, unavailable }) => {
+    )
+  )
+  .head(() => ({
+    meta: [
+      { title: "Administration · Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ dashboard, unavailable }) => {
     const { stats, today, openState, upcomingExceptions, recentEvents } =
       dashboard;
     let openStateDescription = "Fermé aujourd’hui";
@@ -335,11 +344,4 @@ export default route.page({
         </div>
       </AdminPage>
     );
-  },
-  head: () => ({
-    meta: [
-      { title: "Administration · Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  });

@@ -1,9 +1,16 @@
+import { defineRoute } from "@teyik0/furin";
 import { appUrl, headLinks } from "@/lib/head";
-import { route } from "./root";
+import { route as rootRoute } from "./root";
 
-export default route.page({
-  tags: ["content"],
-  head: () => ({
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "isr",
+    revalidate: 300,
+    tags: ["content"],
+  })
+  .loader(() => ({}))
+  .head(() => ({
     links: headLinks({ href: `${appUrl}/privacy`, rel: "canonical" }),
     meta: [
       { title: "Politique de confidentialité · Indian Coffee" },
@@ -14,8 +21,8 @@ export default route.page({
       },
       { name: "robots", content: "index, follow" },
     ],
-  }),
-  component: ({ restaurantName, addressLine, postalCode, city, email }) => (
+  }))
+  .page(({ restaurantName, addressLine, postalCode, city, email }) => (
     <article className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
       <p className="eyebrow text-primary">Vos données</p>
       <h1 className="mt-3 font-display text-title">
@@ -190,5 +197,4 @@ export default route.page({
         </p>
       </section>
     </article>
-  ),
-});
+  ));

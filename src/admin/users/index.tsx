@@ -1,12 +1,14 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
 import { AdminPage } from "@/components/admin/page-shell";
 import { UsersManager } from "@/components/admin/users-manager";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
-export default route.page({
-  loader: ({ request, redirect }) =>
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(({ request, redirect }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         const current = yield* requireBackOfficeSession(
@@ -34,8 +36,15 @@ export default route.page({
         return { currentUserId: current.user.id, pendingAccounts, users };
       }),
       request.signal
-    ),
-  component: ({ users, pendingAccounts, currentUserId }) => (
+    )
+  )
+  .head(() => ({
+    meta: [
+      { title: "Utilisateurs · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ users, pendingAccounts, currentUserId }) => (
     <AdminPage
       description="Les administrateurs gèrent tout ; l’équipe de salle gère la carte, les réservations, les horaires et le contenu, mais pas les comptes."
       title="Utilisateurs"
@@ -46,11 +55,4 @@ export default route.page({
         pendingAccounts={pendingAccounts}
       />
     </AdminPage>
-  ),
-  head: () => ({
-    meta: [
-      { title: "Utilisateurs · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

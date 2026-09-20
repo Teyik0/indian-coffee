@@ -152,8 +152,8 @@ export function PublicHeader({
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           buttonVariants({ variant: "ghost" }),
-                          "justify-start",
-                          active && "bg-accent text-accent-foreground"
+                          "madras-mobile-nav-link",
+                          active && "madras-mobile-nav-link-active"
                         )}
                         key={item.to}
                         onClick={closeMobileMenu}

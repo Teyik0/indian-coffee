@@ -1,23 +1,19 @@
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { GalleryView } from "@/components/public/gallery-view";
 import { Section, SectionHeader } from "@/components/public/section";
 import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
-import { route } from "../root";
+import { route as rootRoute } from "../root";
 
-export default route.page({
-  tags: ["content", "gallery"],
-  head: () => ({
-    links: headLinks({ href: `${appUrl}/gallery`, rel: "canonical" }),
-    meta: socialMeta({
-      description:
-        "Les plats, la salle et le tandoor du restaurant Indian Coffee à Savigny-le-Temple.",
-      image: `${appUrl}/public/gallery-1.webp`,
-      title: "Galerie · Indian Coffee",
-      url: `${appUrl}/gallery`,
-    }),
-  }),
-  loader: () =>
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "isr",
+    revalidate: 300,
+    tags: ["content", "gallery"],
+  })
+  .loader(() =>
     runLoaderEffect(
       Effect.gen(function* () {
         const first = yield* apiEffect((signal) =>
@@ -42,8 +38,19 @@ export default route.page({
           images: [first, ...remaining].flatMap((page) => page.images),
         };
       })
-    ),
-  component: ({ images }) => (
+    )
+  )
+  .head(() => ({
+    links: headLinks({ href: `${appUrl}/gallery`, rel: "canonical" }),
+    meta: socialMeta({
+      description:
+        "Les plats, la salle et le tandoor du restaurant Indian Coffee à Savigny-le-Temple.",
+      image: `${appUrl}/public/gallery-1.webp`,
+      title: "Galerie · Indian Coffee",
+      url: `${appUrl}/gallery`,
+    }),
+  }))
+  .page(({ images }) => (
     <>
       <section className="madras-page-hero grain">
         <div className="madras-page-hero-inner">
@@ -80,5 +87,4 @@ export default route.page({
         <GalleryView images={images} />
       </Section>
     </>
-  ),
-});
+  ));

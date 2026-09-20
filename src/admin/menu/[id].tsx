@@ -1,4 +1,4 @@
-import { createRoute } from "@teyik0/furin/client";
+import { defineRoute } from "@teyik0/furin";
 import * as Effect from "effect4/Effect";
 import { t } from "elysia";
 import { ArrowLeftIcon } from "lucide-react";
@@ -16,17 +16,17 @@ import {
 } from "@/lib/api-client";
 import { route as rootRoute } from "../root";
 
-const menuItemRoute = createRoute({
-  params: t.Object({ id: t.String() }),
-  parent: rootRoute,
-});
-
-export default menuItemRoute.page({
-  loader: ({ request, redirect, params }) =>
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "ssr",
+    params: t.Object({ id: t.String() }),
+  })
+  .loader(({ request, redirect, params }) =>
     runLoaderEffect(
       Effect.gen(function* () {
         yield* requireBackOfficeSession(request, redirect, "menu:write");
-        const { id } = params as { id: string };
+        const { id } = params;
         const { categories, media } = yield* Effect.all(
           {
             categories: apiEffect((signal) =>
@@ -90,8 +90,15 @@ export default menuItemRoute.page({
         };
       }),
       request.signal
-    ),
-  component: ({ item, categoryName, sectionName, mediaOptions }) => (
+    )
+  )
+  .head(({ item }) => ({
+    meta: [
+      { title: `${item.name} · Administration Indian Coffee` },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(({ item, categoryName, sectionName, mediaOptions }) => (
     <AdminPage
       breadcrumbs={
         <Button
@@ -115,11 +122,4 @@ export default menuItemRoute.page({
         sectionName={sectionName}
       />
     </AdminPage>
-  ),
-  head: ({ item }) => ({
-    meta: [
-      { title: `${item.name} · Administration Indian Coffee` },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-});
+  ));

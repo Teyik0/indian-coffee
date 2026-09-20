@@ -1,3 +1,4 @@
+import { defineRoute } from "@teyik0/furin";
 import { LoginForm } from "@/components/admin/login-form";
 import {
   Card,
@@ -7,10 +8,29 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getApi } from "@/lib/api-client";
-import { route } from "./root";
+import { route as rootRoute } from "./root";
 
-export default route.page({
-  component: () => (
+export const route = defineRoute()
+  .config({ layout: rootRoute, mode: "ssr" })
+  .loader(async ({ request, redirect }) => {
+    const { data } = await getApi().api.admin.session.get({
+      headers: request.headers,
+    });
+    if (data) {
+      throw redirect("/admin", 302);
+    }
+    return {};
+  })
+  .head(() => ({
+    links: [
+      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
+    ],
+    meta: [
+      { title: "Connexion · Administration Indian Coffee" },
+      { content: "noindex, nofollow", name: "robots" },
+    ],
+  }))
+  .page(() => (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <section className="grain relative hidden overflow-hidden bg-tamarind p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
@@ -65,23 +85,4 @@ export default route.page({
         </Card>
       </section>
     </main>
-  ),
-  head: () => ({
-    links: [
-      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
-    ],
-    meta: [
-      { title: "Connexion · Administration Indian Coffee" },
-      { content: "noindex, nofollow", name: "robots" },
-    ],
-  }),
-  loader: async ({ request, redirect }) => {
-    const { data } = await getApi().api.admin.session.get({
-      headers: request.headers,
-    });
-    if (data) {
-      throw redirect("/admin", 302);
-    }
-    return {};
-  },
-});
+  ));

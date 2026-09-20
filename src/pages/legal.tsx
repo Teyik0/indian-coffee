@@ -1,5 +1,6 @@
+import { defineRoute } from "@teyik0/furin";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
-import { route } from "./root";
+import { route as rootRoute } from "./root";
 
 /**
  * Les mentions légales sont obligatoires pour tout site professionnel français
@@ -9,15 +10,28 @@ import { route } from "./root";
  * Les champs entre crochets relèvent de l'état civil de la société : ils doivent
  * être complétés par l'exploitant, ils ne peuvent pas être devinés depuis le code.
  */
-export default route.page({
-  component: ({
-    restaurantName,
-    addressLine,
-    postalCode,
-    city,
-    phone,
-    email,
-  }) => (
+export const route = defineRoute()
+  .config({
+    layout: rootRoute,
+    mode: "isr",
+    revalidate: 300,
+    tags: ["content"],
+  })
+  .loader(async () => ({}))
+  .head(() => ({
+    links: headLinks({ href: `${appUrl}/legal`, rel: "canonical" }),
+    meta: [
+      ...socialMeta({
+        description:
+          "Informations légales du restaurant Indian Coffee à Savigny-le-Temple.",
+        image: `${appUrl}/public/cover.webp`,
+        title: "Mentions légales · Indian Coffee",
+        url: `${appUrl}/legal`,
+      }),
+      { content: "index, follow", name: "robots" },
+    ],
+  }))
+  .page(({ restaurantName, addressLine, postalCode, city, phone, email }) => (
     <article className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
       <p className="eyebrow text-primary">Informations légales</p>
       <h1 className="mt-3 font-display text-title">Mentions légales</h1>
@@ -140,20 +154,4 @@ export default route.page({
         </p>
       </section>
     </article>
-  ),
-  head: () => ({
-    links: headLinks({ href: `${appUrl}/legal`, rel: "canonical" }),
-    meta: [
-      ...socialMeta({
-        description:
-          "Informations légales du restaurant Indian Coffee à Savigny-le-Temple.",
-        image: `${appUrl}/public/cover.webp`,
-        title: "Mentions légales · Indian Coffee",
-        url: `${appUrl}/legal`,
-      }),
-      { content: "index, follow", name: "robots" },
-    ],
-  }),
-  loader: async () => ({}),
-  tags: ["content"],
-});
+  ));
