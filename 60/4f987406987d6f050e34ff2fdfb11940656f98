@@ -1,0 +1,71 @@
+src/components/ui/popover.tsx
+  s_a1be86a0c8ea74::t_8701849777e443 6,29-30,32
+src/components/ui/input.tsx
+  s_a1be86a0c8ea74::t_c2111c3713ee41 10
+src/components/admin/hours-manager.tsx
+  s_a1be86a0c8ea74::t_0bd9e63a966168 15
+  s_a1be86a0c8ea74::t_964b1129d82941 242-244
+  s_a1be86a0c8ea74::t_6fa240289ba786 56-59,478,480,482
+  s_a1be86a0c8ea74::t_91f261fc0388b2 477,481,483-484
+src/components/ui/select.tsx
+  s_a1be86a0c8ea74::t_7c70b36f8886ac 40
+src/api/modules/content/model.ts
+  s_14015fda15eac0::t_5ffe11412a911c 107-108
+src/components/ui/input-group.tsx
+  s_a1be86a0c8ea74::t_7c70b36f8886ac 14
+src/components/public/reservation-form.tsx
+  s_a1be86a0c8ea74::t_91f261fc0388b2 461,478
+  s_a1be86a0c8ea74::t_0bd9e63a966168 462-465
+  s_a1be86a0c8ea74::t_6fa240289ba786 487-503
+  s_a1be86a0c8ea74::t_1090461e56718a 504-505
+src/api/modules/content/opening-hours.service.ts
+  s_14015fda15eac0::t_13b1947ef805c8 190-194,205,219,232
+src/pages/index.tsx
+  s_14015fda15eac0::t_13b1947ef805c8 11,62,66,69-78,117-118,173,186,254,272,289
+src/components/admin/reservation-manager.tsx
+  s_75edb0357cfbea::t_c9f2a6f19e43d9 81-86,104,146,173,175,177,181
+  s_75edb0357cfbea::t_7595f1d88369db 170-172
+  s_75edb0357cfbea::t_ea8d67040a080f 10,98-103,105-107,145,147-154,156-165,167-169,174,176,178-180,182-185
+src/components/ui/textarea.tsx
+  s_a1be86a0c8ea74::t_c2111c3713ee41 9
+src/pages/menu/index.tsx
+  s_75edb0357cfbea::t_106825ff650c63 51-77
+  s_a1be86a0c8ea74::t_b08d3f57f1b3ae 4,9-16
+src/components/ui/date-picker.tsx
+  s_a1be86a0c8ea74::t_faf33667345638 47-49,84
+  s_a1be86a0c8ea74::t_efe89c2bc9499d 73,94-95,101
+  s_a1be86a0c8ea74::t_0bd9e63a966168 89-92
+  s_a1be86a0c8ea74::t_91f261fc0388b2 13-14,30,44,85,96-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "604f987406987d6f050e34ff2fdfb11940656f98",
+  "prompts": {},
+  "sessions": {
+    "s_14015fda15eac0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0df76-bd6e-7861-82cc-fdee51e9d63b",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_75edb0357cfbea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0d74b-1ad0-7a51-947a-77c1db42b722",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_a1be86a0c8ea74": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0df78-2f6e-7d72-85d7-4bcbf074bdd7",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
