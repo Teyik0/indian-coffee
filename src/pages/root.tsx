@@ -2,7 +2,7 @@ import { defineRootRoute, HeadContent, Scripts } from "@teyik0/furin";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicHeader } from "@/components/public/public-header";
 import { PortalScope } from "@/components/ui/portal-scope";
-import { apiRequest, getApi, runLoader } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { appUrl } from "@/lib/head";
 import { jsonLdScript, restaurantJsonLd } from "@/lib/structured-data";
 import "@/styles/public.css";
@@ -13,17 +13,18 @@ export const route = defineRootRoute()
     revalidate: 300,
     tags: ["content"],
   })
-  .loader(() =>
-    runLoader(async () => {
-      const content = await apiRequest((signal) =>
-        getApi().api.content.get({ fetch: { signal } })
-      );
-      return {
-        ...content,
-        jsonLd: jsonLdScript(restaurantJsonLd(content, appUrl)),
-      };
-    })
-  )
+  .loader(async () => {
+    const { data: content, error } = await api().content.get();
+    if (error) {
+      throw new Response(error.value.message, {
+        status: error.status,
+      });
+    }
+    return {
+      ...content,
+      jsonLd: jsonLdScript(restaurantJsonLd(content, appUrl)),
+    };
+  })
   .layout(
     ({ children, params: _params, path: _path, query: _query, ...content }) => (
       <html lang="fr">

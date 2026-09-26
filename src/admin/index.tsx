@@ -10,7 +10,6 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { Suspense } from "react";
-import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { AdminLink } from "@/components/admin/admin-link";
 import { AdminPage, StatTile } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
@@ -32,7 +31,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import {
   formatIsoDay,
   formatRelative,
@@ -44,31 +43,33 @@ import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .requestLoader(async ({ request }) => {
-    const [dashboard, unavailable] = await Promise.all([
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.dashboard.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.dashboard.unavailable.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
+  .requestLoader(async ({ request: { headers, signal } }) => {
+    const [dashboardResult, unavailableResult] = await Promise.all([
+      api().admin.dashboard.get({
+        fetch: { signal },
+        headers,
+      }),
+      api().admin.dashboard.unavailable.get({
+        fetch: { signal },
+        headers,
+      }),
     ]);
-    return { dashboard, unavailable };
+    if (dashboardResult.error) {
+      throw new Response(dashboardResult.error.value.message, {
+        status: dashboardResult.error.status,
+      });
+    }
+    if (unavailableResult.error) {
+      throw new Response(unavailableResult.error.value.message, {
+        status: unavailableResult.error.status,
+      });
+    }
+    return {
+      dashboard: dashboardResult.data,
+      unavailable: unavailableResult.data,
+    };
   })
-  .loader(async ({ adminAccess, adminUser, redirect }) => {
-    await requireAdminUser(adminUser, adminAccess, redirect, "dashboard:read");
-    return {};
-  })
+  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Administration · Indian Coffee" },

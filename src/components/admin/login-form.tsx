@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/client";
 
 const LoginSchema = v.object({
   email: v.pipe(v.string(), v.email("Adresse email invalide.")),
@@ -38,7 +38,17 @@ export function LoginForm() {
   const submit: SubmitHandler<typeof LoginSchema> = async (output) => {
     setPending("email");
     try {
-      await authClient.signIn.email(output);
+      const auth = api.auth();
+      if (!("signIn" in auth)) {
+        throw new Error("Client d'authentification indisponible.");
+      }
+      const { error } = await auth.signIn.email(output);
+      if (error) {
+        toast.error("Connexion refusée", {
+          description: "Vérifiez votre email et votre mot de passe.",
+        });
+        return;
+      }
       window.location.href = "/admin";
     } catch {
       toast.error("Connexion refusée", {
@@ -52,7 +62,17 @@ export function LoginForm() {
   async function signInWithGoogle() {
     setPending("google");
     try {
-      await authClient.signIn.social({ provider: "google" });
+      const auth = api.auth();
+      if (!("signIn" in auth)) {
+        throw new Error("Client d'authentification indisponible.");
+      }
+      const { error } = await auth.signIn.social({
+        callbackURL: "/admin",
+        provider: "google",
+      });
+      if (error) {
+        toast.error("Connexion Google indisponible");
+      }
     } catch {
       toast.error("Connexion Google indisponible");
     } finally {

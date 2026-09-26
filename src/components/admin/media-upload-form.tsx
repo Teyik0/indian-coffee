@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 
 const MediaUploadFormSchema = v.object({
   alt: v.pipe(
@@ -49,27 +49,27 @@ export function MediaUploadForm() {
   ) => {
     setPending(true);
     try {
-      const { data, error } = await api.api.admin.media.post(output);
+      const { data, error } = await api().admin.media.post(output);
       if (error || !data) {
         toast.error("Upload impossible", {
-          description: apiErrorMessage(
-            error,
-            "L’image n’a pas pu être envoyée."
-          ),
+          description:
+            error && error.status !== 422
+              ? error.value.message
+              : "L’image n’a pas pu être envoyée.",
         });
         return;
       }
-      const entry = await api.api.admin.gallery.post({
+      const entry = await api().admin.gallery.post({
         caption: "",
         collectionSlug: "restaurant",
         mediaId: data.id,
       });
       if (entry.error) {
         toast.warning("Image envoyée, mais non publiée", {
-          description: apiErrorMessage(
-            entry.error,
-            "Ajoutez-la à la galerie depuis la liste."
-          ),
+          description:
+            entry.error && entry.error.status !== 422
+              ? entry.error.value.message
+              : "Ajoutez-la à la galerie depuis la liste.",
         });
       } else {
         toast.success("Image ajoutée à la galerie", {

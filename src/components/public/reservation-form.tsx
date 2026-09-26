@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatIsoDay, toIsoDay } from "@/lib/format";
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -168,7 +168,7 @@ function useReservationForm(calendar: ReservationCalendar) {
         website: string;
       },
       options
-    ) => api.api.reservations.post(input, { headers: { ...options.headers } })
+    ) => api().reservations.post(input, { headers: { ...options.headers } })
   );
 
   // Les créneaux dépendent de la date : rechargés à chaque changement.
@@ -180,8 +180,8 @@ function useReservationForm(calendar: ReservationCalendar) {
     let cancelled = false;
     setLoadingSlots(true);
     setRequestedTime("");
-    api.api.reservations.availability
-      .get({ query: { date: requestedDate } })
+    api()
+      .reservations.availability.get({ query: { date: requestedDate } })
       .then(({ data }) => {
         if (cancelled) {
           return;
@@ -255,10 +255,10 @@ function useReservationForm(calendar: ReservationCalendar) {
 
     if (error || !data || !("reservation" in data)) {
       toast.error("Envoi impossible", {
-        description: apiErrorMessage(
-          error,
-          "La demande n’a pas pu être envoyée. Appelez-nous si cela persiste."
-        ),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "La demande n’a pas pu être envoyée. Appelez-nous si cela persiste.",
       });
       return;
     }

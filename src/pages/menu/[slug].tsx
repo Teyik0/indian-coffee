@@ -1,7 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import * as v from "valibot";
 import { MenuView } from "@/components/public/menu-view";
-import { apiRequest, getApi, runLoader } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
 import { routeParams } from "@/lib/route-params";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/structured-data";
@@ -15,35 +15,35 @@ export const route = defineRoute()
     revalidate: 300,
     tags: ["content", "menu"],
   })
-  .loader(({ params }) =>
-    runLoader(async () => {
-      const { slug } = params;
-      const categories = await apiRequest((signal) =>
-        getApi().api.menu.get({
-          fetch: { signal },
-          query: { category: slug },
-        })
-      );
-      const title = categories[0]?.name ?? "La carte";
-      const description = categories[0]?.description ?? "";
-      return {
-        categories,
-        description,
-        jsonLd: jsonLdScript(
-          breadcrumbJsonLd(
-            [
-              { name: "Accueil", path: "/" },
-              { name: "La carte", path: "/menu" },
-              { name: title, path: `/menu/${slug}` },
-            ],
-            appUrl
-          )
-        ),
-        slug,
-        title,
-      };
-    })
-  )
+  .loader(async ({ params }) => {
+    const { slug } = params;
+    const { data: categories, error } = await api().menu.get({
+      query: { category: slug },
+    });
+    if (error) {
+      throw new Response("La requête a échoué.", {
+        status: error.status,
+      });
+    }
+    const title = categories[0]?.name ?? "La carte";
+    const description = categories[0]?.description ?? "";
+    return {
+      categories,
+      description,
+      jsonLd: jsonLdScript(
+        breadcrumbJsonLd(
+          [
+            { name: "Accueil", path: "/" },
+            { name: "La carte", path: "/menu" },
+            { name: title, path: `/menu/${slug}` },
+          ],
+          appUrl
+        )
+      ),
+      slug,
+      title,
+    };
+  })
   .head(({ title, description, slug, jsonLd }) => ({
     links: headLinks({
       href: `${appUrl}/menu/${slug}`,

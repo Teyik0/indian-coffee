@@ -1,7 +1,6 @@
 import { defineRoute } from "@teyik0/furin";
 import { Await } from "@teyik0/furin/client";
 import { Suspense } from "react";
-import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { GalleryManager } from "@/components/admin/gallery-manager";
 import { MediaUploadForm } from "@/components/admin/media-upload-form";
 import { AdminPage } from "@/components/admin/page-shell";
@@ -13,27 +12,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .requestLoader(async ({ request }) => {
-    const gallery = await apiRequest(
-      (signal) =>
-        getApi().api.admin.gallery.get({
-          fetch: { signal },
-          headers: request.headers,
-          query: { page: 1, pageSize: 24 },
-        }),
-      request.signal
-    );
+    const { data: gallery, error } = await api().admin.gallery.get({
+      fetch: { signal: request.signal },
+      headers: request.headers,
+      query: { page: 1, pageSize: 24 },
+    });
+    if (error) {
+      throw new Response(
+        error.status === 422 ? "La requête a échoué." : error.value.message,
+        {
+          status: error.status,
+        }
+      );
+    }
     return { gallery };
   })
-  .loader(async ({ adminAccess, adminUser, redirect }) => {
-    await requireAdminUser(adminUser, adminAccess, redirect, "gallery:write");
-    return {};
-  })
+  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Galerie · Administration Indian Coffee" },

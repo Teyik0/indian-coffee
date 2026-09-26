@@ -47,7 +47,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 
 interface Collection {
   id: string;
@@ -244,7 +244,7 @@ function useGalleryManager({
       },
       options
     ) =>
-      api.api.admin.gallery({ id: input.id }).patch(
+      api().admin.gallery({ id: input.id }).patch(
         {
           alt: input.alt,
           caption: input.caption,
@@ -255,22 +255,25 @@ function useGalleryManager({
   );
 
   const removeEntry = useSync((input: { id: string }, options) =>
-    api.api.admin.gallery({ id: input.id }).delete(undefined, options)
+    api().admin.gallery({ id: input.id }).delete(undefined, options)
   );
 
   const reorder = useSync((input: { ids: string[] }, options) =>
-    api.api.admin.gallery.reorder.patch({ ids: input.ids }, options)
+    api().admin.gallery.reorder.patch({ ids: input.ids }, options)
   );
 
   async function loadPage(next: number) {
     dispatch({ loading: true, type: "loadingChanged" });
-    const { data, error } = await api.api.admin.gallery.get({
+    const { data, error } = await api().admin.gallery.get({
       query: { page: next, pageSize: 24 },
     });
     dispatch({ loading: false, type: "loadingChanged" });
     if (error || !data) {
       toast.error("Chargement impossible", {
-        description: apiErrorMessage(error, "Réessayez dans un instant."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "Réessayez dans un instant.",
       });
       return;
     }
@@ -308,7 +311,10 @@ function useGalleryManager({
     dispatch({ saving: false, type: "savingChanged" });
     if (error) {
       toast.error("Enregistrement impossible", {
-        description: apiErrorMessage(error, "L’image n’a pas été modifiée."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "L’image n’a pas été modifiée.",
       });
       return;
     }
@@ -369,7 +375,7 @@ function useGalleryManager({
     const { error } = await removeEntry({ id: target.id });
     if (error) {
       toast.error("Suppression impossible", {
-        description: apiErrorMessage(error, "L’image n’a pas été supprimée."),
+        description: error.value.message,
       });
       return;
     }

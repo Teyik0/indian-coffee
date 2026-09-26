@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { GalleryView } from "@/components/public/gallery-view";
 import { publicImageSources } from "@/components/public/responsive-image";
 import { Section, SectionHeader } from "@/components/public/section";
-import { apiRequest, getApi, runLoader } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
@@ -14,34 +14,41 @@ export const route = defineRoute()
     revalidate: 300,
     tags: ["content", "gallery"],
   })
-  .loader(() =>
-    runLoader(async () => {
-      const first = await apiRequest((signal) =>
-        getApi().api.gallery.get({
-          fetch: { signal },
-          query: { page: 1, pageSize: 96 },
-        })
-      );
-      if (!first.hasMore) {
-        return { images: first.images };
-      }
-      const remaining = await Promise.all(
-        Array.from(
-          { length: Math.ceil(first.total / first.pageSize) - 1 },
-          (_, index) =>
-            apiRequest((signal) =>
-              getApi().api.gallery.get({
-                fetch: { signal },
-                query: { page: index + 2, pageSize: 96 },
-              })
-            )
-        )
-      );
-      return {
-        images: [first, ...remaining].flatMap((page) => page.images),
-      };
-    })
-  )
+  .loader(async () => {
+    const { data: first, error } = await api().gallery.get({
+      query: { page: 1, pageSize: 96 },
+    });
+    if (error) {
+      throw new Response("La requête a échoué.", {
+        status: error.status,
+      });
+    }
+    if (!first.hasMore) {
+      return { images: first.images };
+    }
+    const remaining = await Promise.all(
+      Array.from(
+        { length: Math.ceil(first.total / first.pageSize) - 1 },
+        (_, index) =>
+          api().gallery.get({
+            query: { page: index + 2, pageSize: 96 },
+          })
+      )
+    );
+    return {
+      images: [
+        first.images,
+        ...remaining.map((result) => {
+          if (result.error) {
+            throw new Response("La requête a échoué.", {
+              status: result.error.status,
+            });
+          }
+          return result.data.images;
+        }),
+      ].flat(),
+    };
+  })
   .head(() => ({
     links: headLinks({ href: `${appUrl}/gallery`, rel: "canonical" }),
     meta: socialMeta({

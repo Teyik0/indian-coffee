@@ -1,12 +1,22 @@
 import { LogOutIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/client";
 
 async function signOut() {
   try {
-    await authClient.signOut();
-  } finally {
+    const auth = api.auth();
+    if (!("signOut" in auth)) {
+      throw new Error("Client d'authentification indisponible.");
+    }
+    const { error } = await auth.signOut();
+    if (error) {
+      toast.error("Déconnexion impossible. Réessayez.");
+      return;
+    }
     window.location.href = "/admin/login";
+  } catch {
+    toast.error("Déconnexion impossible. Réessayez.");
   }
 }
 

@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatIsoDay, toIsoDay } from "@/lib/format";
 
 /** `key` distingue deux services aux mêmes horaires lors du réordonnancement. */
@@ -103,7 +103,7 @@ function useHoursManager({
   const dirty = JSON.stringify(days) !== baseline;
 
   const saveWeek = useSync((input: { days: DayDraft[] }, options) =>
-    api.api.admin.content.hours.put(
+    api().admin.content.hours.put(
       {
         days: input.days.map((day) => ({
           dayOfWeek: day.dayOfWeek,
@@ -122,7 +122,7 @@ function useHoursManager({
   );
 
   const saveException = useSync((input: Omit<SpecialHour, "id">, options) =>
-    api.api.admin.content["special-hours"].put(
+    api().admin.content["special-hours"].put(
       {
         closesAt: input.closesAt ?? "",
         day: input.day,
@@ -135,10 +135,9 @@ function useHoursManager({
   );
 
   const removeException = useSync((input: { id: string }, options) =>
-    api.api.admin.content["special-hours"]({ id: input.id }).delete(
-      undefined,
-      options
-    )
+    api()
+      .admin.content["special-hours"]({ id: input.id })
+      .delete(undefined, options)
   );
 
   function updateDay(dayOfWeek: number, patch: Partial<DayDraft>) {
@@ -187,7 +186,9 @@ function useHoursManager({
     setPending(false);
     if (requestError) {
       setError(
-        apiErrorMessage(requestError, "Les horaires n’ont pas été enregistrés.")
+        requestError && requestError.status !== 422
+          ? requestError.value.message
+          : "Les horaires n’ont pas été enregistrés."
       );
       return;
     }
@@ -213,10 +214,10 @@ function useHoursManager({
     setSavingException(false);
     if (requestError || !data) {
       toast.error("Enregistrement impossible", {
-        description: apiErrorMessage(
-          requestError,
-          "La fermeture n’a pas été enregistrée."
-        ),
+        description:
+          requestError && requestError.status !== 422
+            ? requestError.value.message
+            : "La fermeture n’a pas été enregistrée.",
       });
       return;
     }

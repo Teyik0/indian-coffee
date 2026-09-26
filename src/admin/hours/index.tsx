@@ -1,49 +1,52 @@
 import { defineRoute } from "@teyik0/furin";
 import { Await } from "@teyik0/furin/client";
 import { Suspense } from "react";
-import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { HoursManager } from "@/components/admin/hours-manager";
 import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { Badge } from "@/components/ui/badge";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .requestLoader(async ({ request }) => {
-    const [content, exceptions, week] = await Promise.all([
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.content.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.content["special-hours"].get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.content.hours.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
+    const [contentResult, exceptionsResult, weekResult] = await Promise.all([
+      api().admin.content.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+      }),
+      api().admin.content["special-hours"].get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+      }),
+      api().admin.content.hours.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+      }),
     ]);
-    return { exceptions, openState: content.openState, week };
+    if (contentResult.error) {
+      throw new Response(contentResult.error.value.message, {
+        status: contentResult.error.status,
+      });
+    }
+    if (exceptionsResult.error) {
+      throw new Response(exceptionsResult.error.value.message, {
+        status: exceptionsResult.error.status,
+      });
+    }
+    if (weekResult.error) {
+      throw new Response(weekResult.error.value.message, {
+        status: weekResult.error.status,
+      });
+    }
+    return {
+      exceptions: exceptionsResult.data,
+      openState: contentResult.data.openState,
+      week: weekResult.data,
+    };
   })
-  .loader(async ({ adminAccess, adminUser, redirect }) => {
-    await requireAdminUser(adminUser, adminAccess, redirect, "hours:write");
-    return {};
-  })
+  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Horaires · Administration Indian Coffee" },

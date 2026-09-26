@@ -5,31 +5,33 @@ import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { UsersManager } from "@/components/admin/users-manager";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .requestLoader(async ({ request }) => {
-    const [pendingAccounts, users] = await Promise.all([
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.users.pending.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
-      apiRequest(
-        (signal) =>
-          getApi().api.admin.users.get({
-            fetch: { signal },
-            headers: request.headers,
-          }),
-        request.signal
-      ),
+    const [pendingResult, usersResult] = await Promise.all([
+      api().admin.users.pending.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+      }),
+      api().admin.users.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+      }),
     ]);
-    return { pendingAccounts, users };
+    if (pendingResult.error) {
+      throw new Response(pendingResult.error.value.message, {
+        status: pendingResult.error.status,
+      });
+    }
+    if (usersResult.error) {
+      throw new Response(usersResult.error.value.message, {
+        status: usersResult.error.status,
+      });
+    }
+    return { pendingAccounts: pendingResult.data, users: usersResult.data };
   })
   .loader(async ({ adminAccess, adminUser, redirect }) => {
     const user = await requireAdminUser(

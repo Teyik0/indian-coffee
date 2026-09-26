@@ -11,11 +11,6 @@ import {
 import { GalleryAdminQuerySchema } from "@/api/modules/gallery/model";
 import { MenuItemCreateSchema } from "@/api/modules/menu/model";
 import { errorPlugin } from "@/api/plugins/error.plugin";
-import {
-  ApiClientError,
-  apiClientErrorResponse,
-  apiRequest,
-} from "@/lib/api-client";
 
 describe("Valibot validation and errors", () => {
   test("Elysia maps a registered domain error to its typed HTTP response", async () => {
@@ -47,27 +42,6 @@ describe("Valibot validation and errors", () => {
     ).toThrow();
   });
 
-  test("maps client errors to the exact loader Response", () => {
-    const response = new Response("redirect", {
-      headers: { location: "/admin/login" },
-      status: 302,
-    });
-    expect(
-      apiClientErrorResponse(
-        new ApiClientError({
-          message: "redirect",
-          status: 302,
-          value: response,
-        })
-      )
-    ).toBe(response);
-    expect(
-      apiClientErrorResponse(
-        new ApiClientError({ message: "infrastructure hidden", status: 500 })
-      ).status
-    ).toBe(500);
-  });
-
   test("applies query defaults and input transformations", () => {
     expect(v.parse(GalleryAdminQuerySchema, {})).toEqual({
       page: 1,
@@ -86,35 +60,6 @@ describe("Valibot validation and errors", () => {
 
   test("keeps database credentials redacted", () => {
     expect(String(env.DATABASE_URL)).not.toContain("postgres");
-  });
-
-  test("propagates abort signals", async () => {
-    let aborted = false;
-    const controller = new AbortController();
-    const pending = apiRequest<never>(
-      (signal) =>
-        new Promise((_, reject) => {
-          signal?.addEventListener("abort", () => {
-            aborted = true;
-            reject(new Error("aborted"));
-          });
-        }),
-      controller.signal
-    ).catch(() => undefined);
-    controller.abort();
-    await pending;
-    expect(aborted).toBe(true);
-  });
-
-  test("does not retry a failed mutation", async () => {
-    let attempts = 0;
-    await expect(
-      apiRequest(() => {
-        attempts += 1;
-        return Promise.reject(new Error("mutation failed"));
-      })
-    ).rejects.toBeInstanceOf(ApiClientError);
-    expect(attempts).toBe(1);
   });
 
   test("remains the React form validation layer", () => {

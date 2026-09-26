@@ -47,7 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatDay, formatRelative } from "@/lib/format";
 
 interface PendingAccount {
@@ -223,22 +223,22 @@ function useUsersManager({
         role: "admin" | "editor";
       },
       options
-    ) => api.api.admin.users.post(input, options)
+    ) => api().admin.users.post(input, options)
   );
   const setRoleRequest = useSync(
     (input: { id: string; role: "admin" | "editor" }, options) =>
-      api.api.admin
-        .users({ id: input.id })
+      api()
+        .admin.users({ id: input.id })
         .role.patch({ role: input.role }, options)
   );
   const setBanRequest = useSync(
     (input: { id: string; banned: boolean }, options) =>
-      api.api.admin
-        .users({ id: input.id })
+      api()
+        .admin.users({ id: input.id })
         .ban.patch({ banned: input.banned }, options)
   );
   const deleteRequest = useSync((input: { id: string }, options) =>
-    api.api.admin.users({ id: input.id }).delete(undefined, options)
+    api().admin.users({ id: input.id }).delete(undefined, options)
   );
 
   async function invite() {
@@ -253,7 +253,10 @@ function useUsersManager({
     dispatch({ saving: false, type: "savingChanged" });
     if (error || !data) {
       toast.error("Création impossible", {
-        description: apiErrorMessage(error, "Le compte n’a pas été créé."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "Le compte n’a pas été créé.",
       });
       return;
     }
@@ -283,7 +286,10 @@ function useUsersManager({
     if (error) {
       dispatch({ id: user.id, role: previous, type: "userRoleUpdated" });
       toast.error("Changement de rôle refusé", {
-        description: apiErrorMessage(error, "Le rôle n’a pas été modifié."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "Le rôle n’a pas été modifié.",
       });
       return;
     }
@@ -295,7 +301,10 @@ function useUsersManager({
     const { error } = await setBanRequest({ banned: next, id: user.id });
     if (error) {
       toast.error("Action refusée", {
-        description: apiErrorMessage(error, "Le compte n’a pas été modifié."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "Le compte n’a pas été modifié.",
       });
       return;
     }
@@ -316,7 +325,7 @@ function useUsersManager({
     const { error } = await deleteRequest({ id: target.id });
     if (error) {
       toast.error("Suppression impossible", {
-        description: apiErrorMessage(error, "Le compte n’a pas été supprimé."),
+        description: error.value.message,
       });
       return;
     }
@@ -328,7 +337,10 @@ function useUsersManager({
     const { error } = await setRoleRequest({ id: account.id, role: "editor" });
     if (error) {
       toast.error("Attribution impossible", {
-        description: apiErrorMessage(error, "Le rôle n’a pas été attribué."),
+        description:
+          error && error.status !== 422
+            ? error.value.message
+            : "Le rôle n’a pas été attribué.",
       });
       return;
     }

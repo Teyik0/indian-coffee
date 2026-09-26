@@ -33,7 +33,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatDateTime, RESERVATION_STATUS_LABELS } from "@/lib/format";
 
 interface ListResult {
@@ -78,9 +78,9 @@ function statusToast(status: "CANCELLED" | "CONFIRMED" | "DECLINED") {
   return "Réservation annulée";
 }
 
-function showLoadError(error: unknown) {
+function showLoadError() {
   toast.error("Chargement impossible", {
-    description: apiErrorMessage(error, "Réessayez dans un instant."),
+    description: "Réessayez dans un instant.",
   });
 }
 
@@ -114,8 +114,8 @@ function useReservationManager(initialResult: ListResult) {
       },
       options
     ) =>
-      api.api.admin
-        .reservations({ id: input.reservation.id })
+      api()
+        .admin.reservations({ id: input.reservation.id })
         .status.patch(
           { status: input.status, version: input.reservation.version },
           options
@@ -154,7 +154,7 @@ function useReservationManager(initialResult: ListResult) {
 
     const statuses = VIEWS.find((entry) => entry.key === nextView)?.statuses;
     try {
-      const { data, error } = await api.api.admin.reservations.get({
+      const { data } = await api().admin.reservations.get({
         fetch: { signal: controller.signal },
         query: {
           status: statuses && statuses.length > 0 ? [...statuses] : undefined,
@@ -170,11 +170,11 @@ function useReservationManager(initialResult: ListResult) {
       if (data) {
         setResult(data as ListResult);
       } else {
-        showLoadError(error);
+        showLoadError();
       }
-    } catch (error) {
+    } catch {
       if (!controller.signal.aborted) {
-        showLoadError(error);
+        showLoadError();
       }
     } finally {
       if (activeRequest.current === controller) {
@@ -200,10 +200,10 @@ function useReservationManager(initialResult: ListResult) {
       const { data, error } = await mutateStatus({ reservation, status });
       if (error || !data || !("id" in data)) {
         toast.error("Mise à jour impossible", {
-          description: apiErrorMessage(
-            error,
-            "Rechargez les réservations puis réessayez."
-          ),
+          description:
+            error && error.status !== 422
+              ? error.value.message
+              : "Rechargez les réservations puis réessayez.",
         });
         return;
       }

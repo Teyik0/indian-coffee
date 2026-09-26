@@ -7,7 +7,7 @@ import { MenuItemForm } from "@/components/admin/menu-item-form";
 import { AdminPage } from "@/components/admin/page-shell";
 import { adminRoutes } from "@/components/admin/routes";
 import { Button } from "@/components/ui/button";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { routeParams } from "@/lib/route-params";
 import { route as rootRoute } from "../root";
 
@@ -18,15 +18,17 @@ export const route = defineRoute()
     params: routeParams(v.object({ id: v.string() })),
   })
   .loader(({ request, redirect, params }) =>
-    runProtectedAdminLoader(redirect, () =>
-      apiRequest(
-        (signal) =>
-          getApi()
-            .api.admin.menu.items({ id: params.id })
-            .get({ fetch: { signal }, headers: request.headers }),
-        request.signal
-      )
-    )
+    runProtectedAdminLoader(redirect, async () => {
+      const { data, error } = await api()
+        .admin.menu.items({ id: params.id })
+        .get({ fetch: { signal: request.signal }, headers: request.headers });
+      if (error) {
+        throw new Response(error.value.message, {
+          status: error.status,
+        });
+      }
+      return data;
+    })
   )
   .head(({ item }) => ({
     meta: [

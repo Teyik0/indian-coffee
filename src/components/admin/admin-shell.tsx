@@ -12,6 +12,7 @@ import {
   UtensilsCrossedIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { toast } from "sonner";
 import type { AdminPermission } from "@/api/lib/permissions";
 import { hasAdminPermission } from "@/api/lib/permissions";
 import {
@@ -45,7 +46,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/client";
 import { AdminLink } from "./admin-link";
 import { AdminPageSkeleton } from "./page-skeleton";
 import { type AdminTheme, ThemeToggle } from "./theme-toggle";
@@ -135,9 +136,18 @@ function initials(name: string) {
 
 async function signOut() {
   try {
-    await authClient.signOut();
-  } finally {
+    const auth = api.auth();
+    if (!("signOut" in auth)) {
+      throw new Error("Client d'authentification indisponible.");
+    }
+    const { error } = await auth.signOut();
+    if (error) {
+      toast.error("Déconnexion impossible. Réessayez.");
+      return;
+    }
     window.location.href = "/admin/login";
+  } catch {
+    toast.error("Déconnexion impossible. Réessayez.");
   }
 }
 

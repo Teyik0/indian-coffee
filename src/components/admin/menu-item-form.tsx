@@ -38,12 +38,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import {
-  api,
-  apiErrorCode,
-  apiErrorMessage,
-  apiRequest,
-} from "@/lib/api-client";
+import { api } from "@/lib/client";
 import {
   formatPriceCents,
   MENU_STATUS_LABELS,
@@ -247,7 +242,7 @@ function useMenuItemForm({
   } = state;
 
   const save = useSync((input: MenuItemPayload, options) =>
-    api.api.admin.menu.items({ id: item.id }).patch(input, options)
+    api().admin.menu.items({ id: item.id }).patch(input, options)
   );
 
   const dirty =
@@ -300,13 +295,13 @@ function useMenuItemForm({
     dispatch({ type: "requestFinished" });
 
     if (error) {
-      const message = apiErrorMessage(
-        error,
-        "Le plat n’a pas pu être enregistré."
-      );
+      const message =
+        error.status === 422
+          ? "Le plat n’a pas pu être enregistré."
+          : error.value.message;
       // Le conflit de version reste affiché : un toast disparaîtrait avant que
       // l'utilisateur comprenne qu'il doit recharger.
-      if (apiErrorCode(error) === "VERSION_CONFLICT") {
+      if (error.value.code === "VERSION_CONFLICT") {
         dispatch({ message, type: "conflictDetected" });
       } else {
         toast.error("Enregistrement impossible", { description: message });
@@ -703,12 +698,14 @@ function MediaPicker({
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest(
-      (signal) => api.api.admin.gallery.media.get({ fetch: { signal } }),
-      controller.signal
-    )
-      .then((media) => {
+    api()
+      .admin.gallery.media.get({ fetch: { signal: controller.signal } })
+      .then(({ data: media, error }) => {
         if (controller.signal.aborted) {
+          return;
+        }
+        if (error) {
+          setStatus("error");
           return;
         }
         setMediaOptions(

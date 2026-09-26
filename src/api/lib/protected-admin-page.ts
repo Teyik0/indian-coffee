@@ -1,4 +1,3 @@
-import { ApiClientError, apiClientErrorResponse } from "@/lib/api-client";
 import { type AdminPermission, hasAdminPermission } from "./permissions";
 
 type Redirect = (
@@ -34,14 +33,11 @@ export async function runProtectedAdminLoader<T>(
   try {
     return await loader();
   } catch (error) {
-    if (error instanceof ApiClientError && error.status === 401) {
+    if (error instanceof Response && error.status === 401) {
       throw redirect("/admin/login", 302);
     }
-    if (error instanceof ApiClientError && error.status === 403) {
+    if (error instanceof Response && error.status === 403) {
       throw redirect("/admin/forbidden", 302);
-    }
-    if (error instanceof ApiClientError) {
-      throw apiClientErrorResponse(error);
     }
     throw error;
   }

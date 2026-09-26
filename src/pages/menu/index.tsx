@@ -1,7 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import { MenuView } from "@/components/public/menu-view";
 import { publicImageSources } from "@/components/public/responsive-image";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
 import { jsonLdScript, menuJsonLd } from "@/lib/structured-data";
 import { route as rootRoute } from "../root";
@@ -14,14 +14,14 @@ export const route = defineRoute()
     tags: ["content", "menu"],
   })
   .loader(async () => {
-    const categories = await apiRequest((signal) =>
-      getApi().api.menu.get({ fetch: { signal } })
-    );
+    const { data: categories, error } = await api().menu.get();
+    if (error) {
+      throw new Response("La requête a échoué.", {
+        status: error.status,
+      });
+    }
     return {
       categories,
-      jsonLd: jsonLdScript(
-        menuJsonLd(categories, { restaurantName: "Indian Coffee" }, appUrl)
-      ),
       total: categories.reduce(
         (sum, category) =>
           sum +
@@ -33,7 +33,7 @@ export const route = defineRoute()
       ),
     };
   })
-  .head(({ jsonLd, total }) => ({
+  .head(({ categories, total }) => ({
     links: headLinks({ href: `${appUrl}/menu`, rel: "canonical" }),
     meta: socialMeta({
       description: `${total} plats indiens et sri-lankais préparés maison, à Savigny-le-Temple. Prix, régimes et niveaux d’épice.`,
@@ -42,7 +42,9 @@ export const route = defineRoute()
       url: `${appUrl}/menu`,
     }),
     scripts: headScripts({
-      children: jsonLd,
+      children: jsonLdScript(
+        menuJsonLd(categories, { restaurantName: "Indian Coffee" }, appUrl)
+      ),
       type: "application/ld+json",
     }),
   }))

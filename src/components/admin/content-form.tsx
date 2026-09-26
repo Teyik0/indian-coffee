@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, apiErrorCode, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 
 interface SettingsDraft {
   addressLine: string;
@@ -168,10 +168,10 @@ function useContentForm(initialContent: SiteContent) {
 
   const saveSettings = useSync(
     (input: SettingsDraft & { version: number }, options) =>
-      api.api.admin.content.settings.patch(input, options)
+      api().admin.content.settings.patch(input, options)
   );
   const saveHome = useSync((input: HomeDraft & { version: number }, options) =>
-    api.api.admin.content.home.patch(input, options)
+    api().admin.content.home.patch(input, options)
   );
 
   const settingsDirty = JSON.stringify(settings) !== settingsBaseline;
@@ -192,11 +192,11 @@ function useContentForm(initialContent: SiteContent) {
     });
     setPending(null);
     if (error) {
-      const message = apiErrorMessage(
-        error,
-        "Les informations n’ont pas été enregistrées."
-      );
-      if (apiErrorCode(error) === "VERSION_CONFLICT") {
+      const message =
+        error.status === 422
+          ? "Les informations n’ont pas été enregistrées."
+          : error.value.message;
+      if (error.value.code === "VERSION_CONFLICT") {
         setConflict(message);
       } else {
         toast.error("Enregistrement impossible", { description: message });
@@ -219,11 +219,11 @@ function useContentForm(initialContent: SiteContent) {
     });
     setPending(null);
     if (error) {
-      const message = apiErrorMessage(
-        error,
-        "La page d’accueil n’a pas été enregistrée."
-      );
-      if (apiErrorCode(error) === "VERSION_CONFLICT") {
+      const message =
+        error.status === 422
+          ? "La page d’accueil n’a pas été enregistrée."
+          : error.value.message;
+      if (error.value.code === "VERSION_CONFLICT") {
         setConflict(message);
       } else {
         toast.error("Enregistrement impossible", { description: message });

@@ -43,7 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatPriceRange, MENU_STATUS_LABELS } from "@/lib/format";
 
 const STATUS_ORDER: MenuStatus[] = ["AVAILABLE", "UNAVAILABLE", "HIDDEN"];
@@ -122,8 +122,8 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
 
   const mutateStatus = useSync(
     (input: { item: MenuItemView; status: MenuStatus }, options) =>
-      api.api.admin.menu
-        .items({ id: input.item.id })
+      api()
+        .admin.menu.items({ id: input.item.id })
         .status.patch(
           { status: input.status, version: input.item.version },
           options
@@ -137,7 +137,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
   );
 
   const deleteItem = useSync((input: { id: string }, options) =>
-    api.api.admin.menu.items({ id: input.id }).delete(undefined, options)
+    api().admin.menu.items({ id: input.id }).delete(undefined, options)
   );
 
   function updateStatus(item: MenuItemView, status = nextStatus(item.status)) {
@@ -145,10 +145,10 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
       const { data, error } = await mutateStatus({ item, status });
       if (error || !data) {
         toast.error("Modification impossible", {
-          description: apiErrorMessage(
-            error,
-            "Rechargez la carte puis réessayez."
-          ),
+          description:
+            error && error.status !== 422
+              ? error.value.message
+              : "Rechargez la carte puis réessayez.",
         });
         return;
       }
@@ -171,7 +171,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
       const { error } = await deleteItem({ id: target.id });
       if (error) {
         toast.error("Suppression impossible", {
-          description: apiErrorMessage(error, "Le plat n’a pas été supprimé."),
+          description: error.value.message,
         });
         return;
       }

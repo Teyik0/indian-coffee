@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { or } from "drizzle-orm";
+import { fromCrossJSON } from "seroval";
 import { db, eq } from "@/api/lib/db";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { user } from "@/db/schema/auth";
@@ -173,6 +174,22 @@ test("the session cookie unlocks the protected admin surface", async () => {
     true
   );
 
+  const anonymousNavigation = await fetchWhenReady(
+    "/admin/_furin/data?path=%2Fcontent",
+    { redirect: "manual" }
+  );
+  expect(anonymousNavigation.status).toBe(200);
+  const anonymousNavigationData = fromCrossJSON(
+    JSON.parse(await anonymousNavigation.text()),
+    {}
+  ) as { __furinRedirect?: string };
+  expect(anonymousNavigationData.__furinRedirect).toBe("/login");
+
+  const loginNavigation = await fetchWhenReady(
+    "/admin/_furin/data?path=%2Flogin"
+  );
+  expect(loginNavigation.status).toBe(200);
+
   // Avec session, l'espace admin (HTML) se charge.
   const authedHtml = await fetchWhenReady("/admin", {
     headers: { accept: "text/html", Cookie: cookieHeader },
@@ -274,6 +291,22 @@ test("a new account defaults to customer and reaches the forbidden page", async 
     headers: { Cookie: cookieHeader },
   });
   expect(menu.status).toBe(403);
+
+  const customerNavigation = await fetchWhenReady(
+    "/admin/_furin/data?path=%2Fcontent",
+    { headers: { Cookie: cookieHeader }, redirect: "manual" }
+  );
+  expect(customerNavigation.status).toBe(200);
+  const customerNavigationData = fromCrossJSON(
+    JSON.parse(await customerNavigation.text()),
+    {}
+  ) as { __furinRedirect?: string };
+  expect(customerNavigationData.__furinRedirect).toBe("/forbidden");
+
+  const forbidden = await fetchWhenReady(
+    "/admin/_furin/data?path=%2Fforbidden"
+  );
+  expect(forbidden.status).toBe(200);
 });
 
 test("signing out invalidates the session", async () => {

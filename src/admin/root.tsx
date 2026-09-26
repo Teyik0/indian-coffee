@@ -4,18 +4,37 @@ import { readThemeCookie } from "@/components/admin/theme-toggle";
 import { PortalScope } from "@/components/ui/portal-scope";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import "@/styles/admin.css";
 
+const TRAILING_SLASHES = /\/+$/;
+
 export const route = defineRootRoute()
   .config({ mode: "ssr" })
-  .loader(async ({ request }) => {
-    const { data, error } = await getApi().api.admin.sidebar.get({
+  .loader(async ({ request, redirect }) => {
+    const pathname =
+      new URL(request.url).pathname.replace(TRAILING_SLASHES, "") || "/";
+    const adminPrefix =
+      pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin" : "";
+    const pagePath = pathname.slice(adminPrefix.length) || "/";
+    const isOpenPage = pagePath === "/login" || pagePath === "/forbidden";
+    const { data, error } = await api().admin.sidebar.get({
       headers: request.headers,
     });
     const theme = readThemeCookie(request.headers.get("cookie"));
     if (!data) {
+      if (error?.status !== 401 && error?.status !== 403) {
+        throw new Response("Impossible de charger l’administration.", {
+          status: error?.status ?? 500,
+        });
+      }
+      if (!isOpenPage) {
+        throw redirect(
+          `${adminPrefix}/${error.status === 403 ? "forbidden" : "login"}`,
+          302
+        );
+      }
       return {
         adminAccess:
           error?.status === 403 ? ("forbidden" as const) : ("login" as const),

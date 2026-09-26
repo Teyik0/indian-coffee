@@ -18,7 +18,7 @@ import {
 import { Section, SectionHeader } from "@/components/public/section";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { apiRequest, getApi, runLoader } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { formatPriceRange, SPICE_LABELS } from "@/lib/format";
 import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -133,20 +133,26 @@ export const route = defineRoute()
     revalidate: 300,
     tags: ["content", "menu", "gallery"],
   })
-  .loader(() =>
-    runLoader(async () => {
-      const [categories, gallery] = await Promise.all([
-        apiRequest((signal) => getApi().api.menu.get({ fetch: { signal } })),
-        apiRequest((signal) =>
-          getApi().api.gallery.get({ fetch: { signal }, query: { page: 1 } })
-        ),
-      ]);
-      return {
-        gallery: gallery.images.slice(0, 5),
-        signatures: collectSignatures(categories),
-      };
-    })
-  )
+  .loader(async () => {
+    const [menuResult, galleryResult] = await Promise.all([
+      api().menu.get(),
+      api().gallery.get({ query: { page: 1 } }),
+    ]);
+    if (menuResult.error) {
+      throw new Response("La requête a échoué.", {
+        status: menuResult.error.status,
+      });
+    }
+    if (galleryResult.error) {
+      throw new Response("La requête a échoué.", {
+        status: galleryResult.error.status,
+      });
+    }
+    return {
+      gallery: galleryResult.data.images.slice(0, 5),
+      signatures: collectSignatures(menuResult.data),
+    };
+  })
   .head(({ jsonLd }) => ({
     links: headLinks(
       { href: "/public/favicon.webp", rel: "icon", type: "image/webp" },

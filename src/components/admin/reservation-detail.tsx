@@ -28,7 +28,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { api, apiErrorCode, apiErrorMessage } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import {
   formatDateTime,
   formatLongDay,
@@ -143,8 +143,8 @@ function useReservationDetail({
       input: { status: Decision; adminNote?: string; version: number },
       options
     ) =>
-      api.api.admin
-        .reservations({ id: reservation.id })
+      api()
+        .admin.reservations({ id: reservation.id })
         .status.patch(input, options)
   );
 
@@ -161,11 +161,11 @@ function useReservationDetail({
     dispatch({ type: "requestFinished" });
 
     if (error || !data || !("id" in data)) {
-      const message = apiErrorMessage(
-        error,
-        "La réservation n’a pas pu être mise à jour."
-      );
-      if (apiErrorCode(error) === "VERSION_CONFLICT") {
+      const message =
+        error && error.status !== 422
+          ? error.value.message
+          : "La réservation n’a pas pu être mise à jour.";
+      if (error?.value?.code === "VERSION_CONFLICT") {
         dispatch({ message, type: "conflictDetected" });
       } else {
         toast.error("Mise à jour impossible", { description: message });

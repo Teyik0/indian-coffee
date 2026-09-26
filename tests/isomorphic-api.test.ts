@@ -1,12 +1,13 @@
 import { expect, spyOn, test } from "bun:test";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 
 test("server-side Eden calls execute in-process without localhost fetch", async () => {
   const fetchSpy = spyOn(globalThis, "fetch");
 
   try {
-    const health = await apiRequest(() => getApi().api.health.get());
-    expect(health.status).toBe("ok");
+    const { data, error } = await api().health.get();
+    expect(error).toBeNull();
+    expect(data?.status).toBe("ok");
     expect(fetchSpy).not.toHaveBeenCalled();
   } finally {
     fetchSpy.mockRestore();
@@ -14,7 +15,7 @@ test("server-side Eden calls execute in-process without localhost fetch", async 
 });
 
 test("synchronized mutations require an Idempotency-Key before reaching the handler", async () => {
-  const result = await getApi().api.reservations.post({
+  const result = await api().reservations.post({
     consent: true,
     email: "client@example.com",
     fullName: "Client Test",

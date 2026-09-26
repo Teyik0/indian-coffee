@@ -7,10 +7,10 @@ import { auth } from "@/api/plugins/better-auth.plugin";
 import { sync } from "@/sync";
 
 assertProductionConfig(env);
-// Vercel initializes this module for every cold function instance. The build
-// validates the database while prerendering; repeat the startup check only for
-// the standalone Bun server so cached pages are not held behind a DB wake-up.
 if (!process.env.VERCEL) {
+  // Vercel initializes this module for every cold function instance. The build
+  // validates the database while prerendering; repeat the startup check only for
+  // the standalone Bun server so cached pages are not held behind a DB wake-up.
   await assertDatabaseReady();
 }
 

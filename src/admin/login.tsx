@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
@@ -27,7 +27,7 @@ export const route = defineRoute()
       }
     }
 
-    const { data } = await getApi().api.admin.session.get({
+    const { data } = await api().admin.session.get({
       headers: request.headers,
     });
     if (data) {

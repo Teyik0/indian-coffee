@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { sqlClient } from "@/api/lib/db";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 
 const idempotencyKey = `sync-e2e-${crypto.randomUUID()}`;
 const email = `${idempotencyKey}@indiancoffee.test`;
@@ -60,13 +60,12 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
   `;
     const previousCursor = cursorRows[0]?.current_cursor ?? 0;
 
-    const first = await getApi().api.reservations.post(
-      reservation,
-      requestOptions
-    );
+    const first = await api().reservations.post(reservation, requestOptions);
     expect(first.status).toBe(201);
-    const firstPayload = await apiRequest(() => Promise.resolve(first));
-    reservationId = firstPayload.reservation.id;
+    if (first.error) {
+      throw first.response;
+    }
+    reservationId = first.data.reservation.id;
 
     const changes = await sqlClient<
       { invalidations: { kind: string; tags?: string[] }[] }[]
@@ -87,16 +86,14 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
       )
     ).toBe(true);
 
-    const replay = await getApi().api.reservations.post(
-      reservation,
-      requestOptions
-    );
+    const replay = await api().reservations.post(reservation, requestOptions);
     expect(replay.status).toBe(201);
-    expect(
-      (await apiRequest(() => Promise.resolve(replay))).reservation.id
-    ).toBe(reservationId);
+    if (replay.error) {
+      throw replay.response;
+    }
+    expect(replay.data.reservation.id).toBe(reservationId);
 
-    const conflict = await getApi().api.reservations.post(
+    const conflict = await api().reservations.post(
       { ...reservation, partySize: 3 },
       requestOptions
     );

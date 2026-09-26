@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Toaster } from "@/components/ui/sonner";
-import { apiRequest, getApi, runLoader } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
@@ -24,17 +24,17 @@ export const route = defineRoute()
     revalidate: 300,
     tags: ["content", "reservations"],
   })
-  .loader(() =>
-    runLoader(async () => {
-      const calendar = await apiRequest((signal) =>
-        getApi().api.reservations.calendar.get({
-          fetch: { signal },
-          query: { days: 60 },
-        })
-      );
-      return { calendar };
-    })
-  )
+  .loader(async () => {
+    const { data: calendar, error } = await api().reservations.calendar.get({
+      query: { days: 60 },
+    });
+    if (error) {
+      throw new Response("La requête a échoué.", {
+        status: error.status,
+      });
+    }
+    return { calendar };
+  })
   .head(() => ({
     links: headLinks({ href: `${appUrl}/contact`, rel: "canonical" }),
     meta: socialMeta({

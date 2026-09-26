@@ -1,24 +1,24 @@
 import { defineRoute } from "@teyik0/furin";
 import { Await } from "@teyik0/furin/client";
 import { Suspense } from "react";
-import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { MenuManager } from "@/components/admin/menu-manager";
 import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
-import { apiRequest, getApi } from "@/lib/api-client";
+import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .requestLoader(async ({ request }) => {
-    const categories = await apiRequest(
-      (signal) =>
-        getApi().api.admin.menu.get({
-          fetch: { signal },
-          headers: request.headers,
-        }),
-      request.signal
-    );
+    const { data: categories, error } = await api().admin.menu.get({
+      fetch: { signal: request.signal },
+      headers: request.headers,
+    });
+    if (error) {
+      throw new Response(error.value.message, {
+        status: error.status,
+      });
+    }
     const total = categories.reduce(
       (sum, category) =>
         sum +
@@ -30,10 +30,7 @@ export const route = defineRoute()
     );
     return { categories, total };
   })
-  .loader(async ({ adminAccess, adminUser, redirect }) => {
-    await requireAdminUser(adminUser, adminAccess, redirect, "menu:write");
-    return {};
-  })
+  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "La carte · Administration Indian Coffee" },
