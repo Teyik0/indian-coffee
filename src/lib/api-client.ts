@@ -1,21 +1,12 @@
-import { treaty } from "@elysiajs/eden";
+import { treaty } from "@elysia/eden";
 import { createIsomorphicFn } from "@teyik0/furin";
-import * as Cause from "effect4/Cause";
-import * as Data from "effect4/Data";
-import * as Effect from "effect4/Effect";
-import * as Exit from "effect4/Exit";
-import * as Option from "effect4/Option";
-import * as v from "valibot";
 import { type Api, apiPlugin } from "@/api";
 
 export const getApi = createIsomorphicFn()
   .server(() => treaty(apiPlugin))
   .client(() =>
     treaty<Api>(window.location.origin, {
-      fetch: {
-        cache: "no-store",
-        credentials: "include",
-      },
+      fetch: { cache: "no-store", credentials: "include" },
     })
   );
 
@@ -31,55 +22,49 @@ export interface ApiResult<T> {
   error: ApiError | null;
 }
 
-export const ApiClientErrorSchema = v.object({
-  cause: v.optional(v.unknown()),
-  message: v.string(),
-  status: v.number(),
-  value: v.optional(v.unknown()),
-});
+export class ApiClientError extends Error {
+  override readonly name = "ApiClientError";
+  readonly status: number;
+  readonly value?: unknown;
 
-type ApiClientErrorFields = v.InferOutput<typeof ApiClientErrorSchema>;
-
-export class ApiClientError extends Data.TaggedError(
-  "ApiClientError"
-)<ApiClientErrorFields> {
-  constructor(input: ApiClientErrorFields) {
-    super(v.parse(ApiClientErrorSchema, input));
+  constructor(input: {
+    message: string;
+    status: number;
+    value?: unknown;
+    cause?: unknown;
+  }) {
+    super(input.message, { cause: input.cause });
+    this.status = input.status;
+    this.value = input.value;
   }
 }
 
-export function apiEffect<T>(
-  request: (signal: AbortSignal) => Promise<ApiResult<T>>
-) {
-  return Effect.tryPromise(request).pipe(
-    Effect.mapError(
-      (cause) =>
-        new ApiClientError({
-          cause,
-          message: "La requête API n’a pas pu être exécutée.",
-          status: 502,
-        })
-    ),
-    Effect.flatMap((result) => {
-      if (result.error) {
-        return Effect.fail(
-          new ApiClientError({
-            message: apiErrorMessage(result.error, "La requête a échoué."),
-            status: result.error.status ?? 500,
-            value: result.error.value,
-          })
-        );
-      }
-      return result.data === null
-        ? Effect.fail(
-            new ApiClientError({
-              message: "Réponse API vide.",
-              status: 502,
-            })
-          )
-        : Effect.succeed(result.data);
-    })
-  );
+export async function apiRequest<T>(
+  request: (signal?: AbortSignal) => Promise<ApiResult<T>>,
+  signal?: AbortSignal
+): Promise<T> {
+  let result: ApiResult<T>;
+  try {
+    result = await request(signal);
+  } catch (cause) {
+    // biome-ignore lint/style/useErrorCause: ApiClientError forwards this cause to Error.
+    throw new ApiClientError({
+      cause,
+      message: "La requête API n’a pas pu être exécutée.",
+      status: 502,
+    });
+  }
+  if (result.error) {
+    throw new ApiClientError({
+      message: apiErrorMessage(result.error, "La requête a échoué."),
+      status: result.error.status ?? 500,
+      value: result.error.value,
+    });
+  }
+  if (result.data === null) {
+    throw new ApiClientError({ message: "Réponse API vide.", status: 502 });
+  }
+  return result.data;
 }
 
 export function apiClientErrorResponse(error: ApiClientError): Response {
@@ -89,30 +74,18 @@ export function apiClientErrorResponse(error: ApiClientError): Response {
   return new Response(error.message, { status: error.status });
 }
 
-/** Promise/Response boundary required by Furin loaders. */
-export async function runLoaderEffect<A, E>(
-  effect: Effect.Effect<A, E>,
-  signal?: AbortSignal
-): Promise<A> {
-  const exit = await Effect.runPromiseExit(
-    effect,
-    signal ? { signal } : undefined
-  );
-  if (Exit.isSuccess(exit)) {
-    return exit.value;
+export async function runLoader<T>(loader: () => Promise<T>): Promise<T> {
+  try {
+    return await loader();
+  } catch (error) {
+    if (error instanceof ApiClientError) {
+      throw apiClientErrorResponse(error);
+    }
+    throw error;
   }
-  const failure = Cause.findErrorOption(exit.cause);
-  if (Option.isSome(failure) && failure.value instanceof ApiClientError) {
-    throw apiClientErrorResponse(failure.value);
-  }
-  throw Cause.squash(exit.cause);
 }
 
-/**
- * Code métier renvoyé par `errorPlugin`. Eden ne connaît que les statuts
- * déclarés sur chaque route, donc un `409` levé par `DomainError` n'est pas
- * comparable via `error.status` : on lit le code du corps.
- */
+/** Code métier renvoyé par `errorPlugin`. */
 export function apiErrorCode(error: unknown) {
   if (error && typeof error === "object" && "value" in error) {
     const { value } = error;

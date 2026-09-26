@@ -98,20 +98,9 @@ export const mediaService = {
     const results = await client.uploadFiles(
       prepared.map((entry) => entry.file)
     );
-    // UploadThing 7 builds this class with Effect Schema 3. Its generated
-    // declaration loses the class fields when the application uses Effect 4,
-    // although the runtime payload still follows this documented shape.
-    const uploadData = (result: (typeof results)[number]) =>
-      result.data as
-        | undefined
-        | {
-            readonly key: string;
-            readonly ufsUrl: string;
-          };
-    const successfulKeys = results.flatMap((result) => {
-      const data = uploadData(result);
-      return data ? [data.key] : [];
-    });
+    const successfulKeys = results.flatMap(({ data }) =>
+      data ? [data.key] : []
+    );
     if (results.some((result) => result.error || !result.data)) {
       if (successfulKeys.length > 0) {
         await client.deleteFiles(successfulKeys);
@@ -125,7 +114,7 @@ export const mediaService = {
 
     const uploaded = prepared.map((entry, index) => {
       const result = results[index];
-      const data = result ? uploadData(result) : undefined;
+      const data = result?.data;
       if (!data) {
         throw new DomainError(
           "UPLOAD_FAILED",

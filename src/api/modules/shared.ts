@@ -1,6 +1,6 @@
-export { DomainError } from "@/api/effect/errors";
+export { DomainError } from "@/api/lib/errors";
 
-import { Uuid, Version } from "@/api/effect/schema";
+import { Uuid, Version } from "@/api/lib/validation";
 
 export const UuidSchema = Uuid;
 export const VersionSchema = Version;

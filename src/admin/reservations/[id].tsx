@@ -1,39 +1,33 @@
 import { defineRoute } from "@teyik0/furin";
-import * as Effect from "effect4/Effect";
-import { t } from "elysia";
 import { ArrowLeftIcon } from "lucide-react";
-import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
+import * as v from "valibot";
+import { runProtectedAdminLoader } from "@/api/lib/protected-admin-page";
 import { AdminLink } from "@/components/admin/admin-link";
 import { AdminPage } from "@/components/admin/page-shell";
 import { ReservationDetail } from "@/components/admin/reservation-detail";
 import { adminRoutes } from "@/components/admin/routes";
 import { Button } from "@/components/ui/button";
-import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
+import { apiRequest, getApi } from "@/lib/api-client";
+import { routeParams } from "@/lib/route-params";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({
     layout: rootRoute,
     mode: "ssr",
-    params: t.Object({ id: t.String() }),
+    params: routeParams(v.object({ id: v.string() })),
   })
   .loader(({ request, redirect, params }) =>
-    runLoaderEffect(
-      Effect.gen(function* () {
-        yield* requireBackOfficeSession(
-          request,
-          redirect,
-          "reservations:write"
-        );
-        const { reservation, events } = yield* apiEffect((signal) =>
+    runProtectedAdminLoader(redirect, async () => {
+      const { reservation, events } = await apiRequest(
+        (signal) =>
           getApi()
             .api.admin.reservations({ id: params.id })
-            .get({ fetch: { signal }, headers: request.headers })
-        );
-        return { events, reservation };
-      }),
-      request.signal
-    )
+            .get({ fetch: { signal }, headers: request.headers }),
+        request.signal
+      );
+      return { events, reservation };
+    })
   )
   .head(({ reservation }) => ({
     meta: [

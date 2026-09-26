@@ -50,7 +50,7 @@ export function PublicFooter({ content }: { content: SiteContent }) {
               className="size-12 rounded-full ring-1 ring-paper/25"
               height={48}
               loading="lazy"
-              src="/public/indian-coffee-logo.webp"
+              src="/public/optimized/indian-coffee-logo-96.webp"
               width={48}
             />
             <p className="font-display text-3xl">{content.restaurantName}</p>

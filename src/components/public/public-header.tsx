@@ -63,7 +63,7 @@ export function PublicHeader({
               alt="Indian Coffee"
               className="size-12 rounded-full object-cover ring-1 ring-primary-foreground/25"
               height={48}
-              src="/public/indian-coffee-logo.webp"
+              src="/public/optimized/indian-coffee-logo-96.webp"
               width={48}
             />
             <span className="flex flex-col">

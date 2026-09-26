@@ -4,7 +4,6 @@ import {
   type SubmitHandler,
   useForm,
 } from "@formisch/react";
-import * as Effect from "effect4/Effect";
 import { ImageUpIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -45,64 +44,46 @@ export function MediaUploadForm() {
     schema: MediaUploadFormSchema,
   });
 
-  const submit: SubmitHandler<typeof MediaUploadFormSchema> = (output) => {
+  const submit: SubmitHandler<typeof MediaUploadFormSchema> = async (
+    output
+  ) => {
     setPending(true);
-
-    const program = Effect.gen(function* () {
-      const { data, error } = yield* Effect.tryPromise(() =>
-        api.api.admin.media.post(output)
-      );
+    try {
+      const { data, error } = await api.api.admin.media.post(output);
       if (error || !data) {
-        return {
-          _tag: "UploadFailed" as const,
-          error,
-        };
+        toast.error("Upload impossible", {
+          description: apiErrorMessage(
+            error,
+            "L’image n’a pas pu être envoyée."
+          ),
+        });
+        return;
       }
-
-      // L'upload ne créait que le média : l'image n'entrait jamais dans la
-      // galerie et restait donc invisible partout.
-      const entry = yield* Effect.tryPromise(() =>
-        api.api.admin.gallery.post({
-          caption: "",
-          collectionSlug: "restaurant",
-          mediaId: data.id,
-        })
-      );
-      return entry.error
-        ? { _tag: "PublishFailed" as const, error: entry.error }
-        : { _tag: "Success" as const };
-    }).pipe(
-      Effect.match({
-        onFailure: () => ({ _tag: "UploadFailed" as const, error: null }),
-        onSuccess: (result) => result,
-      }),
-      Effect.tap((result) =>
-        Effect.sync(() => {
-          setPending(false);
-          if (result._tag === "UploadFailed") {
-            toast.error("Upload impossible", {
-              description: apiErrorMessage(
-                result.error,
-                "L’image n’a pas pu être envoyée."
-              ),
-            });
-          } else if (result._tag === "PublishFailed") {
-            toast.warning("Image envoyée, mais non publiée", {
-              description: apiErrorMessage(
-                result.error,
-                "Ajoutez-la à la galerie depuis la liste."
-              ),
-            });
-          } else {
-            toast.success("Image ajoutée à la galerie", {
-              description:
-                "Rechargez la page pour la voir apparaître dans la grille.",
-            });
-          }
-        })
-      )
-    );
-    Effect.runPromise(program);
+      const entry = await api.api.admin.gallery.post({
+        caption: "",
+        collectionSlug: "restaurant",
+        mediaId: data.id,
+      });
+      if (entry.error) {
+        toast.warning("Image envoyée, mais non publiée", {
+          description: apiErrorMessage(
+            entry.error,
+            "Ajoutez-la à la galerie depuis la liste."
+          ),
+        });
+      } else {
+        toast.success("Image ajoutée à la galerie", {
+          description:
+            "Rechargez la page pour la voir apparaître dans la grille.",
+        });
+      }
+    } catch {
+      toast.error("Upload impossible", {
+        description: "L’image n’a pas pu être envoyée.",
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (

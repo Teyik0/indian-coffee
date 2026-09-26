@@ -4,7 +4,6 @@ import {
   type SubmitHandler,
   useForm,
 } from "@formisch/react";
-import * as Effect from "effect4/Effect";
 import { LogInIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -36,41 +35,29 @@ export function LoginForm() {
     schema: LoginSchema,
   });
 
-  const submit: SubmitHandler<typeof LoginSchema> = (output) => {
+  const submit: SubmitHandler<typeof LoginSchema> = async (output) => {
     setPending("email");
-    const program = authClient.signIn.email(output).pipe(
-      Effect.match({
-        onFailure: () => false,
-        onSuccess: () => true,
-      }),
-      Effect.tap((success) =>
-        Effect.sync(() => {
-          setPending(null);
-          if (success) {
-            window.location.href = "/admin";
-          } else {
-            toast.error("Connexion refusée", {
-              description: "Vérifiez votre email et votre mot de passe.",
-            });
-          }
-        })
-      )
-    );
-    Effect.runPromise(program);
+    try {
+      await authClient.signIn.email(output);
+      window.location.href = "/admin";
+    } catch {
+      toast.error("Connexion refusée", {
+        description: "Vérifiez votre email et votre mot de passe.",
+      });
+    } finally {
+      setPending(null);
+    }
   };
 
-  function signInWithGoogle() {
+  async function signInWithGoogle() {
     setPending("google");
-    Effect.runPromise(
-      authClient.signIn.social({ provider: "google" }).pipe(
-        Effect.catchCause(() =>
-          Effect.sync(() => {
-            setPending(null);
-            toast.error("Connexion Google indisponible");
-          })
-        )
-      )
-    );
+    try {
+      await authClient.signIn.social({ provider: "google" });
+    } catch {
+      toast.error("Connexion Google indisponible");
+    } finally {
+      setPending(null);
+    }
   }
 
   return (

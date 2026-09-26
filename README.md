@@ -17,9 +17,9 @@
 
 ## Stack
 
-- Bun 1.4, `@teyik0/furin@0.4.0-alpha.2`, Elysia, and Effect 4 beta.102 (installed as `effect4`);
+- Bun 1.4, `@teyik0/furin@0.5.0-alpha.1`, and Elysia 2;
 - React 19.2, Tailwind CSS 4, and shadcn `base-nova` on Base UI;
-- Valibot and Formisch for React forms; Effect Schema v4 and Standard Schema for Elysia validation;
+- Valibot for Elysia validation and Formisch for React forms;
 - Drizzle and Neon for persistence;
 - Better Auth for administration authentication;
 - UploadThing and `Bun.Image` for media processing;
@@ -50,7 +50,7 @@ src/
   pages/                 # Public Furin application
   admin/                 # Administration Furin application
   api/modules/           # Domain modules and Elysia API routes
-  api/effect/            # Services, Layers, errors, schemas and ManagedRuntime
+  api/lib/               # Validation, configuration, database and shared errors
   components/public/     # Public-only compositions
   components/admin/      # Administration-only compositions
   components/ui/         # Shared shadcn Base UI primitives
@@ -63,15 +63,13 @@ Two back-office roles share one permission matrix, defined in [src/api/lib/permi
 
 Opening hours are the single source of truth for the public "open now" badge, the `Restaurant` structured data, and reservation validation: [src/api/modules/content/opening-hours.service.ts](./src/api/modules/content/opening-hours.service.ts) resolves the weekly grid against exceptional closures, and the reservation service derives its bookable slots from it. Editing the hours in the back office therefore changes which reservations are accepted.
 
-### Effect conventions
+### API conventions
 
-The application follows the rule **“Effect inside, Promise at framework boundaries”**. Domain and infrastructure dependencies are exposed as `Context.Service` values, assembled by Layers in `src/api/effect/layers.ts`, and executed by one `ManagedRuntime`. Elysia handlers, Furin loaders, React callbacks, Drizzle transaction callbacks, and vendor SDKs are the deliberate Promise boundaries.
+Routes validate input with Valibot Standard Schema and call their domain services directly. Services return Promises; Furin loaders use the typed Eden client and convert API failures into HTTP responses at the loader boundary. Expected business failures use `DomainError`, registered with Elysia’s typed `.error(Class, handler)` API, and retain their public HTTP codes and payloads. The error plugin hides unexpected failures behind `500 INTERNAL_ERROR`.
 
-Expected failures use `Data.TaggedError` for Effect integration and Valibot for runtime validation. `DomainError` remains public and preserves the existing HTTP codes and payloads; persistence, authentication, storage, email, and image failures remain internal and are masked as `500 INTERNAL_ERROR`. Effect Schema remains the internal source of truth for API models, with `Schema.toStandardSchemaV1` as the Elysia adapter.
+Tests use `bun:test` and exercise the same Valibot schemas and Promise boundaries as production.
 
-Tests use `bun:test` with replaceable Layers. Time, crypto, storage, and other dependencies should be replaced through their services instead of global mocks.
-
-> Effect 4 is currently a beta and may introduce breaking changes; Effect 3 remains the production recommendation. The application beta is pinned exactly through the `effect4` npm alias because UploadThing still requires Effect 3 under the canonical `effect` package name. This keeps both dependency trees isolated without patches. Upgrading either version requires the complete typecheck, test, Doctor, and build validation.
+Furin `0.5.0-alpha.1` still inspects a `properties` key when checking dynamic route names, so [the route parameter adapter](./src/lib/route-params.ts) exposes Valibot object entries under that key. Validation itself remains Valibot.
 
 ## Database
 

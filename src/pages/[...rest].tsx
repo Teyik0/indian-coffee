@@ -1,12 +1,13 @@
 import { defineRoute, notFound } from "@teyik0/furin";
-import { t } from "elysia";
+import * as v from "valibot";
+import { routeParams } from "@/lib/route-params";
 import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
   .config({
     layout: rootRoute,
     mode: "ssr",
-    params: t.Object({ "*": t.String() }),
+    params: routeParams(v.object({ "*": v.string() })),
   })
   .loader(() =>
     notFound({ message: "La page demandée a peut-être quitté la carte." })

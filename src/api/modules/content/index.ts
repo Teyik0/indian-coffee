@@ -1,9 +1,6 @@
 import { Elysia } from "elysia";
-import {
-  ContentService,
-  OpeningHoursService,
-} from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
+import { openingHoursService } from "@/api/modules/content/opening-hours.service";
+import { contentService } from "@/api/modules/content/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
   HomeContentSchema,
@@ -21,114 +18,65 @@ export const contentRouter = new Elysia({
   prefix: "/api/admin/content",
 })
   .use(betterAuthPlugin)
-  .get(
-    "/",
-    ({ request }) =>
-      runApiService(ContentService, (service) => service.get(), request.signal),
-    { onlyAdmin: true }
-  )
+  .get("/", { onlyAdmin: true }, () => contentService.get())
   .patch(
     "/settings",
-    ({ body, request }) =>
-      runApiService(
-        ContentService,
-        (service) => service.updateSettings(body),
-        request.signal
-      ),
     {
       body: SiteSettingsSchema,
       onlyAdmin: true,
       sync: invalidateContent,
-    }
+    },
+    ({ body }) => contentService.updateSettings(body)
   )
   .patch(
     "/home",
-    ({ body, request }) =>
-      runApiService(
-        ContentService,
-        (service) => service.updateHome(body),
-        request.signal
-      ),
     {
       body: HomeContentSchema,
       onlyAdmin: true,
       sync: invalidateContent,
-    }
+    },
+    ({ body }) => contentService.updateHome(body)
   )
   .patch(
     "/reservation-settings",
-    ({ body, request }) =>
-      runApiService(
-        ContentService,
-        (service) => service.updateReservationSettings(body),
-        request.signal
-      ),
     {
       body: ReservationSettingsSchema,
       onlyAdmin: true,
       sync: invalidateContent,
-    }
+    },
+    ({ body }) => contentService.updateReservationSettings(body)
   )
-  .get(
-    "/hours",
-    ({ request }) =>
-      runApiService(
-        OpeningHoursService,
-        (service) => service.getWeek(),
-        request.signal
-      ),
-    { onlyAdmin: true }
-  )
+  .get("/hours", { onlyAdmin: true }, () => openingHoursService.getWeek())
   .put(
     "/hours",
-    ({ body, request }) =>
-      runApiService(
-        OpeningHoursService,
-        (service) =>
-          service.replaceWeek(
-            body.days.map((day) => ({
-              dayOfWeek: day.dayOfWeek,
-              isClosed: day.isClosed,
-              ranges: day.ranges,
-            }))
-          ),
-        request.signal
-      ),
-    { body: WeeklyHoursSchema, onlyAdmin: true, sync: invalidateContent }
+    { body: WeeklyHoursSchema, onlyAdmin: true, sync: invalidateContent },
+    ({ body }) =>
+      openingHoursService.replaceWeek(
+        body.days.map((day) => ({
+          dayOfWeek: day.dayOfWeek,
+          isClosed: day.isClosed,
+          ranges: day.ranges,
+        }))
+      )
   )
   .get(
     "/special-hours",
-    ({ request }) =>
-      runApiService(
-        OpeningHoursService,
-        (service) => service.getUpcomingExceptions(),
-        request.signal
-      ),
     {
       onlyAdmin: true,
-    }
+    },
+    () => openingHoursService.getUpcomingExceptions()
   )
   .put(
     "/special-hours",
-    ({ body, request }) =>
-      runApiService(
-        OpeningHoursService,
-        (service) => service.upsertException(body),
-        request.signal
-      ),
-    { body: SpecialHoursSchema, onlyAdmin: true, sync: invalidateContent }
+    { body: SpecialHoursSchema, onlyAdmin: true, sync: invalidateContent },
+    ({ body }) => openingHoursService.upsertException(body)
   )
   .delete(
     "/special-hours/:id",
-    ({ params, request }) =>
-      runApiService(
-        OpeningHoursService,
-        (service) => service.deleteException(params.id),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       params: SpecialHoursParamsSchema,
       sync: invalidateContent,
-    }
+    },
+    ({ params }) => openingHoursService.deleteException(params.id)
   );

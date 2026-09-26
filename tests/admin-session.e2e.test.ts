@@ -179,7 +179,9 @@ test("the session cookie unlocks the protected admin surface", async () => {
     redirect: "manual",
   });
   expect(authedHtml.status).toBe(200);
-  expect(await authedHtml.text()).toContain("Vue d’ensemble");
+  const dashboardHtml = await authedHtml.text();
+  expect(dashboardHtml).toContain("Vue d’ensemble");
+  expect(dashboardHtml).toContain("Réservations aujourd’hui");
 
   // L'API admin est protégée par la macro onlyAdmin.
   const anonymousApi = await fetchWhenReady("/api/admin/menu");
@@ -188,6 +190,35 @@ test("the session cookie unlocks the protected admin surface", async () => {
     headers: { Cookie: cookieHeader },
   });
   expect(authedApi.status).toBe(200);
+  const categories = (await authedApi.json()) as Array<{
+    sections: Array<{ items: Array<{ id: string; name: string }> }>;
+  }>;
+  const [firstItem] = categories
+    .flatMap((category) => category.sections)
+    .flatMap((section) => section.items);
+  expect(firstItem).toBeDefined();
+  if (firstItem) {
+    const itemResponse = await fetchWhenReady(
+      `/api/admin/menu/items/${firstItem.id}`,
+      { headers: { Cookie: cookieHeader } }
+    );
+    expect(itemResponse.status).toBe(200);
+    const detail = (await itemResponse.json()) as {
+      item: { id: string; name: string };
+    };
+    expect(detail.item).toMatchObject(firstItem);
+  }
+
+  const missingItemId = crypto.randomUUID();
+  const anonymousItem = await fetchWhenReady(
+    `/api/admin/menu/items/${missingItemId}`
+  );
+  expect(anonymousItem.status).toBe(401);
+  const missingItem = await fetchWhenReady(
+    `/api/admin/menu/items/${missingItemId}`,
+    { headers: { Cookie: cookieHeader } }
+  );
+  expect(missingItem.status).toBe(404);
 });
 
 // Le rôle `editor` est celui de l'équipe de salle : il gère le service et la

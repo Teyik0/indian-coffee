@@ -1,9 +1,11 @@
 import { defineRoute } from "@teyik0/furin";
-import * as Effect from "effect4/Effect";
-import { requireBackOfficeSession } from "@/api/lib/protected-admin-page";
+import { Await } from "@teyik0/furin/client";
+import { Suspense } from "react";
+import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { GalleryManager } from "@/components/admin/gallery-manager";
 import { MediaUploadForm } from "@/components/admin/media-upload-form";
 import { AdminPage } from "@/components/admin/page-shell";
+import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import {
   Card,
   CardContent,
@@ -11,34 +13,51 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
+import { apiRequest, getApi } from "@/lib/api-client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .loader(({ request, redirect }) =>
-    runLoaderEffect(
-      Effect.gen(function* () {
-        yield* requireBackOfficeSession(request, redirect, "gallery:write");
-        const gallery = yield* apiEffect((signal) =>
-          getApi().api.admin.gallery.get({
-            fetch: { signal },
-            headers: request.headers,
-            query: { page: 1, pageSize: 24 },
-          })
-        );
-        return { gallery };
-      }),
+  .requestLoader(async ({ request }) => {
+    const gallery = await apiRequest(
+      (signal) =>
+        getApi().api.admin.gallery.get({
+          fetch: { signal },
+          headers: request.headers,
+          query: { page: 1, pageSize: 24 },
+        }),
       request.signal
-    )
-  )
+    );
+    return { gallery };
+  })
+  .loader(async ({ adminAccess, adminUser, redirect }) => {
+    await requireAdminUser(adminUser, adminAccess, redirect, "gallery:write");
+    return {};
+  })
   .head(() => ({
     meta: [
       { title: "Galerie · Administration Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ gallery }) => (
+  .page(({ requestData }) => (
+    <Suspense
+      fallback={<AdminPageSkeleton title="Galerie" variant="gallery" />}
+    >
+      <Await resolve={requestData}>
+        {({ gallery }) => <GalleryPage gallery={gallery} />}
+      </Await>
+    </Suspense>
+  ));
+
+function GalleryPage({
+  gallery,
+}: {
+  gallery: Awaited<
+    ReturnType<NonNullable<typeof route.requestLoader>>
+  >["gallery"];
+}) {
+  return (
     <AdminPage
       description={`${gallery.total} images. Trois formats WebP et un aperçu flouté sont générés automatiquement à l’envoi.`}
       title="Galerie"
@@ -64,4 +83,5 @@ export const route = defineRoute()
         </Card>
       </div>
     </AdminPage>
-  ));
+  );
+}

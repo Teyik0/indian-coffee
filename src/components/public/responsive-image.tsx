@@ -12,6 +12,25 @@ export interface ImageSource {
   width: number;
 }
 
+const widePublicImages = new Set(["cover1", "cover2", "cover5"]);
+const PUBLIC_WEBP_PATTERN = /^\/public\/[^/]+\.webp$/;
+
+/** Real width variants for historical images stored under public/. */
+export function publicImageSources(src: string) {
+  if (!PUBLIC_WEBP_PATTERN.test(src)) {
+    return { src, srcSet: undefined };
+  }
+
+  const name = src.slice("/public/".length, -".webp".length);
+  const widths = widePublicImages.has(name) ? [480, 800, 1000] : [240, 400];
+  const base = `/public/optimized/${name}`;
+
+  return {
+    src: `${base}-${widths.at(-1)}.webp`,
+    srcSet: widths.map((width) => `${base}-${width}.webp ${width}w`).join(", "),
+  };
+}
+
 type ResponsiveImageProps = Omit<
   ImgHTMLAttributes<HTMLImageElement>,
   "alt" | "src"
@@ -51,7 +70,7 @@ export function ResponsiveImage({
       alt={alt}
       className={cn("block object-cover", className)}
       decoding={priority ? "sync" : "async"}
-      fetchPriority={priority ? "high" : "auto"}
+      fetchPriority={priority ? "high" : "low"}
       height={height}
       loading={priority ? "eager" : "lazy"}
       style={blurStyle}
@@ -73,6 +92,7 @@ export function MediaImage({
   sizes?: string;
   priority?: boolean;
 }) {
+  const sources = publicImageSources(media.src);
   return (
     <ResponsiveImage
       alt={media.alt}
@@ -81,8 +101,8 @@ export function MediaImage({
       placeholder={media.placeholder}
       priority={priority}
       sizes={sizes}
-      src={media.src}
-      srcSet={media.srcSet}
+      src={sources.src}
+      srcSet={sources.srcSet ?? media.srcSet}
       width={media.width}
     />
   );

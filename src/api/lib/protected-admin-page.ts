@@ -1,57 +1,48 @@
-import * as Effect from "effect4/Effect";
-import { ApiClientError, apiEffect, getApi } from "@/lib/api-client";
-import type { AdminPermission } from "./permissions";
-import { hasAdminPermission } from "./permissions";
+import { ApiClientError, apiClientErrorResponse } from "@/lib/api-client";
+import { type AdminPermission, hasAdminPermission } from "./permissions";
 
 type Redirect = (
   location: string,
   status?: 301 | 302 | 303 | 307 | 308
 ) => Response;
 
-export type { AdminPermission } from "./permissions";
-export { hasAdminPermission, isBackOfficeRole } from "./permissions";
+export async function requireAdminUser<
+  T extends { role: string | null | undefined },
+>(
+  adminUser: Promise<T | null>,
+  adminAccess: Promise<"granted" | "login" | "forbidden">,
+  redirect: Redirect,
+  permission: AdminPermission
+): Promise<T> {
+  const [user, access] = await Promise.all([adminUser, adminAccess]);
+  if (!user) {
+    throw redirect(
+      access === "forbidden" ? "/admin/forbidden" : "/admin/login",
+      302
+    );
+  }
+  if (!hasAdminPermission(user.role, permission)) {
+    throw redirect("/admin/forbidden", 302);
+  }
+  return user;
+}
 
-export const requireBackOfficeSession = Effect.fn("AdminSession.require")(
-  (request: Request, redirect: Redirect, permission: AdminPermission) =>
-    apiEffect((signal) =>
-      getApi().api.admin.session.get({
-        fetch: { signal },
-        headers: request.headers,
-      })
-    ).pipe(
-      Effect.catchTag("ApiClientError", (error) => {
-        if (error.status === 401) {
-          return Effect.fail(
-            new ApiClientError({
-              message: "Authentification requise.",
-              status: 302,
-              value: redirect("/admin/login", 302),
-            })
-          );
-        }
-        // Un compte social arrive avec le rôle `customer` : l’écran dédié est
-        // plus utile qu’une réponse 403 brute.
-        if (error.status === 403) {
-          return Effect.fail(
-            new ApiClientError({
-              message: "Accès refusé.",
-              status: 302,
-              value: redirect("/admin/forbidden", 302),
-            })
-          );
-        }
-        return Effect.fail(error);
-      }),
-      Effect.flatMap((current) =>
-        hasAdminPermission(current.user.role, permission)
-          ? Effect.succeed(current)
-          : Effect.fail(
-              new ApiClientError({
-                message: "Accès refusé.",
-                status: 302,
-                value: redirect("/admin/forbidden", 302),
-              })
-            )
-      )
-    )
-);
+export async function runProtectedAdminLoader<T>(
+  redirect: Redirect,
+  loader: () => Promise<T>
+): Promise<T> {
+  try {
+    return await loader();
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 401) {
+      throw redirect("/admin/login", 302);
+    }
+    if (error instanceof ApiClientError && error.status === 403) {
+      throw redirect("/admin/forbidden", 302);
+    }
+    if (error instanceof ApiClientError) {
+      throw apiClientErrorResponse(error);
+    }
+    throw error;
+  }
+}

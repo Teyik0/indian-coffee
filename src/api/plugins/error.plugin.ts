@@ -1,47 +1,40 @@
-import * as Effect from "effect4/Effect";
-import { Elysia } from "elysia";
-import { InternalApiError, isDomainError } from "@/api/effect/errors";
+import { Elysia, NotFound, ParseError, ValidationError } from "elysia";
+import { DomainError } from "@/api/lib/errors";
 
-export const errorPlugin = new Elysia({ name: "domain-errors" }).onError(
-  { as: "global" },
-  ({ code, error, status }) => {
-    if (isDomainError(error)) {
-      return status(error.status, {
-        code: error.code,
-        fieldErrors: error.fieldErrors,
-        message: error.message,
-      });
-    }
-
-    if (code === "VALIDATION") {
+export const errorPlugin = new Elysia({ name: "domain-errors" })
+  .error("global", DomainError, ({ error, status }) =>
+    status(error.status, {
+      code: error.code,
+      fieldErrors: error.fieldErrors,
+      message: error.message,
+    })
+  )
+  .error("global", ({ error, status }) => {
+    if (error instanceof ValidationError) {
       return status(422, {
         code: "VALIDATION_ERROR",
         message: "Certaines données sont invalides.",
       });
     }
-    if (code === "PARSE") {
+    if (error instanceof ParseError) {
       return status(400, {
         code: "INVALID_BODY",
         message: "Le corps de la requête est invalide.",
       });
     }
-    if (code === "NOT_FOUND") {
+    if (error instanceof NotFound) {
       return;
     }
 
-    if (!(error instanceof InternalApiError)) {
-      const cause =
-        error instanceof Error ? error : new Error("Unknown request error");
-      Effect.runSync(
-        Effect.logError("request_failed").pipe(
-          Effect.annotateLogs({ message: cause.message, name: cause.name })
-        )
-      );
-    }
+    const cause =
+      error instanceof Error ? error : new Error("Unknown request error");
+    console.error("request_failed", {
+      message: cause.message,
+      name: cause.name,
+    });
 
     return status(500, {
       code: "INTERNAL_ERROR",
       message: "Une erreur inattendue est survenue.",
     });
-  }
-);
+  });

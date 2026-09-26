@@ -255,6 +255,14 @@ async function enforceRateLimit(ip: string, email: string) {
 }
 
 export const reservationService = {
+  async countPending() {
+    const rows = await db
+      .select({ total: count() })
+      .from(reservations)
+      .where(eq(reservations.status, "PENDING"));
+    return Number(rows[0]?.total ?? 0);
+  },
+
   async create(
     input: ReservationCreateInput,
     context: { idempotencyKey: string; ip: string }

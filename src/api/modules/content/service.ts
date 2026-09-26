@@ -67,6 +67,7 @@ export const initialContent = {
 export const contentService = {
   async get(): Promise<SiteContent> {
     const now = new Date();
+    const weekPromise = openingHoursService.getWeek();
     const [[settings], [home], week, openState] = await Promise.all([
       db
         .select()
@@ -78,8 +79,8 @@ export const contentService = {
         .from(homeContent)
         .where(eq(homeContent.id, "default"))
         .limit(1),
-      openingHoursService.getWeek(),
-      openingHoursService.getOpenState(now),
+      weekPromise,
+      openingHoursService.getOpenState(now, weekPromise),
     ]);
     if (!(settings && home)) {
       throw new Error(

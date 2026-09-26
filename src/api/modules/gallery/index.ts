@@ -1,6 +1,5 @@
 import { Elysia } from "elysia";
-import { GalleryService } from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
+import { galleryService } from "@/api/modules/gallery/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
   GalleryAdminQuerySchema,
@@ -15,15 +14,8 @@ import {
 export const galleryRouter = new Elysia({
   name: "gallery",
   prefix: "/api/gallery",
-}).get(
-  "/",
-  ({ query, request }) =>
-    runApiService(
-      GalleryService,
-      (service) => service.getPage(query.page, query.collection),
-      request.signal
-    ),
-  { query: GalleryQuerySchema }
+}).get("/", { query: GalleryQuerySchema }, ({ query }) =>
+  galleryService.getPage(query.page, query.collection, query.pageSize)
 );
 
 const invalidateGallery = { invalidate: { tags: ["gallery"] } } as const;
@@ -35,107 +27,60 @@ export const adminGalleryRouter = new Elysia({
   .use(betterAuthPlugin)
   // Paginé : la route précédente forçait la page 1 et rendait 28 des 40 images
   // inatteignables depuis le back-office.
-  .get(
-    "/",
-    ({ query, request }) =>
-      runApiService(
-        GalleryService,
-        (service) =>
-          service.getAdminPage(query.page, query.pageSize, query.collection),
-        request.signal
-      ),
-    { onlyAdmin: true, query: GalleryAdminQuerySchema }
+  .get("/", { onlyAdmin: true, query: GalleryAdminQuerySchema }, ({ query }) =>
+    galleryService.getAdminPage(query.page, query.pageSize, query.collection)
   )
-  .get(
-    "/media",
-    ({ request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.listAvailableMedia(),
-        request.signal
-      ),
-    { onlyAdmin: true }
-  )
+  .get("/media", { onlyAdmin: true }, () => galleryService.listAvailableMedia())
   .get(
     "/collections",
-    ({ request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.listCollections(),
-        request.signal
-      ),
     {
       onlyAdmin: true,
-    }
+    },
+    () => galleryService.listCollections()
   )
   .post(
     "/collections",
-    ({ body, request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.createCollection(body),
-        request.signal
-      ),
     {
       body: GalleryCollectionSchema,
       onlyAdmin: true,
       sync: invalidateGallery,
-    }
+    },
+    ({ body }) => galleryService.createCollection(body)
   )
   .post(
     "/",
-    ({ body, request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.createEntry(body),
-        request.signal
-      ),
     {
       body: GalleryEntryCreateSchema,
       onlyAdmin: true,
       sync: invalidateGallery,
-    }
+    },
+    ({ body }) => galleryService.createEntry(body)
   )
   .patch(
     "/reorder",
-    ({ body, request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.reorder(body.ids),
-        request.signal
-      ),
     {
       body: GalleryReorderSchema,
       onlyAdmin: true,
       sync: invalidateGallery,
-    }
+    },
+    ({ body }) => galleryService.reorder(body.ids)
   )
   .patch(
     "/:id",
-    ({ params, body, request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.updateEntry(params.id, body),
-        request.signal
-      ),
     {
       body: GalleryEntryUpdateSchema,
       onlyAdmin: true,
       params: GalleryParamsSchema,
       sync: invalidateGallery,
-    }
+    },
+    ({ params, body }) => galleryService.updateEntry(params.id, body)
   )
   .delete(
     "/:id",
-    ({ params, request }) =>
-      runApiService(
-        GalleryService,
-        (service) => service.deleteEntry(params.id),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       params: GalleryParamsSchema,
       sync: invalidateGallery,
-    }
+    },
+    ({ params }) => galleryService.deleteEntry(params.id)
   );

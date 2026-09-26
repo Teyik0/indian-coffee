@@ -2,9 +2,9 @@ import "@teyik0/furin/server-only";
 import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { sync } from "@/sync";
-import { ContentService, DashboardService } from "./effect/domain-services";
-import { runApiService } from "./effect/runtime";
 import { contentRouter } from "./modules/content";
+import { contentService } from "./modules/content/service";
+import { dashboardService } from "./modules/dashboard/service";
 import { adminGalleryRouter, galleryRouter } from "./modules/gallery";
 import { jobsRouter } from "./modules/jobs";
 import { mediaRouter } from "./modules/media";
@@ -13,6 +13,7 @@ import {
   adminReservationRouter,
   publicReservationRouter,
 } from "./modules/reservations";
+import { reservationService } from "./modules/reservations/service";
 import { seoRouter } from "./modules/seo";
 import { adminUsersRouter } from "./modules/users";
 import { betterAuthPlugin } from "./plugins/better-auth.plugin";
@@ -22,42 +23,29 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
   .use(errorPlugin)
   .use(betterAuthPlugin)
   .use(furinSync(sync))
-  .get("/api/content", ({ request }) =>
-    runApiService(ContentService, (service) => service.get(), request.signal)
+  .get("/api/content", () => contentService.get())
+  .get("/api/admin/session", { onlyAdmin: true }, ({ user }) => ({
+    user: {
+      email: user.email,
+      id: user.id,
+      name: user.name,
+      role: user.role,
+    },
+  }))
+  .get("/api/admin/sidebar", { onlyAdmin: true }, async ({ user }) => ({
+    pendingReservations: await reservationService.countPending(),
+    user: {
+      email: user.email,
+      id: user.id,
+      name: user.name,
+      role: user.role,
+    },
+  }))
+  .get("/api/admin/dashboard", { onlyAdmin: true }, () =>
+    dashboardService.get()
   )
-  .get(
-    "/api/admin/session",
-    ({ user }) => ({
-      user: {
-        email: user.email,
-        id: user.id,
-        name: user.name,
-        role: user.role,
-      },
-    }),
-    { onlyAdmin: true }
-  )
-  // Agrégats calculés en base : la version précédente chargeait la carte
-  // entière et toutes les réservations pour en déduire quatre compteurs.
-  .get(
-    "/api/admin/dashboard",
-    ({ request }) =>
-      runApiService(
-        DashboardService,
-        (service) => service.get(),
-        request.signal
-      ),
-    { onlyAdmin: true }
-  )
-  .get(
-    "/api/admin/dashboard/unavailable",
-    ({ request }) =>
-      runApiService(
-        DashboardService,
-        (service) => service.getUnavailableItems(),
-        request.signal
-      ),
-    { onlyAdmin: true }
+  .get("/api/admin/dashboard/unavailable", { onlyAdmin: true }, () =>
+    dashboardService.getUnavailableItems()
   )
   .use(publicMenuRouter)
   .use(galleryRouter)

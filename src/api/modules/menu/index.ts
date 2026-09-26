@@ -1,6 +1,5 @@
 import { Elysia } from "elysia";
-import { MenuService } from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
+import { menuService } from "@/api/modules/menu/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
   MenuCategoryCreateSchema,
@@ -20,15 +19,10 @@ export const publicMenuRouter = new Elysia({
   prefix: "/api/menu",
 }).get(
   "/",
-  ({ query, request }) =>
-    runApiService(
-      MenuService,
-      (service) => service.getPublic(query),
-      request.signal
-    ),
   {
     query: MenuQuerySchema,
-  }
+  },
+  ({ query }) => menuService.getPublic(query)
 );
 
 /** Toute mutation de la carte invalide le tag `menu` consommé par l'ISR public. */
@@ -40,177 +34,120 @@ export const adminMenuRouter = new Elysia({
 })
   .use(betterAuthPlugin)
   // `getAdmin` et non `getPublic` : le back-office doit voir les plats masqués.
+  .get("/", { onlyAdmin: true }, () => menuService.getAdmin())
+
   .get(
-    "/",
-    ({ request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.getAdmin(),
-        request.signal
-      ),
-    { onlyAdmin: true }
+    "/items/:id",
+    { onlyAdmin: true, params: MenuParamsSchema },
+    ({ params }) => menuService.getAdminItem(params.id)
   )
 
   .post(
     "/categories",
-    ({ body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.createCategory(body),
-        request.signal
-      ),
     {
       body: MenuCategoryCreateSchema,
       onlyAdmin: true,
       sync: invalidateMenu,
-    }
+    },
+    ({ body }) => menuService.createCategory(body)
   )
   .patch(
     "/categories/:id",
-    ({ params, body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.updateCategory(params.id, body),
-        request.signal
-      ),
     {
       body: MenuCategoryUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params, body }) => menuService.updateCategory(params.id, body)
   )
   .delete(
     "/categories/:id",
-    ({ params, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.deleteCategory(params.id),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params }) => menuService.deleteCategory(params.id)
   )
 
   .post(
     "/sections",
-    ({ body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.createSection(body),
-        request.signal
-      ),
     {
       body: MenuSectionCreateSchema,
       onlyAdmin: true,
       sync: invalidateMenu,
-    }
+    },
+    ({ body }) => menuService.createSection(body)
   )
   .patch(
     "/sections/:id",
-    ({ params, body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.updateSection(params.id, body),
-        request.signal
-      ),
     {
       body: MenuSectionUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params, body }) => menuService.updateSection(params.id, body)
   )
   .delete(
     "/sections/:id",
-    ({ params, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.deleteSection(params.id),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params }) => menuService.deleteSection(params.id)
   )
 
   .post(
     "/items",
-    ({ body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.createItem(body),
-        request.signal
-      ),
     {
       body: MenuItemCreateSchema,
       onlyAdmin: true,
       sync: invalidateMenu,
-    }
+    },
+    ({ body }) => menuService.createItem(body)
   )
   .patch(
     "/items/:id",
-    ({ params, body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.updateItem(params.id, body),
-        request.signal
-      ),
     {
       body: MenuItemUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params, body }) => menuService.updateItem(params.id, body)
   )
   .patch(
     "/items/:id/status",
-    ({ params, body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.updateStatus(params.id, body),
-        request.signal
-      ),
     {
       body: UpdateMenuStatusSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
-    }
+    },
+    ({ params, body }) => menuService.updateStatus(params.id, body)
   )
   .delete(
     "/items/:id",
-    async ({ params, request }) => {
-      const [row] = await runApiService(
-        MenuService,
-        (service) => service.deleteItems([params.id]),
-        request.signal
-      );
-      return row ?? { id: params.id };
-    },
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
       sync: invalidateMenu,
+    },
+    async ({ params }) => {
+      const [row] = await menuService.deleteItems([params.id]);
+      return row ?? { id: params.id };
     }
   )
 
   .patch(
     "/reorder",
-    ({ body, request }) =>
-      runApiService(
-        MenuService,
-        (service) => service.reorder(body),
-        request.signal
-      ),
     {
       body: MenuReorderSchema,
       onlyAdmin: true,
       sync: invalidateMenu,
-    }
+    },
+    ({ body }) => menuService.reorder(body)
   );

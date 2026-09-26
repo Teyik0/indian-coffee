@@ -1,6 +1,5 @@
 import { Elysia } from "elysia";
-import { ReservationService } from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
+import { reservationService } from "@/api/modules/reservations/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
   AvailabilityQuerySchema,
@@ -17,28 +16,18 @@ export const publicReservationRouter = new Elysia({
 })
   // Le formulaire interroge ces deux routes pour griser les jours fermés et
   // proposer des créneaux réels au lieu d'un champ heure libre.
-  .get(
-    "/calendar",
-    ({ query, request }) =>
-      runApiService(
-        ReservationService,
-        (service) => service.getCalendar(query.from, query.days),
-        request.signal
-      ),
-    { query: CalendarQuerySchema }
+  .get("/calendar", { query: CalendarQuerySchema }, ({ query }) =>
+    reservationService.getCalendar(query.from, query.days)
   )
-  .get(
-    "/availability",
-    ({ query, request }) =>
-      runApiService(
-        ReservationService,
-        (service) => service.getAvailability(query.date),
-        request.signal
-      ),
-    { query: AvailabilityQuerySchema }
+  .get("/availability", { query: AvailabilityQuerySchema }, ({ query }) =>
+    reservationService.getAvailability(query.date)
   )
   .post(
     "/",
+    {
+      body: ReservationCreateSchema,
+      sync: { invalidate: { tags: ["reservations"] } },
+    },
     async ({ body, headers, request, set, status }) => {
       const { origin } = headers;
       if (origin && URL.parse(origin)?.origin !== new URL(request.url).origin) {
@@ -47,21 +36,12 @@ export const publicReservationRouter = new Elysia({
           message: "Origine de la requête refusée.",
         });
       }
-      const result = await runApiService(
-        ReservationService,
-        (service) =>
-          service.create(body, {
-            idempotencyKey: headers["idempotency-key"] ?? crypto.randomUUID(),
-            ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
-          }),
-        request.signal
-      );
+      const result = await reservationService.create(body, {
+        idempotencyKey: headers["idempotency-key"] ?? crypto.randomUUID(),
+        ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
+      });
       set.status = 201;
       return result;
-    },
-    {
-      body: ReservationCreateSchema,
-      sync: { invalidate: { tags: ["reservations"] } },
     }
   );
 
@@ -72,56 +52,32 @@ export const adminReservationRouter = new Elysia({
   .use(betterAuthPlugin)
   .get(
     "/",
-    ({ query, request }) =>
-      runApiService(
-        ReservationService,
-        (service) => service.list(query),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       query: ReservationListQuerySchema,
-    }
+    },
+    ({ query }) => reservationService.list(query)
   )
-  .get(
-    "/today",
-    ({ request }) =>
-      runApiService(
-        ReservationService,
-        (service) => service.listForDay(),
-        request.signal
-      ),
-    { onlyAdmin: true }
-  )
+  .get("/today", { onlyAdmin: true }, () => reservationService.listForDay())
   .get(
     "/:id",
-    ({ params, request }) =>
-      runApiService(
-        ReservationService,
-        (service) => service.getById(params.id),
-        request.signal
-      ),
     {
       onlyAdmin: true,
       params: ReservationParamsSchema,
-    }
+    },
+    ({ params }) => reservationService.getById(params.id)
   )
   .patch(
     "/:id/status",
-    ({ params, body, request, user }) =>
-      runApiService(
-        ReservationService,
-        (service) =>
-          service.updateStatus(params.id, body, {
-            id: user.id,
-            name: user.name,
-          }),
-        request.signal
-      ),
     {
       body: ReservationStatusUpdateSchema,
       onlyAdmin: true,
       params: ReservationParamsSchema,
       sync: { invalidate: { tags: ["reservations"] } },
-    }
+    },
+    ({ params, body, user }) =>
+      reservationService.updateStatus(params.id, body, {
+        id: user.id,
+        name: user.name,
+      })
   );

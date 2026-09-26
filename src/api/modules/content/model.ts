@@ -1,27 +1,21 @@
-import * as Schema from "effect4/Schema";
+import * as v from "valibot";
 import {
   boundedInt,
   boundedString,
   Email,
   IsoDate,
-  mutableArray,
-  standard,
   UrlString,
-} from "@/api/effect/schema";
+} from "@/api/lib/validation";
 import { UuidSchema, VersionSchema } from "../shared";
 import type { ResolvedDay } from "./opening-hours.service";
 
-const OptionalUrlSchema = Schema.optional(
-  Schema.Union([UrlString, Schema.Literal("")])
+const OptionalUrlSchema = v.optional(v.union([UrlString, v.literal("")]));
+const TimeSchema = v.pipe(
+  v.string(),
+  v.regex(/^\d{2}:\d{2}(:\d{2})?$/, "Utilisez le format HH:MM.")
 );
 
-const TimeSchema = Schema.String.check(
-  Schema.isPattern(/^\d{2}:\d{2}(:\d{2})?$/, {
-    message: "Utilisez le format HH:MM.",
-  })
-);
-
-export const SiteSettingsEffectSchema = Schema.Struct({
+export const SiteSettingsSchema = v.object({
   addressLine: boundedString(5, 160),
   city: boundedString(2, 80),
   email: Email,
@@ -29,29 +23,25 @@ export const SiteSettingsEffectSchema = Schema.Struct({
   instagramUrl: OptionalUrlSchema,
   mapUrl: UrlString,
   phone: boundedString(10, 30),
-  postalCode: Schema.String.check(Schema.isPattern(/^\d{5}$/)),
+  postalCode: v.pipe(v.string(), v.regex(/^\d{5}$/)),
   reservationNotice: boundedString(10, 300),
   restaurantName: boundedString(2, 80),
   tagline: boundedString(10, 180),
   version: VersionSchema,
 });
-export const SiteSettingsSchema = standard(SiteSettingsEffectSchema);
 
-/** Bloc éditorial de l'accueil : jusqu'ici en base mais absent du back-office. */
-export const HomeContentEffectSchema = Schema.Struct({
+export const HomeContentSchema = v.object({
   eyebrow: boundedString(3, 80),
   heroIntro: boundedString(20, 400),
-  heroMediaId: Schema.optional(Schema.Union([UuidSchema, Schema.Literal("")])),
+  heroMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
   heroTitle: boundedString(5, 120),
   storyBody: boundedString(20, 1200),
-  storyMediaId: Schema.optional(Schema.Union([UuidSchema, Schema.Literal("")])),
+  storyMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
   storyTitle: boundedString(5, 120),
   version: VersionSchema,
 });
-export const HomeContentSchema = standard(HomeContentEffectSchema);
 
-/** Réglages qui gouvernent la validation des réservations. */
-export const ReservationSettingsEffectSchema = Schema.Struct({
+export const ReservationSettingsSchema = v.object({
   bookingHorizonDays: boundedInt(1, 365),
   lastServiceMinutes: boundedInt(0, 180),
   leadTimeMinutes: boundedInt(0, 2880),
@@ -59,68 +49,54 @@ export const ReservationSettingsEffectSchema = Schema.Struct({
   maxPartySize: boundedInt(1, 100),
   slotMinutes: boundedInt(5, 120),
 });
-export const ReservationSettingsSchema = standard(
-  ReservationSettingsEffectSchema
-);
 
-const HoursRangeSchema = Schema.Struct({
-  closesAt: TimeSchema,
-  label: Schema.optional(Schema.NullOr(Schema.String)),
-  opensAt: TimeSchema,
-}).check(
-  Schema.makeFilter((range) => range.opensAt < range.closesAt, {
-    message: "L’heure de fermeture doit suivre l’heure d’ouverture.",
-  })
-);
-
-const WeeklyDaySchema = Schema.Struct({
-  dayOfWeek: boundedInt(1, 7),
-  isClosed: Schema.Boolean,
-  ranges: mutableArray(HoursRangeSchema).check(
-    Schema.isMaxLength(3, {
-      message: "Trois services par jour au maximum.",
-    })
-  ),
-});
-
-export const WeeklyHoursEffectSchema = Schema.Struct({
-  days: mutableArray(WeeklyDaySchema).check(
-    Schema.makeFilter((days) => days.length === 7, {
-      message: "La grille doit couvrir les sept jours.",
-    })
-  ),
-});
-export const WeeklyHoursSchema = standard(WeeklyHoursEffectSchema);
-
-export const SpecialHoursEffectSchema = Schema.Struct({
-  closesAt: Schema.optional(Schema.Union([TimeSchema, Schema.Literal("")])),
-  day: IsoDate,
-  isClosed: Schema.Boolean,
-  label: Schema.optional(boundedString(0, 120)),
-  opensAt: Schema.optional(Schema.Union([TimeSchema, Schema.Literal("")])),
-}).check(
-  Schema.makeFilter(
-    (input) => input.isClosed || Boolean(input.opensAt && input.closesAt),
-    {
-      message: "Renseignez les horaires exceptionnels ou cochez « fermé ».",
-    }
+const HoursRangeSchema = v.pipe(
+  v.object({
+    closesAt: TimeSchema,
+    label: v.optional(v.nullable(v.string())),
+    opensAt: TimeSchema,
+  }),
+  v.check(
+    (range) => range.opensAt < range.closesAt,
+    "L’heure de fermeture doit suivre l’heure d’ouverture."
   )
 );
-export const SpecialHoursSchema = standard(SpecialHoursEffectSchema);
-
-export const SpecialHoursParamsEffectSchema = Schema.Struct({
-  id: UuidSchema,
+const WeeklyDaySchema = v.object({
+  dayOfWeek: boundedInt(1, 7),
+  isClosed: v.boolean(),
+  ranges: v.pipe(
+    v.array(HoursRangeSchema),
+    v.maxLength(3, "Trois services par jour au maximum.")
+  ),
 });
-export const SpecialHoursParamsSchema = standard(
-  SpecialHoursParamsEffectSchema
+export const WeeklyHoursSchema = v.object({
+  days: v.pipe(
+    v.array(WeeklyDaySchema),
+    v.length(7, "La grille doit couvrir les sept jours.")
+  ),
+});
+export const SpecialHoursSchema = v.pipe(
+  v.object({
+    closesAt: v.optional(v.union([TimeSchema, v.literal("")])),
+    day: IsoDate,
+    isClosed: v.boolean(),
+    label: v.optional(boundedString(0, 120)),
+    opensAt: v.optional(v.union([TimeSchema, v.literal("")])),
+  }),
+  v.check(
+    (input) => input.isClosed || Boolean(input.opensAt && input.closesAt),
+    "Renseignez les horaires exceptionnels ou cochez « fermé »."
+  )
 );
+export const SpecialHoursParamsSchema = v.object({ id: UuidSchema });
 
-export type SiteSettingsInput = typeof SiteSettingsEffectSchema.Type;
-export type HomeContentInput = typeof HomeContentEffectSchema.Type;
-export type ReservationSettingsInput =
-  typeof ReservationSettingsEffectSchema.Type;
-export type WeeklyHoursFormInput = typeof WeeklyHoursEffectSchema.Type;
-export type SpecialHoursInput = typeof SpecialHoursEffectSchema.Type;
+export type SiteSettingsInput = v.InferOutput<typeof SiteSettingsSchema>;
+export type HomeContentInput = v.InferOutput<typeof HomeContentSchema>;
+export type ReservationSettingsInput = v.InferOutput<
+  typeof ReservationSettingsSchema
+>;
+export type WeeklyHoursFormInput = v.InferOutput<typeof WeeklyHoursSchema>;
+export type SpecialHoursInput = v.InferOutput<typeof SpecialHoursSchema>;
 
 export interface OpenState {
   closesAt: string | null;

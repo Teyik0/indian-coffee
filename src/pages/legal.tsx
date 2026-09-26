@@ -1,4 +1,5 @@
 import { defineRoute } from "@teyik0/furin";
+import type { SiteContent } from "@/api/modules/content/model";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "./root";
 
@@ -32,6 +33,28 @@ export const route = defineRoute()
     ],
   }))
   .page(({ restaurantName, addressLine, postalCode, city, phone, email }) => (
+    <LegalPage
+      addressLine={addressLine}
+      city={city}
+      email={email}
+      phone={phone}
+      postalCode={postalCode}
+      restaurantName={restaurantName}
+    />
+  ));
+
+function LegalPage({
+  restaurantName,
+  addressLine,
+  postalCode,
+  city,
+  phone,
+  email,
+}: Pick<
+  SiteContent,
+  "restaurantName" | "addressLine" | "postalCode" | "city" | "phone" | "email"
+>) {
+  return (
     <article className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
       <p className="eyebrow text-primary">Informations légales</p>
       <h1 className="mt-3 font-display text-title">Mentions légales</h1>
@@ -154,4 +177,5 @@ export const route = defineRoute()
         </p>
       </section>
     </article>
-  ));
+  );
+}

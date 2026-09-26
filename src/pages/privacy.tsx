@@ -1,4 +1,5 @@
 import { defineRoute } from "@teyik0/furin";
+import type { SiteContent } from "@/api/modules/content/model";
 import { appUrl, headLinks } from "@/lib/head";
 import { route as rootRoute } from "./root";
 
@@ -23,6 +24,26 @@ export const route = defineRoute()
     ],
   }))
   .page(({ restaurantName, addressLine, postalCode, city, email }) => (
+    <PrivacyPage
+      addressLine={addressLine}
+      city={city}
+      email={email}
+      postalCode={postalCode}
+      restaurantName={restaurantName}
+    />
+  ));
+
+function PrivacyPage({
+  restaurantName,
+  addressLine,
+  postalCode,
+  city,
+  email,
+}: Pick<
+  SiteContent,
+  "restaurantName" | "addressLine" | "postalCode" | "city" | "email"
+>) {
+  return (
     <article className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
       <p className="eyebrow text-primary">Vos données</p>
       <h1 className="mt-3 font-display text-title">
@@ -197,4 +218,5 @@ export const route = defineRoute()
         </p>
       </section>
     </article>
-  ));
+  );
+}

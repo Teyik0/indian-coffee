@@ -11,26 +11,29 @@ import "@/styles/admin.css";
 export const route = defineRootRoute()
   .config({ mode: "ssr" })
   .loader(async ({ request }) => {
-    const { data } = await getApi().api.admin.session.get({
+    const { data, error } = await getApi().api.admin.sidebar.get({
       headers: request.headers,
     });
     const theme = readThemeCookie(request.headers.get("cookie"));
     if (!data) {
-      return { adminUser: null, pendingReservations: 0, theme };
+      return {
+        adminAccess:
+          error?.status === 403 ? ("forbidden" as const) : ("login" as const),
+        adminUser: null,
+        pendingReservations: 0,
+        theme,
+      };
     }
 
-    const pending = await getApi().api.admin.reservations.get({
-      headers: request.headers,
-      query: { order: "desc", page: 1, pageSize: 1, status: ["PENDING"] },
-    });
-
     return {
+      adminAccess: "granted" as const,
       adminUser: {
         email: data.user.email,
+        id: data.user.id,
         name: data.user.name,
         role: data.user.role,
       },
-      pendingReservations: pending.data?.total ?? 0,
+      pendingReservations: data.pendingReservations,
       theme,
     };
   })

@@ -1,5 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import { ArrowDownIcon, ArrowRightIcon, SparklesIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { publicImageSources } from "@/components/public/responsive-image";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
@@ -41,11 +43,30 @@ export const route = defineRoute()
     ],
   }))
   .page(() => (
+    <VisualsPage
+      icon={(name) => {
+        if (name === "sparkles") {
+          return <SparklesIcon aria-hidden />;
+        }
+        if (name === "down") {
+          return <ArrowDownIcon aria-hidden />;
+        }
+        return <ArrowRightIcon aria-hidden />;
+      }}
+    />
+  ));
+
+function VisualsPage({
+  icon,
+}: {
+  icon: (name: "sparkles" | "down" | "right") => ReactNode;
+}) {
+  return (
     <div className="visual-lab">
       <section className="visual-lab-intro">
         <div>
           <p className="visual-lab-kicker">
-            <SparklesIcon aria-hidden />
+            {icon("sparkles")}
             Laboratoire d’identité
           </p>
           <h1>Trois façons de raconter Indian Coffee.</h1>
@@ -58,7 +79,7 @@ export const route = defineRoute()
           </p>
           <a href="#bleu-nuit">
             Découvrir les pistes
-            <ArrowDownIcon aria-hidden />
+            {icon("down")}
           </a>
         </div>
       </section>
@@ -112,7 +133,7 @@ export const route = defineRoute()
             <div className="nocturne-actions">
               <a href="/menu">
                 Explorer la carte
-                <ArrowRightIcon aria-hidden />
+                {icon("right")}
               </a>
               <a href="/contact">Réserver</a>
             </div>
@@ -123,7 +144,8 @@ export const route = defineRoute()
               decoding="async"
               height={432}
               loading="lazy"
-              src="/public/cover1.webp"
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              {...publicImageSources("/public/cover1.webp")}
               width={1000}
             />
             <div>
@@ -176,7 +198,7 @@ export const route = defineRoute()
             </p>
             <a href="/menu">
               La carte du moment
-              <ArrowRightIcon aria-hidden />
+              {icon("right")}
             </a>
           </div>
           <div className="jardin-photos">
@@ -184,10 +206,11 @@ export const route = defineRoute()
               <img
                 alt="Thali servi chez Indian Coffee"
                 decoding="async"
-                height={667}
+                height={267}
                 loading="lazy"
-                src="/public/cover4.webp"
-                width={1000}
+                sizes="(max-width: 1024px) 100vw, 55vw"
+                {...publicImageSources("/public/cover4.webp")}
+                width={400}
               />
               <figcaption>Le thali maison</figcaption>
             </figure>
@@ -195,9 +218,10 @@ export const route = defineRoute()
               <img
                 alt="Salle du restaurant Indian Coffee"
                 decoding="async"
-                height={750}
+                height={726}
                 loading="lazy"
-                src="/public/cover5.webp"
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                {...publicImageSources("/public/cover5.webp")}
                 width={1000}
               />
               <figcaption>Notre maison à Savigny</figcaption>
@@ -253,7 +277,7 @@ export const route = defineRoute()
             <div>
               <a href="/contact">
                 Réserver une table
-                <ArrowRightIcon aria-hidden />
+                {icon("right")}
               </a>
               <p>
                 Ouvert aujourd’hui
@@ -265,10 +289,11 @@ export const route = defineRoute()
             <img
               alt="Kottu préparé chez Indian Coffee"
               decoding="async"
-              height={432}
+              height={133}
               loading="lazy"
-              src="/public/cover3.webp"
-              width={1000}
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              {...publicImageSources("/public/cover3.webp")}
+              width={400}
             />
             <p>01 / Savigny-le-Temple</p>
           </div>
@@ -291,4 +316,5 @@ export const route = defineRoute()
         </p>
       </section>
     </div>
-  ));
+  );
+}

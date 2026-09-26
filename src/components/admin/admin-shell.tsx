@@ -1,5 +1,4 @@
 import { useRouter } from "@teyik0/furin/link";
-import * as Effect from "effect4/Effect";
 import {
   CalendarClockIcon,
   ChevronsUpDownIcon,
@@ -12,7 +11,7 @@ import {
   UsersIcon,
   UtensilsCrossedIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { AdminPermission } from "@/api/lib/permissions";
 import { hasAdminPermission } from "@/api/lib/permissions";
 import {
@@ -48,6 +47,7 @@ import {
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
 import { AdminLink } from "./admin-link";
+import { AdminPageSkeleton } from "./page-skeleton";
 import { type AdminTheme, ThemeToggle } from "./theme-toggle";
 
 interface NavItem {
@@ -133,16 +133,12 @@ function initials(name: string) {
     .join("");
 }
 
-function signOut() {
-  Effect.runPromise(
-    authClient.signOut().pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          window.location.href = "/admin/login";
-        })
-      )
-    )
-  );
+async function signOut() {
+  try {
+    await authClient.signOut();
+  } finally {
+    window.location.href = "/admin/login";
+  }
 }
 
 export function AdminShell({
@@ -158,8 +154,18 @@ export function AdminShell({
 }) {
   // `currentHref` est réactif et ne contient pas le préfixe `/admin` : le menu
   // reste donc synchronisé après chaque navigation côté client.
-  const { currentHref } = useRouter();
+  const { currentHref, isNavigating } = useRouter();
   const pathname = currentHref.split(HREF_SUFFIX_PATTERN, 1)[0] || "/";
+  const [showNavigationSkeleton, setShowNavigationSkeleton] = useState(false);
+
+  useEffect(() => {
+    if (!isNavigating) {
+      setShowNavigationSkeleton(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowNavigationSkeleton(true), 120);
+    return () => window.clearTimeout(timer);
+  }, [isNavigating]);
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -323,7 +329,12 @@ export function AdminShell({
             </Button>
           </div>
         </header>
-        <main className="admin-main flex-1 p-4 md:p-7">{children}</main>
+        <main className="admin-main flex-1 p-4 md:p-7">
+          <div className={showNavigationSkeleton ? "hidden" : undefined}>
+            {children}
+          </div>
+          {showNavigationSkeleton ? <AdminPageSkeleton /> : null}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

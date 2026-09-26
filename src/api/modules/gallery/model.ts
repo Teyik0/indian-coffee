@@ -1,78 +1,55 @@
-import * as Schema from "effect4/Schema";
-import {
-  boundedNumberInput,
-  boundedString,
-  defaulted,
-  mutableArray,
-  standard,
-} from "@/api/effect/schema";
+import * as v from "valibot";
+import { boundedNumberInput, boundedString } from "@/api/lib/validation";
 import { UuidSchema } from "../shared";
 
-/** Tolère chaîne (HTTP) et nombre (appel Eden direct côté serveur). */
-const PageSchema = defaulted(boundedNumberInput(1, Number.MAX_SAFE_INTEGER), 1);
-
-export const GalleryQueryEffectSchema = Schema.Struct({
-  collection: Schema.optional(Schema.String),
+const PageSchema = v.optional(
+  boundedNumberInput(1, Number.MAX_SAFE_INTEGER),
+  1
+);
+export const GalleryQuerySchema = v.object({
+  collection: v.optional(v.string()),
   page: PageSchema,
+  pageSize: v.optional(boundedNumberInput(1, 96)),
 });
-export const GalleryQuerySchema = standard(GalleryQueryEffectSchema);
-
-/** Le back-office pagine et voit aussi les entrées masquées. */
-export const GalleryAdminQueryEffectSchema = Schema.Struct({
-  collection: Schema.optional(Schema.String),
+export const GalleryAdminQuerySchema = v.object({
+  collection: v.optional(v.string()),
   page: PageSchema,
-  pageSize: defaulted(boundedNumberInput(1, 96), 24),
+  pageSize: v.optional(boundedNumberInput(1, 96), 24),
 });
-export const GalleryAdminQuerySchema = standard(GalleryAdminQueryEffectSchema);
-
-export const GalleryEntryUpdateEffectSchema = Schema.Struct({
+export const GalleryEntryUpdateSchema = v.object({
   alt: boundedString(3, 200, {
     minimumMessage: "Décrivez la photo pour les lecteurs d’écran.",
     trim: true,
   }),
-  caption: defaulted(boundedString(0, 200), ""),
-  collectionId: Schema.optional(UuidSchema),
-  isVisible: Schema.Boolean,
+  caption: v.optional(boundedString(0, 200), ""),
+  collectionId: v.optional(UuidSchema),
+  isVisible: v.boolean(),
 });
-export const GalleryEntryUpdateSchema = standard(
-  GalleryEntryUpdateEffectSchema
-);
-
-export const GalleryEntryCreateEffectSchema = Schema.Struct({
-  caption: defaulted(boundedString(0, 200), ""),
-  collectionSlug: defaulted(Schema.String, "restaurant"),
+export const GalleryEntryCreateSchema = v.object({
+  caption: v.optional(boundedString(0, 200), ""),
+  collectionSlug: v.optional(v.string(), "restaurant"),
   mediaId: UuidSchema,
 });
-export const GalleryEntryCreateSchema = standard(
-  GalleryEntryCreateEffectSchema
-);
-
-export const GalleryReorderEffectSchema = Schema.Struct({
-  ids: mutableArray(UuidSchema).check(
-    Schema.isMinLength(1),
-    Schema.isMaxLength(500)
-  ),
+export const GalleryReorderSchema = v.object({
+  ids: v.pipe(v.array(UuidSchema), v.minLength(1), v.maxLength(500)),
 });
-export const GalleryReorderSchema = standard(GalleryReorderEffectSchema);
-
-export const GalleryCollectionEffectSchema = Schema.Struct({
-  description: defaulted(boundedString(0, 300), ""),
-  isVisible: defaulted(Schema.Boolean, true),
+export const GalleryCollectionSchema = v.object({
+  description: v.optional(boundedString(0, 300), ""),
+  isVisible: v.optional(v.boolean(), true),
   name: boundedString(2, 80, { trim: true }),
-  slug: Schema.Trim.check(
-    Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-      message: "Minuscules et tirets uniquement.",
-    })
+  slug: v.pipe(
+    v.string(),
+    v.trim(),
+    v.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Minuscules et tirets uniquement.")
   ),
 });
-export const GalleryCollectionSchema = standard(GalleryCollectionEffectSchema);
+export const GalleryParamsSchema = v.object({ id: UuidSchema });
 
-export const GalleryParamsEffectSchema = Schema.Struct({ id: UuidSchema });
-export const GalleryParamsSchema = standard(GalleryParamsEffectSchema);
-
-export type GalleryEntryUpdate = typeof GalleryEntryUpdateEffectSchema.Type;
-export type GalleryEntryCreate = typeof GalleryEntryCreateEffectSchema.Type;
-export type GalleryCollectionInput = typeof GalleryCollectionEffectSchema.Type;
+export type GalleryEntryUpdate = v.InferOutput<typeof GalleryEntryUpdateSchema>;
+export type GalleryEntryCreate = v.InferOutput<typeof GalleryEntryCreateSchema>;
+export type GalleryCollectionInput = v.InferOutput<
+  typeof GalleryCollectionSchema
+>;
 
 export interface GalleryImage {
   alt: string;

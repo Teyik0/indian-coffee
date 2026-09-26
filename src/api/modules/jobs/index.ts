@@ -1,12 +1,11 @@
 import { Elysia } from "elysia";
-import { JobService } from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
 import { env, reveal } from "@/api/lib/env";
+import { jobService } from "@/api/modules/jobs/service";
 
 export const jobsRouter = new Elysia({
   name: "internal-jobs",
   prefix: "/internal/jobs",
-}).get("/drain", ({ headers, request, status }) => {
+}).get("/drain", ({ headers, status }) => {
   if (
     !env.CRON_SECRET ||
     headers.authorization !== `Bearer ${reveal(env.CRON_SECRET)}`
@@ -16,9 +15,5 @@ export const jobsRouter = new Elysia({
       message: "Signature cron invalide.",
     });
   }
-  return runApiService(
-    JobService,
-    (service) => service.drain(),
-    request.signal
-  );
+  return jobService.drain();
 });

@@ -1,13 +1,10 @@
-import * as Schema from "effect4/Schema";
-import { boundedString, standard } from "@/api/effect/schema";
+import * as v from "valibot";
+import { boundedString } from "@/api/lib/validation";
 
-export const MediaUploadEffectSchema = Schema.Struct({
+export const MediaUploadSchema = v.object({
   alt: boundedString(3, 180, { trim: true }),
-  file: Schema.instanceOf(File, {
-    message: "Sélectionnez une image valide.",
-  }),
+  file: v.instance(File, "Sélectionnez une image valide."),
 });
-export const MediaUploadSchema = standard(MediaUploadEffectSchema);
 
 export interface MediaVariant {
   bytes: number;

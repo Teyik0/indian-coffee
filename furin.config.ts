@@ -30,6 +30,6 @@ export default defineConfig({
     { ...betterAuthInstrumentationPlugin, buildOnly: true },
   ],
   vercel: {
-    regions: ["iad1"],
+    regions: ["fra1"],
   },
 });

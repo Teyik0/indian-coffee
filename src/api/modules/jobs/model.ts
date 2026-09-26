@@ -1,15 +1,13 @@
-import * as Schema from "effect4/Schema";
-import { Email, mutableArray, standard, Uuid } from "@/api/effect/schema";
+import * as v from "valibot";
+import { Email, Uuid } from "@/api/lib/validation";
 
-export const EmailJobEffectSchema = Schema.Struct({
-  reference: Schema.String,
+export const EmailJobSchema = v.object({
+  reference: v.string(),
   reservationId: Uuid,
-  template: Schema.String,
+  template: v.string(),
   to: Email,
 });
-export const EmailJobSchema = standard(EmailJobEffectSchema);
 
-export const MediaDeleteJobEffectSchema = Schema.Struct({
-  keys: mutableArray(Schema.String).check(Schema.isMinLength(1)),
+export const MediaDeleteJobSchema = v.object({
+  keys: v.pipe(v.array(v.string()), v.minLength(1)),
 });
-export const MediaDeleteJobSchema = standard(MediaDeleteJobEffectSchema);

@@ -1,8 +1,9 @@
 import { defineRoute } from "@teyik0/furin";
-import * as Effect from "effect4/Effect";
+import type { ReactNode } from "react";
 import { GalleryView } from "@/components/public/gallery-view";
+import { publicImageSources } from "@/components/public/responsive-image";
 import { Section, SectionHeader } from "@/components/public/section";
-import { apiEffect, getApi, runLoaderEffect } from "@/lib/api-client";
+import { apiRequest, getApi, runLoader } from "@/lib/api-client";
 import { appUrl, headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
@@ -14,31 +15,32 @@ export const route = defineRoute()
     tags: ["content", "gallery"],
   })
   .loader(() =>
-    runLoaderEffect(
-      Effect.gen(function* () {
-        const first = yield* apiEffect((signal) =>
-          getApi().api.gallery.get({ fetch: { signal }, query: { page: 1 } })
-        );
-        const remaining = yield* Effect.all(
-          Array.from(
-            {
-              length: Math.max(0, Math.ceil(first.total / first.pageSize) - 1),
-            },
-            (_, index) =>
-              apiEffect((signal) =>
-                getApi().api.gallery.get({
-                  fetch: { signal },
-                  query: { page: index + 2 },
-                })
-              )
-          ),
-          { concurrency: "unbounded" }
-        );
-        return {
-          images: [first, ...remaining].flatMap((page) => page.images),
-        };
-      })
-    )
+    runLoader(async () => {
+      const first = await apiRequest((signal) =>
+        getApi().api.gallery.get({
+          fetch: { signal },
+          query: { page: 1, pageSize: 96 },
+        })
+      );
+      if (!first.hasMore) {
+        return { images: first.images };
+      }
+      const remaining = await Promise.all(
+        Array.from(
+          { length: Math.ceil(first.total / first.pageSize) - 1 },
+          (_, index) =>
+            apiRequest((signal) =>
+              getApi().api.gallery.get({
+                fetch: { signal },
+                query: { page: index + 2, pageSize: 96 },
+              })
+            )
+        )
+      );
+      return {
+        images: [first, ...remaining].flatMap((page) => page.images),
+      };
+    })
   )
   .head(() => ({
     links: headLinks({ href: `${appUrl}/gallery`, rel: "canonical" }),
@@ -51,6 +53,13 @@ export const route = defineRoute()
     }),
   }))
   .page(({ images }) => (
+    <GalleryShell>
+      <GalleryView images={images} />
+    </GalleryShell>
+  ));
+
+function GalleryShell({ children }: { children: ReactNode }) {
+  return (
     <>
       <section className="madras-page-hero grain">
         <div className="madras-page-hero-inner">
@@ -71,8 +80,9 @@ export const route = defineRoute()
               alt="Salle du restaurant Indian Coffee"
               decoding="async"
               fetchPriority="high"
-              height={750}
-              src="/public/cover5.webp"
+              height={726}
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              {...publicImageSources("/public/cover5.webp")}
               width={1000}
             />
           </div>
@@ -84,7 +94,8 @@ export const route = defineRoute()
           eyebrow="La maison"
           title="Un regard sur Indian Coffee"
         />
-        <GalleryView images={images} />
+        {children}
       </Section>
     </>
-  ));
+  );
+}

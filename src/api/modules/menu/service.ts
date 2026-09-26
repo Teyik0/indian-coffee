@@ -358,6 +358,76 @@ export const menuService = {
     return readMenu("admin");
   },
 
+  async getAdminItem(id: string) {
+    const [rows, variants] = await Promise.all([
+      db
+        .select({
+          categoryName: menuCategories.name,
+          description: menuItems.description,
+          dietaryFlags: menuItems.dietaryFlags,
+          featured: menuItems.featured,
+          id: menuItems.id,
+          largeUrl: mediaAssets.largeUrl,
+          largeWidth: mediaAssets.largeWidth,
+          mediaAlt: mediaAssets.alt,
+          mediaId: mediaAssets.id,
+          mediaPlaceholder: mediaAssets.placeholder,
+          mediumHeight: mediaAssets.mediumHeight,
+          mediumUrl: mediaAssets.mediumUrl,
+          mediumWidth: mediaAssets.mediumWidth,
+          name: menuItems.name,
+          sectionName: menuSections.name,
+          sortOrder: menuItems.sortOrder,
+          spiceLevel: menuItems.spiceLevel,
+          status: menuItems.status,
+          thumbUrl: mediaAssets.thumbUrl,
+          thumbWidth: mediaAssets.thumbWidth,
+          version: menuItems.version,
+        })
+        .from(menuItems)
+        .innerJoin(menuSections, eq(menuItems.sectionId, menuSections.id))
+        .innerJoin(
+          menuCategories,
+          eq(menuSections.categoryId, menuCategories.id)
+        )
+        .leftJoin(mediaAssets, eq(menuItems.mediaId, mediaAssets.id))
+        .where(eq(menuItems.id, id))
+        .limit(1),
+      db
+        .select()
+        .from(menuItemVariants)
+        .where(eq(menuItemVariants.itemId, id))
+        .orderBy(asc(menuItemVariants.sortOrder)),
+    ]);
+    const [row] = rows;
+    if (!row) {
+      throw new DomainError("ITEM_NOT_FOUND", "Ce plat n’existe pas.", 404);
+    }
+    const item: MenuItemView = {
+      description: row.description,
+      dietaryFlags: row.dietaryFlags,
+      featured: row.featured,
+      id: row.id,
+      media: toMediaView(row),
+      name: row.name,
+      sortOrder: row.sortOrder,
+      spiceLevel: row.spiceLevel,
+      status: row.status,
+      variants: variants.map((variant) => ({
+        detail: variant.detail,
+        id: variant.id,
+        label: variant.label,
+        priceCents: variant.priceCents,
+      })),
+      version: row.version,
+    };
+    return {
+      categoryName: row.categoryName,
+      item,
+      sectionName: row.sectionName,
+    };
+  },
+
   async getFeatured(limit = 3) {
     const categories = await readMenu("public");
     return categories

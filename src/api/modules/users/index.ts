@@ -1,6 +1,5 @@
 import { Elysia } from "elysia";
-import { UserService } from "@/api/effect/domain-services";
-import { runApiService } from "@/api/effect/runtime";
+import { userService } from "@/api/modules/users/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
   UserBanUpdateSchema,
@@ -18,76 +17,47 @@ export const adminUsersRouter = new Elysia({
   prefix: "/api/admin/users",
 })
   .use(betterAuthPlugin)
-  .get(
-    "/",
-    ({ request }) =>
-      runApiService(UserService, (service) => service.list(), request.signal),
-    { onlyUserAdmin: true }
-  )
+  .get("/", { onlyUserAdmin: true }, () => userService.list())
   .get(
     "/pending",
-    ({ request }) =>
-      runApiService(
-        UserService,
-        (service) => service.listPendingAccess(),
-        request.signal
-      ),
     {
       onlyUserAdmin: true,
-    }
+    },
+    () => userService.listPendingAccess()
   )
   .post(
     "/",
-    ({ body, request }) =>
-      runApiService(
-        UserService,
-        (service) => service.create(body),
-        request.signal
-      ),
     {
       body: UserCreateSchema,
       onlyUserAdmin: true,
       sync: false,
-    }
+    },
+    ({ body }) => userService.create(body)
   )
   .patch(
     "/:id/role",
-    ({ params, body, request, user: actor }) =>
-      runApiService(
-        UserService,
-        (service) => service.setRole(params.id, body.role, actor.id),
-        request.signal
-      ),
     {
       body: UserRoleUpdateSchema,
       onlyUserAdmin: true,
       params: UserParamsSchema,
       sync: false,
-    }
+    },
+    ({ params, body, user: actor }) =>
+      userService.setRole(params.id, body.role, actor.id)
   )
   .patch(
     "/:id/ban",
-    ({ params, body, request, user: actor }) =>
-      runApiService(
-        UserService,
-        (service) =>
-          service.setBanned(params.id, body.banned, body.reason, actor.id),
-        request.signal
-      ),
     {
       body: UserBanUpdateSchema,
       onlyUserAdmin: true,
       params: UserParamsSchema,
       sync: false,
-    }
+    },
+    ({ params, body, user: actor }) =>
+      userService.setBanned(params.id, body.banned, body.reason, actor.id)
   )
   .delete(
     "/:id",
-    ({ params, request, user: actor }) =>
-      runApiService(
-        UserService,
-        (service) => service.remove(params.id, actor.id),
-        request.signal
-      ),
-    { onlyUserAdmin: true, params: UserParamsSchema, sync: false }
+    { onlyUserAdmin: true, params: UserParamsSchema, sync: false },
+    ({ params, user: actor }) => userService.remove(params.id, actor.id)
   );

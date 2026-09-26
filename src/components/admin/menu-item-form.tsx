@@ -1,6 +1,6 @@
 import { useSync } from "@teyik0/furin/client";
 import { PlusIcon, SaveIcon, TrashIcon } from "lucide-react";
-import { useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { toast } from "sonner";
 import {
   DIETARY_FLAGS,
@@ -35,9 +35,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { api, apiErrorCode, apiErrorMessage } from "@/lib/api-client";
+import {
+  api,
+  apiErrorCode,
+  apiErrorMessage,
+  apiRequest,
+} from "@/lib/api-client";
 import {
   formatPriceCents,
   MENU_STATUS_LABELS,
@@ -208,12 +214,10 @@ function useMenuItemForm({
   item,
   categoryName,
   sectionName,
-  mediaOptions,
 }: {
   item: MenuItemView;
   categoryName: string;
   sectionName: string;
-  mediaOptions: MediaOption[];
 }) {
   const [state, dispatch] = useReducer(menuItemFormReducer, {
     conflict: null,
@@ -335,7 +339,6 @@ function useMenuItemForm({
     featured,
     flags,
     mediaId,
-    mediaOptions,
     name,
     pending,
     removeVariant: (key: string) => dispatch({ key, type: "variantRemoved" }),
@@ -367,7 +370,6 @@ export function MenuItemForm(props: {
   item: MenuItemView;
   categoryName: string;
   sectionName: string;
-  mediaOptions: MediaOption[];
 }) {
   return renderMenuItemForm(useMenuItemForm(props));
 }
@@ -381,7 +383,6 @@ function renderMenuItemForm({
   featured,
   flags,
   mediaId,
-  mediaOptions,
   name,
   pending,
   removeVariant,
@@ -648,40 +649,7 @@ function renderMenuItemForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-            <button
-              aria-pressed={mediaId === ""}
-              className={`flex aspect-square items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs ${
-                mediaId === "" ? "border-primary ring-2 ring-ring/40" : ""
-              }`}
-              onClick={() => setMediaId("")}
-              type="button"
-            >
-              Aucun
-            </button>
-            {mediaOptions.map((media) => (
-              <button
-                aria-label={media.alt}
-                aria-pressed={mediaId === media.id}
-                className={`overflow-hidden rounded-lg border ${
-                  mediaId === media.id
-                    ? "border-primary ring-2 ring-ring/40"
-                    : ""
-                }`}
-                key={media.id}
-                onClick={() => setMediaId(media.id)}
-                type="button"
-              >
-                <img
-                  alt=""
-                  className="aspect-square w-full object-cover"
-                  height={320}
-                  src={media.thumbUrl}
-                  width={320}
-                />
-              </button>
-            ))}
-          </div>
+          <MediaPicker mediaId={mediaId} setMediaId={setMediaId} />
         </CardContent>
       </Card>
 
@@ -721,4 +689,99 @@ function renderMenuItemForm({
   );
 }
 
-export type { MediaOption };
+function MediaPicker({
+  mediaId,
+  setMediaId,
+}: {
+  mediaId: string;
+  setMediaId: (id: string) => void;
+}) {
+  const [mediaOptions, setMediaOptions] = useState<MediaOption[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading"
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(
+      (signal) => api.api.admin.gallery.media.get({ fetch: { signal } }),
+      controller.signal
+    )
+      .then((media) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setMediaOptions(
+          media.map((asset) => ({
+            alt: asset.alt,
+            id: asset.id,
+            thumbUrl: asset.thumbUrl,
+          }))
+        );
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus("error");
+        }
+      });
+    return () => controller.abort();
+  }, []);
+
+  if (status === "loading") {
+    return (
+      <div aria-busy="true" role="status">
+        <span className="sr-only">Chargement des visuels…</span>
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-3 gap-3 sm:grid-cols-6"
+        >
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton className="aspect-square w-full" key={index} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (status === "error") {
+    return (
+      <p role="alert">Impossible de charger les visuels. Rechargez la page.</p>
+    );
+  }
+  return (
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <button
+        aria-pressed={mediaId === ""}
+        className={`flex aspect-square items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs ${
+          mediaId === "" ? "border-primary ring-2 ring-ring/40" : ""
+        }`}
+        onClick={() => setMediaId("")}
+        type="button"
+      >
+        Aucun
+      </button>
+      {mediaOptions.map((media) => (
+        <button
+          aria-label={media.alt}
+          aria-pressed={mediaId === media.id}
+          className={`overflow-hidden rounded-lg border ${
+            mediaId === media.id ? "border-primary ring-2 ring-ring/40" : ""
+          }`}
+          key={media.id}
+          onClick={() => setMediaId(media.id)}
+          type="button"
+        >
+          <img
+            alt=""
+            className="aspect-square w-full object-cover"
+            decoding="async"
+            height={320}
+            loading="lazy"
+            src={media.thumbUrl}
+            width={320}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}

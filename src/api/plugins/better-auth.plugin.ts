@@ -69,9 +69,6 @@ export const auth = betterAuth({
 
 export type AdminSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
-/** Préfixe servi par Better Auth, arbitré à la racine de l'application. */
-export const AUTH_PATH_PREFIX = "/api/auth/";
-
 const UNAUTHORIZED = {
   code: "UNAUTHORIZED",
   message: "Authentification requise.",
@@ -86,60 +83,75 @@ const FORBIDDEN_PAGE = "/admin/forbidden";
 const OPEN_ADMIN_PAGES = new Set([LOGIN_PAGE, FORBIDDEN_PAGE]);
 
 export const betterAuthPlugin = new Elysia({ name: "better-auth" })
-  .macro("session", {
-    async resolve({ request: { headers } }) {
-      const current = await auth.api.getSession({ headers });
-      return { session: current?.session ?? null, user: current?.user ?? null };
+  .macro({
+    session: {
+      async derive({ request: { headers } }) {
+        const current = await auth.api.getSession({ headers });
+        return {
+          session: current?.session ?? null,
+          user: current?.user ?? null,
+        };
+      },
     },
   })
-  .macro("onlyAdmin", {
-    session: true,
-    resolve: ({ session, status, user }) => {
-      if (!(session && user)) {
-        return status(401, UNAUTHORIZED);
-      }
-      if (user.banned) {
-        return status(403, SUSPENDED);
-      }
-      if (!isBackOfficeRole(user.role)) {
-        return status(403, FORBIDDEN);
-      }
-      return { session, user };
+  .macro({
+    onlyAdmin: {
+      async derive({ request: { headers }, status }) {
+        const current = await auth.api.getSession({ headers });
+        const session = current?.session;
+        const user = current?.user;
+        if (!(session && user)) {
+          return status(401, UNAUTHORIZED);
+        }
+        if (user.banned) {
+          return status(403, SUSPENDED);
+        }
+        if (!isBackOfficeRole(user.role)) {
+          return status(403, FORBIDDEN);
+        }
+        return { session, user };
+      },
     },
   })
-  .macro("onlyUserAdmin", {
-    session: true,
-    resolve: ({ session, status, user }) => {
-      if (!(session && user)) {
-        return status(401, UNAUTHORIZED);
-      }
-      if (user.banned || !hasAdminPermission(user.role, "users:write")) {
-        return status(403, FORBIDDEN);
-      }
-      return { session, user };
+  .macro({
+    onlyUserAdmin: {
+      async derive({ request: { headers }, status }) {
+        const current = await auth.api.getSession({ headers });
+        const session = current?.session;
+        const user = current?.user;
+        if (!(session && user)) {
+          return status(401, UNAUTHORIZED);
+        }
+        if (user.banned || !hasAdminPermission(user.role, "users:write")) {
+          return status(403, FORBIDDEN);
+        }
+        return { session, user };
+      },
     },
   })
-  .macro("adminArea", {
-    session: true,
-    afterHandle: ({ set }) => {
-      set.headers["x-robots-tag"] = "noindex, nofollow";
-    },
-    resolve: ({ path, redirect, request, status, user }) => {
-      const isPageNavigation =
-        request.headers.get("accept")?.includes("text/html") ?? false;
+  .macro({
+    adminArea: {
+      session: true,
+      afterHandle: ({ set }) => {
+        set.headers["x-robots-tag"] = "noindex, nofollow";
+      },
+      derive: ({ path, redirect, request, status, user }) => {
+        const isPageNavigation =
+          request.headers.get("accept")?.includes("text/html") ?? false;
 
-      if (!isPageNavigation || OPEN_ADMIN_PAGES.has(path)) {
+        if (!isPageNavigation || OPEN_ADMIN_PAGES.has(path)) {
+          return {};
+        }
+        if (!user) {
+          return redirect(LOGIN_PAGE, 302);
+        }
+        if (user.banned) {
+          return status(403, SUSPENDED);
+        }
+        if (!isBackOfficeRole(user.role)) {
+          return redirect(FORBIDDEN_PAGE, 302);
+        }
         return {};
-      }
-      if (!user) {
-        return redirect(LOGIN_PAGE, 302);
-      }
-      if (user.banned) {
-        return status(403, SUSPENDED);
-      }
-      if (!isBackOfficeRole(user.role)) {
-        return redirect(FORBIDDEN_PAGE, 302);
-      }
-      return {};
+      },
     },
   });

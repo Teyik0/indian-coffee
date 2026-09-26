@@ -221,7 +221,7 @@ export const galleryService = {
       total,
     };
   },
-  async getPage(page = 1, collection = "restaurant") {
+  async getPage(page = 1, collection = "restaurant", pageSize = PAGE_SIZE) {
     const where = and(
       eq(galleryCollections.slug, collection),
       eq(galleryCollections.isVisible, true),
@@ -238,8 +238,8 @@ export const galleryService = {
         .innerJoin(mediaAssets, eq(galleryEntries.mediaId, mediaAssets.id))
         .where(where)
         .orderBy(asc(galleryEntries.sortOrder))
-        .limit(PAGE_SIZE)
-        .offset((page - 1) * PAGE_SIZE),
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
       db
         .select({ total: count() })
         .from(galleryEntries)
@@ -253,7 +253,7 @@ export const galleryService = {
     const total = Number(totalRows[0]?.total ?? 0);
     return {
       collection,
-      hasMore: page * PAGE_SIZE < total,
+      hasMore: page * pageSize < total,
       images: rows.map(
         (row): GalleryImage => ({
           alt: row.alt,
@@ -267,7 +267,7 @@ export const galleryService = {
         })
       ),
       page,
-      pageSize: PAGE_SIZE,
+      pageSize,
       total,
     };
   },

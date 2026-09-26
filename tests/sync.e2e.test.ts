@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-import * as Effect from "effect4/Effect";
 import { sqlClient } from "@/api/lib/db";
-import { apiEffect, getApi } from "@/lib/api-client";
+import { apiRequest, getApi } from "@/lib/api-client";
 
 const idempotencyKey = `sync-e2e-${crypto.randomUUID()}`;
 const email = `${idempotencyKey}@indiancoffee.test`;
@@ -66,9 +65,7 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
       requestOptions
     );
     expect(first.status).toBe(201);
-    const firstPayload = await Effect.runPromise(
-      apiEffect(() => Promise.resolve(first))
-    );
+    const firstPayload = await apiRequest(() => Promise.resolve(first));
     reservationId = firstPayload.reservation.id;
 
     const changes = await sqlClient<
@@ -96,8 +93,7 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
     );
     expect(replay.status).toBe(201);
     expect(
-      (await Effect.runPromise(apiEffect(() => Promise.resolve(replay))))
-        .reservation.id
+      (await apiRequest(() => Promise.resolve(replay))).reservation.id
     ).toBe(reservationId);
 
     const conflict = await getApi().api.reservations.post(

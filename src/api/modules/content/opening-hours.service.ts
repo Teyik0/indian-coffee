@@ -177,12 +177,12 @@ export const openingHoursService = {
    * État d'ouverture à un instant donné, avec la prochaine bascule. Alimente la
    * pilule « Ouvert · ferme à 22h30 » du site public.
    */
-  async getOpenState(now = new Date()) {
+  async getOpenState(now = new Date(), weekPromise?: Promise<ResolvedDay[]>) {
     const today = parisDayKey(now);
-    const [currentDay, nextDay] = await this.resolveDays([
-      today,
-      addDays(today, 1),
-    ]);
+    const [currentDay, nextDay] = await this.resolveDays(
+      [today, addDays(today, 1)],
+      weekPromise
+    );
     if (!currentDay) {
       throw new Error("Impossible de résoudre les horaires du jour.");
     }
@@ -343,12 +343,15 @@ export const openingHoursService = {
    * les exceptions. Une seule requête pour tout un intervalle : le formulaire
    * de réservation en demande plusieurs semaines d'un coup.
    */
-  async resolveDays(days: string[]): Promise<ResolvedDay[]> {
+  async resolveDays(
+    days: string[],
+    weekPromise?: Promise<ResolvedDay[]>
+  ): Promise<ResolvedDay[]> {
     if (days.length === 0) {
       return [];
     }
     const [week, exceptions] = await Promise.all([
-      this.getWeek(),
+      weekPromise ?? this.getWeek(),
       db.select().from(specialHours).where(inArray(specialHours.day, days)),
     ]);
     const exceptionByDay = new Map(
