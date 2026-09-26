@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Field,
   FieldDescription,
@@ -50,6 +51,10 @@ function minutesToInput(minutes: number) {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+function localIsoDay(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function toDraft(week: ResolvedDay[]): DayDraft[] {
@@ -234,7 +239,9 @@ function useHoursManager({
     toast.success("Date exceptionnelle supprimée");
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Paris",
+  });
 
   return {
     baseline,
@@ -467,12 +474,14 @@ function HoursManagerView({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="exception-day">Date</FieldLabel>
-                <Input
+                <DatePicker
+                  date={newDay ? new Date(`${newDay}T00:00:00`) : undefined}
                   id="exception-day"
-                  min={today}
-                  onChange={(event) => setNewDay(event.currentTarget.value)}
-                  type="date"
-                  value={newDay}
+                  minDate={new Date(`${today}T00:00:00`)}
+                  onDateChange={(date) =>
+                    setNewDay(date ? localIsoDay(date) : "")
+                  }
+                  placeholder="Choisir une date"
                 />
               </Field>
               <Field>

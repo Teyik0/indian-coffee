@@ -458,7 +458,33 @@ function renderReservationForm({
           ) : null}
         </Field>
 
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            className="sm:col-span-2"
+            data-invalid={Boolean(errors.requestedDate)}
+          >
+            <FieldLabel htmlFor="reservation-date">
+              <RequiredLabel>Date</RequiredLabel>
+            </FieldLabel>
+            <DatePicker
+              aria-invalid={Boolean(errors.requestedDate)}
+              date={requestedDateValue}
+              disabledDates={closedDates}
+              id="reservation-date"
+              maxDate={maxDate}
+              minDate={minDate}
+              onDateChange={handleDateChange}
+              placeholder="Choisir une date"
+              popoverClassName="maison-madras-overlay"
+            />
+            <FieldDescription>
+              Les jours fermés ne peuvent pas être sélectionnés.
+            </FieldDescription>
+            {errors.requestedDate ? (
+              <FieldError errors={[{ message: errors.requestedDate }]} />
+            ) : null}
+          </Field>
+
           <Field data-invalid={Boolean(errors.partySize)}>
             <FieldLabel htmlFor="reservation-size">
               <RequiredLabel>Personnes</RequiredLabel>
@@ -475,28 +501,6 @@ function renderReservationForm({
             />
             {errors.partySize ? (
               <FieldError errors={[{ message: errors.partySize }]} />
-            ) : null}
-          </Field>
-
-          <Field data-invalid={Boolean(errors.requestedDate)}>
-            <FieldLabel htmlFor="reservation-date">
-              <RequiredLabel>Date</RequiredLabel>
-            </FieldLabel>
-            <DatePicker
-              aria-invalid={Boolean(errors.requestedDate)}
-              date={requestedDateValue}
-              disabledDates={closedDates}
-              id="reservation-date"
-              maxDate={maxDate}
-              minDate={minDate}
-              onDateChange={handleDateChange}
-              placeholder="Choisir une date"
-            />
-            <FieldDescription>
-              Les jours fermés ne peuvent pas être sélectionnés.
-            </FieldDescription>
-            {errors.requestedDate ? (
-              <FieldError errors={[{ message: errors.requestedDate }]} />
             ) : null}
           </Field>
 

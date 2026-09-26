@@ -187,6 +187,11 @@ export const openingHoursService = {
       throw new Error("Impossible de résoudre les horaires du jour.");
     }
     const minutes = parisMinutesOfDay(now);
+    const todayClosesAt = currentDay.ranges.length
+      ? formatFrenchTime(
+          Math.max(...currentDay.ranges.map((range) => range.closesAt))
+        )
+      : null;
     const activeRange = currentDay.ranges.find(
       (range) => minutes >= range.opensAt && minutes < range.closesAt
     );
@@ -197,6 +202,7 @@ export const openingHoursService = {
         isOpen: true as const,
         nextOpensAt: null,
         nextOpensDay: null,
+        todayClosesAt,
       };
     }
 
@@ -210,6 +216,7 @@ export const openingHoursService = {
         isOpen: false as const,
         nextOpensAt: formatFrenchTime(laterToday.opensAt),
         nextOpensDay: "aujourd’hui",
+        todayClosesAt,
       };
     }
 
@@ -222,6 +229,7 @@ export const openingHoursService = {
         ? formatFrenchTime(tomorrowRange.opensAt)
         : null,
       nextOpensDay: tomorrowRange ? "demain" : null,
+      todayClosesAt,
     };
   },
 

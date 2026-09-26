@@ -7,7 +7,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import type {
   ReservationAdminView,
@@ -78,6 +78,12 @@ function statusToast(status: "CANCELLED" | "CONFIRMED" | "DECLINED") {
   return "Réservation annulée";
 }
 
+function showLoadError(error: unknown) {
+  toast.error("Chargement impossible", {
+    description: apiErrorMessage(error, "Réessayez dans un instant."),
+  });
+}
+
 /**
  * L'écran affichait un tableau non paginé trié du plus ancien au plus récent, si
  * bien que le service du jour se retrouvait sous des mois de réservations
@@ -89,6 +95,16 @@ function useReservationManager(initialResult: ListResult) {
   const [search, setSearch] = useState("");
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
+  const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      activeRequest.current?.abort();
+      clearTimeout(loadingTimer.current ?? undefined);
+    },
+    []
+  );
 
   const mutateStatus = useSync(
     (
@@ -126,25 +142,48 @@ function useReservationManager(initialResult: ListResult) {
   );
 
   async function fetchPage(nextView: ViewKey, page: number, term: string) {
+    activeRequest.current?.abort();
+    clearTimeout(loadingTimer.current ?? undefined);
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    loadingTimer.current = setTimeout(() => {
+      if (!controller.signal.aborted) {
+        setLoading(true);
+      }
+    }, 250);
+
     const statuses = VIEWS.find((entry) => entry.key === nextView)?.statuses;
-    setLoading(true);
-    const { data, error } = await api.api.admin.reservations.get({
-      query: {
-        status: statuses && statuses.length > 0 ? [...statuses] : undefined,
-        search: term.trim() || undefined,
-        page,
-        pageSize: 25,
-        order: nextView === "pending" ? "asc" : "desc",
-      },
-    });
-    setLoading(false);
-    if (error || !data) {
-      toast.error("Chargement impossible", {
-        description: apiErrorMessage(error, "Réessayez dans un instant."),
+    try {
+      const { data, error } = await api.api.admin.reservations.get({
+        fetch: { signal: controller.signal },
+        query: {
+          status: statuses && statuses.length > 0 ? [...statuses] : undefined,
+          search: term.trim() || undefined,
+          page,
+          pageSize: 25,
+          order: nextView === "pending" ? "asc" : "desc",
+        },
       });
-      return;
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (data) {
+        setResult(data as ListResult);
+      } else {
+        showLoadError(error);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        showLoadError(error);
+      }
+    } finally {
+      if (activeRequest.current === controller) {
+        clearTimeout(loadingTimer.current ?? undefined);
+        activeRequest.current = null;
+        loadingTimer.current = null;
+        setLoading(false);
+      }
     }
-    setResult(data as ListResult);
   }
 
   async function changeView(next: string) {

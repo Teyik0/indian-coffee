@@ -8,7 +8,7 @@ import {
   UtensilsIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { SiteContent } from "@/api/modules/content/model";
+import type { OpenState, SiteContent } from "@/api/modules/content/model";
 import type { GalleryImage } from "@/api/modules/gallery/model";
 import type { MenuCategoryView } from "@/api/modules/menu/model";
 import {
@@ -59,11 +59,23 @@ interface HomeSlots {
 function HomeHero({
   hero,
   link,
+  openState,
 }: {
   hero: { eyebrow: string; intro: string; title: string };
   link: HomeSlots["link"];
+  openState: OpenState;
 }) {
   const [heroLead, heroAccent] = splitHeroTitle(hero.title);
+  const hasServiceRemaining =
+    openState.isOpen || openState.nextOpensDay === "aujourd’hui";
+  let serviceMessage = "Fermé aujourd’hui";
+  if (openState.todayClosesAt) {
+    serviceMessage = hasServiceRemaining
+      ? `Service jusqu’à ${openState.todayClosesAt}`
+      : "Service terminé aujourd’hui";
+  } else if (openState.exception?.label) {
+    serviceMessage = `Fermé · ${openState.exception.label}`;
+  }
 
   return (
     <section className="madras-hero grain relative overflow-hidden bg-tamarind text-paper">
@@ -102,8 +114,8 @@ function HomeHero({
           />
           <div className="madras-hero-image-shade" />
           <div className="madras-hero-service">
-            <span>Ce soir</span>
-            <strong>Service jusqu’à 22h30</strong>
+            <span>Aujourd’hui</span>
+            <strong>{serviceMessage}</strong>
           </div>
         </div>
       </div>
@@ -158,6 +170,7 @@ export const route = defineRoute()
       gallery,
       signatures,
       hero,
+      openState,
       story,
       hours,
       todayIsoDay,
@@ -170,6 +183,7 @@ export const route = defineRoute()
       <HomeShell
         content={{
           hero,
+          openState,
           story,
           hours,
           todayIsoDay,
@@ -237,6 +251,7 @@ export const route = defineRoute()
 function HomeShell({
   content: {
     hero,
+    openState,
     story,
     hours,
     todayIsoDay,
@@ -254,6 +269,7 @@ function HomeShell({
   content: Pick<
     SiteContent,
     | "hero"
+    | "openState"
     | "story"
     | "hours"
     | "todayIsoDay"
@@ -270,7 +286,7 @@ function HomeShell({
 }) {
   return (
     <>
-      <HomeHero hero={hero} link={link} />
+      <HomeHero hero={hero} link={link} openState={openState} />
 
       {/* Bandeau de repères : trois faits concrets, sans surtitre ni gros titre
           supplémentaires — le rythme change au lieu de répéter le même bloc. */}

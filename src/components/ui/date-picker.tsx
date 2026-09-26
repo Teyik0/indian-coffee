@@ -10,6 +10,8 @@ import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,7 @@ interface DatePickerProps {
   minDate?: Date;
   onDateChange?: (date: Date | undefined) => void;
   placeholder?: string;
+  popoverClassName?: string;
 }
 
 export function DatePicker({
@@ -38,8 +41,12 @@ export function DatePicker({
   disabledDates,
   minDate,
   maxDate,
+  popoverClassName,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  const displayedDate = date
+    ? format(date, "EEEE d MMMM yyyy", { locale: dateFnsFr })
+    : placeholder;
   const unavailableDates = [
     ...(minDate ? [{ before: minDate }] : []),
     ...(maxDate ? [{ after: maxDate }] : []),
@@ -63,7 +70,7 @@ export function DatePicker({
           <Button
             aria-invalid={ariaInvalid}
             className={cn(
-              "w-full justify-start text-left font-normal data-[empty=true]:text-muted-foreground",
+              "h-10 w-full justify-between px-3 text-left font-normal text-sm data-[empty=true]:text-muted-foreground",
               className
             )}
             data-empty={!date}
@@ -74,20 +81,24 @@ export function DatePicker({
           />
         }
       >
-        <CalendarIcon data-icon="inline-start" />
-        {date ? (
-          format(date, "PPP", { locale: dateFnsFr })
-        ) : (
-          <span>{placeholder}</span>
-        )}
+        <span className="truncate">{displayedDate}</span>
+        <CalendarIcon data-icon="inline-end" />
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="maison-madras-overlay w-auto p-0"
+        className={cn(
+          "w-auto max-w-[calc(100vw-2rem)] gap-0 p-0",
+          popoverClassName
+        )}
       >
+        <PopoverHeader className="border-border border-b px-3 py-2">
+          <PopoverTitle className="font-display text-base">
+            Choisir une date
+          </PopoverTitle>
+        </PopoverHeader>
         <Calendar
           autoFocus
-          className="[--cell-size:--spacing(9)]"
+          className="p-2 [--cell-size:--spacing(9)]"
           defaultMonth={date ?? minDate}
           disabled={unavailableDates}
           endMonth={maxDate}

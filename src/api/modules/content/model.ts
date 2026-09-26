@@ -104,6 +104,8 @@ export interface OpenState {
   isOpen: boolean;
   nextOpensAt: string | null;
   nextOpensDay: string | null;
+  /** Fermeture du dernier service du jour, exceptions comprises. */
+  todayClosesAt: string | null;
 }
 
 export type SiteContent = SiteSettingsInput & {
