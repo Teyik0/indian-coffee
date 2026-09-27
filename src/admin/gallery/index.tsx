@@ -25,7 +25,7 @@ export const route = defineRoute()
     }
     if (error) {
       throw new Response(
-        error.status === 422 ? "La requête a échoué." : error.value.message,
+        error.status === 422 ? "La requête a échoué." : error.value.detail,
         {
           status: error.status,
         }

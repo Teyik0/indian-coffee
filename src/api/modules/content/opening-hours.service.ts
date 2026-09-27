@@ -1,4 +1,5 @@
 import { asc, eq, gte, inArray } from "drizzle-orm";
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import {
   addDays,
@@ -139,23 +140,23 @@ function buildWeek(rows: (typeof openingHours.$inferSelect)[]): ResolvedDay[] {
   });
 }
 
-function assertExceptionsCompatible(
+function exceptionsCompatibilityError(
   week: WeeklyHoursInput,
   exceptions: (typeof specialHours.$inferSelect)[]
 ) {
   for (const exception of exceptions) {
     const weeklyDay = week[isoWeekday(exception.day) - 1];
     if (exception.kind === "OPENING" && !weeklyDay?.isClosed) {
-      throw new Response(
-        `Supprimez d’abord l’ouverture exceptionnelle du ${exception.day} : ce jour ne sera plus fermé.`,
-        { status: 422 }
-      );
+      return problem(422, {
+        code: "EXCEPTION_CONFLICT",
+        detail: `Supprimez d’abord l’ouverture exceptionnelle du ${exception.day} : ce jour ne sera plus fermé.`,
+      });
     }
     if (exception.kind === "MODIFIED" && weeklyDay?.isClosed) {
-      throw new Response(
-        `Supprimez d’abord les horaires modifiés du ${exception.day} : ce jour sera fermé.`,
-        { status: 422 }
-      );
+      return problem(422, {
+        code: "EXCEPTION_CONFLICT",
+        detail: `Supprimez d’abord les horaires modifiés du ${exception.day} : ce jour sera fermé.`,
+      });
     }
   }
 }
@@ -204,7 +205,10 @@ export const openingHoursService = {
       weekPromise
     );
     if (!currentDay) {
-      throw new Error("Impossible de résoudre les horaires du jour.");
+      throw problem(500, {
+        code: "OPENING_HOURS_UNAVAILABLE",
+        detail: "Les horaires sont momentanément indisponibles.",
+      });
     }
     const minutes = parisMinutesOfDay(now);
     const todayClosesAt = currentDay.ranges.length
@@ -329,7 +333,10 @@ export const openingHoursService = {
         .select()
         .from(specialHours)
         .where(gte(specialHours.day, parisDayKey(new Date())));
-      assertExceptionsCompatible(input, upcoming);
+      const incompatibility = exceptionsCompatibilityError(input, upcoming);
+      if (incompatibility) {
+        return incompatibility;
+      }
       await tx.delete(openingHours);
       const rows: (typeof openingHours.$inferInsert)[] = [];
       for (const entry of input) {
@@ -416,16 +423,18 @@ export const openingHoursService = {
     const week = await this.getWeek();
     const normallyClosed = week[isoWeekday(input.day) - 1]?.isClosed ?? true;
     if (input.kind === "OPENING" && !normallyClosed) {
-      throw new Response(
-        "Une ouverture exceptionnelle exige un jour habituellement fermé.",
-        { status: 422 }
-      );
+      return problem(422, {
+        code: "INVALID_SPECIAL_HOURS",
+        detail:
+          "Une ouverture exceptionnelle exige un jour habituellement fermé.",
+      });
     }
     if (input.kind === "MODIFIED" && normallyClosed) {
-      throw new Response(
-        "Choisissez une ouverture exceptionnelle pour un jour habituellement fermé.",
-        { status: 422 }
-      );
+      return problem(422, {
+        code: "INVALID_SPECIAL_HOURS",
+        detail:
+          "Choisissez une ouverture exceptionnelle pour un jour habituellement fermé.",
+      });
     }
     const values = {
       day: input.day,

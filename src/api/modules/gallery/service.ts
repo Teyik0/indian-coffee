@@ -1,9 +1,9 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { galleryCollections, galleryEntries } from "@/db/schema/gallery";
 import { mediaAssets } from "@/db/schema/media";
 import { mediaService } from "../media/service";
-import { DomainError } from "../shared";
 import type {
   GalleryAdminEntry,
   GalleryCollectionInput,
@@ -90,11 +90,10 @@ export const galleryService = {
       .where(eq(galleryCollections.slug, input.collectionSlug))
       .limit(1);
     if (!collection) {
-      throw new DomainError(
-        "COLLECTION_NOT_FOUND",
-        "Cette collection n’existe pas.",
-        404
-      );
+      return problem(404, {
+        code: "COLLECTION_NOT_FOUND",
+        detail: "Cette collection n’existe pas.",
+      });
     }
     const [orderRow] = await db
       .select({
@@ -133,11 +132,10 @@ export const galleryService = {
       .where(eq(galleryEntries.id, id))
       .limit(1);
     if (!row) {
-      throw new DomainError(
-        "ENTRY_NOT_FOUND",
-        "Cette image n’est plus dans la galerie.",
-        404
-      );
+      return problem(404, {
+        code: "ENTRY_NOT_FOUND",
+        detail: "Cette image n’est plus dans la galerie.",
+      });
     }
 
     await db.transaction(async (tx) => {
@@ -320,11 +318,10 @@ export const galleryService = {
         .where(eq(galleryEntries.id, id))
         .limit(1);
       if (!entry) {
-        throw new DomainError(
-          "ENTRY_NOT_FOUND",
-          "Cette image n’est plus dans la galerie.",
-          404
-        );
+        return problem(404, {
+          code: "ENTRY_NOT_FOUND",
+          detail: "Cette image n’est plus dans la galerie.",
+        });
       }
       const [row] = await tx
         .update(galleryEntries)

@@ -239,31 +239,38 @@ function useReservationForm(calendar: ReservationCalendar) {
     }
 
     setPending(true);
-    const { data, error } = await createReservation({
-      consent,
-      email: email.trim(),
-      fullName: fullName.trim(),
-      message: message.trim(),
-      occasion: occasion.trim(),
-      partySize: Number(partySize),
-      phone: phone.trim(),
-      requestedDate,
-      requestedTime,
-      website: honeypot,
-    });
-    setPending(false);
-
-    if (error || !data || !("reservation" in data)) {
+    try {
+      const { data, error } = await createReservation({
+        consent,
+        email: email.trim(),
+        fullName: fullName.trim(),
+        message: message.trim(),
+        occasion: occasion.trim(),
+        partySize: Number(partySize),
+        phone: phone.trim(),
+        requestedDate,
+        requestedTime,
+        website: honeypot,
+      });
+      if (error || !data || !("reservation" in data)) {
+        toast.error("Envoi impossible", {
+          description:
+            error && error.status !== 422
+              ? error.value.detail
+              : "La demande n’a pas pu être envoyée. Appelez-nous si cela persiste.",
+        });
+        return;
+      }
+      setReference(data.reservation.reference);
+      toast.success("Demande envoyée", { description: data.message });
+    } catch {
       toast.error("Envoi impossible", {
         description:
-          error && error.status !== 422
-            ? error.value.message
-            : "La demande n’a pas pu être envoyée. Appelez-nous si cela persiste.",
+          "La demande n’a pas pu être envoyée. Appelez-nous si cela persiste.",
       });
-      return;
+    } finally {
+      setPending(false);
     }
-    setReference(data.reservation.reference);
-    toast.success("Demande envoyée", { description: data.message });
   }
 
   const slots = availability?.slots ?? [];

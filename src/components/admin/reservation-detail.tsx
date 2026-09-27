@@ -163,7 +163,7 @@ function useReservationDetail({
     if (error || !data || !("id" in data)) {
       const message =
         error && error.status !== 422
-          ? error.value.message
+          ? error.value.detail
           : "La réservation n’a pas pu être mise à jour.";
       if (
         (error?.value as { code?: string } | undefined)?.code ===

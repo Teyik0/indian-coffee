@@ -1,8 +1,8 @@
 import { asc, desc, eq, ne, sql } from "drizzle-orm";
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { session, user } from "@/db/schema/auth";
-import { DomainError } from "../shared";
 import type { BackOfficeUser, UserCreateInput } from "./model";
 
 export function createAdminAccount(input: UserCreateInput, headers?: Headers) {
@@ -26,12 +26,11 @@ export const userService = {
       .where(eq(user.email, input.email))
       .limit(1);
     if (existing[0]) {
-      throw new DomainError(
-        "EMAIL_TAKEN",
-        "Un compte utilise déjà cette adresse.",
-        409,
-        { email: ["Adresse déjà utilisée."] }
-      );
+      return problem(409, {
+        code: "EMAIL_TAKEN",
+        detail: "Un compte utilise déjà cette adresse.",
+        fieldErrors: { email: ["Adresse déjà utilisée."] },
+      });
     }
 
     const created = await createAdminAccount(input, headers);

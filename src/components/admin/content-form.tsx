@@ -192,15 +192,16 @@ function useContentForm(initialContent: SiteContent) {
     });
     setPending(null);
     if (error) {
-      const message =
-        error.status === 422
-          ? "Les informations n’ont pas été enregistrées."
-          : error.value.message;
-      if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
-        setConflict(message);
-      } else {
-        toast.error("Enregistrement impossible", { description: message });
+      if (error.status === 409) {
+        setConflict(error.value.detail);
+        return;
       }
+      toast.error("Enregistrement impossible", {
+        description:
+          error.status === 422
+            ? "Les informations n’ont pas été enregistrées."
+            : error.value.detail,
+      });
       return;
     }
     if (data && "version" in data) {
@@ -219,15 +220,16 @@ function useContentForm(initialContent: SiteContent) {
     });
     setPending(null);
     if (error) {
-      const message =
-        error.status === 422
-          ? "La page d’accueil n’a pas été enregistrée."
-          : error.value.message;
-      if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
-        setConflict(message);
-      } else {
-        toast.error("Enregistrement impossible", { description: message });
+      if (error.status === 409) {
+        setConflict(error.value.detail);
+        return;
       }
+      toast.error("Enregistrement impossible", {
+        description:
+          error.status === 422
+            ? "La page d’accueil n’a pas été enregistrée."
+            : error.value.detail,
+      });
       return;
     }
     if (data && "version" in data) {

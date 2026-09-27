@@ -15,7 +15,7 @@ export const route = defineRoute()
       throw redirect("/admin/login", 302);
     }
     if (error) {
-      throw new Response(error.value.message, {
+      throw new Response(error.value.detail, {
         status: error.status,
       });
     }

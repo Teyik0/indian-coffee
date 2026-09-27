@@ -7,8 +7,6 @@ import { route as rootRoute } from "../root";
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .loader(async ({ request, redirect }) => {
-    // Les demandes à confirmer sont triées par échéance croissante : on traite
-    // d'abord ce qui arrive le plus tôt.
     const { data: result, error } = await api().admin.reservations.get({
       fetch: { signal: request.signal },
       headers: request.headers,
@@ -24,7 +22,7 @@ export const route = defineRoute()
     }
     if (error) {
       throw new Response(
-        error.status === 422 ? "La requête a échoué." : error.value.message,
+        error.status === 422 ? "La requête a échoué." : error.value.detail,
         {
           status: error.status,
         }

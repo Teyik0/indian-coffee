@@ -15,10 +15,9 @@ const invalidateContent = { invalidate: { tags: ["content"] } } as const;
 
 export const contentRouter = new Elysia({
   name: "content",
-  prefix: "/api/admin/content",
+  prefix: "/admin/content",
 })
   .use(betterAuthPlugin)
-  .get("/", { onlyAdmin: true }, () => contentService.get())
   .patch(
     "/settings",
     {
@@ -46,7 +45,6 @@ export const contentRouter = new Elysia({
     },
     ({ body }) => contentService.updateReservationSettings(body)
   )
-  .get("/hours", { onlyAdmin: true }, () => openingHoursService.getWeek())
   .put(
     "/hours",
     { body: WeeklyHoursSchema, onlyAdmin: true, sync: invalidateContent },

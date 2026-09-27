@@ -13,8 +13,7 @@ export default function PublicNotFound({ error }: NotFoundProps) {
       <p className="mt-5 max-w-xl text-lead text-muted-foreground">
         {error.message || "La page demandée a peut-être quitté la carte."}
       </p>
-      {/* Trois issues plutôt qu'un seul retour : la page 404 doit rattraper le
-          visiteur au lieu de le renvoyer à la case départ. */}
+
       <div className="mt-9 flex flex-wrap justify-center gap-3">
         <Button nativeButton={false} render={<Link to="/" />}>
           <ArrowLeftIcon data-icon="inline-start" />

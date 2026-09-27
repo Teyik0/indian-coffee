@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { mediaAssets } from "@/db/schema/media";
 import {
@@ -7,7 +8,6 @@ import {
   menuItemVariants,
   menuSections,
 } from "@/db/schema/menu";
-import { DomainError } from "../shared";
 import type {
   MenuCategoryCreate,
   MenuCategoryUpdate,
@@ -218,12 +218,11 @@ async function nextItemOrder(sectionId: string) {
   return Number(row?.next ?? 0);
 }
 
-function conflict(entity: string): never {
-  throw new DomainError(
-    "VERSION_CONFLICT",
-    `${entity} a été modifié dans une autre session. Rechargez les données.`,
-    409
-  );
+function conflict(entity: string) {
+  return problem(409, {
+    code: "VERSION_CONFLICT",
+    detail: `${entity} a été modifié dans une autre session. Rechargez les données.`,
+  });
 }
 
 export const menuService = {
@@ -246,14 +245,11 @@ export const menuService = {
       return row;
     } catch (error) {
       if (String(error).includes("menu_categories_slug")) {
-        // biome-ignore lint/style/useErrorCause: DomainError reçoit la cause dans son cinquième argument.
-        throw new DomainError(
-          "SLUG_TAKEN",
-          "Cette adresse de catégorie est déjà utilisée.",
-          409,
-          { slug: ["Adresse déjà prise."] },
-          { cause: error }
-        );
+        return problem(409, {
+          code: "SLUG_TAKEN",
+          detail: "Cette adresse de catégorie est déjà utilisée.",
+          fieldErrors: { slug: ["Adresse déjà prise."] },
+        });
       }
       throw error;
     }
@@ -279,10 +275,10 @@ export const menuService = {
         })
         .returning();
       if (!item) {
-        throw new DomainError(
-          "ITEM_NOT_CREATED",
-          "Le plat n’a pas pu être créé."
-        );
+        return problem(400, {
+          code: "ITEM_NOT_CREATED",
+          detail: "Le plat n’a pas pu être créé.",
+        });
       }
       await tx.insert(menuItemVariants).values(
         input.variants.map((variant, index) => ({
@@ -320,11 +316,10 @@ export const menuService = {
       .where(eq(menuCategories.id, id))
       .returning({ id: menuCategories.id });
     if (!row) {
-      throw new DomainError(
-        "CATEGORY_NOT_FOUND",
-        "Cette catégorie n’existe plus.",
-        404
-      );
+      return problem(404, {
+        code: "CATEGORY_NOT_FOUND",
+        detail: "Cette catégorie n’existe plus.",
+      });
     }
     return row;
   },
@@ -345,11 +340,10 @@ export const menuService = {
       .where(eq(menuSections.id, id))
       .returning({ id: menuSections.id });
     if (!row) {
-      throw new DomainError(
-        "SECTION_NOT_FOUND",
-        "Cette section n’existe plus.",
-        404
-      );
+      return problem(404, {
+        code: "SECTION_NOT_FOUND",
+        detail: "Cette section n’existe plus.",
+      });
     }
     return row;
   },
@@ -402,7 +396,10 @@ export const menuService = {
     ]);
     const [row] = rows;
     if (!row) {
-      throw new DomainError("ITEM_NOT_FOUND", "Ce plat n’existe pas.", 404);
+      return problem(404, {
+        code: "ITEM_NOT_FOUND",
+        detail: "Ce plat n’existe pas.",
+      });
     }
     const item: MenuItemView = {
       description: row.description,
@@ -508,7 +505,7 @@ export const menuService = {
         .returning();
       const [item] = rows;
       if (!item) {
-        conflict("Ce plat");
+        return conflict("Ce plat");
       }
 
       await tx.delete(menuItemVariants).where(eq(menuItemVariants.itemId, id));

@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { isoWeekday, parisDayKey } from "@/api/lib/paris-time";
 import { homeContent, siteSettings } from "@/db/schema/content";
-import { DomainError } from "../shared";
 import type {
   HomeContentInput,
   ReservationSettingsInput,
@@ -14,11 +14,6 @@ import {
   openingHoursService,
 } from "./opening-hours.service";
 
-/**
- * Valeurs de départ du seed. Les horaires vivent désormais dans
- * `initialWeeklyHours` (opening-hours.service) puisqu'ils se dérivent de la
- * grille des sept jours au lieu d'être une liste figée.
- */
 export const initialContent = {
   addressLine: "8 Impasse de l’Orée du Bois",
   city: "Savigny-le-Temple",
@@ -66,7 +61,7 @@ export const initialContent = {
 >;
 
 export const contentService = {
-  async get(): Promise<SiteContent> {
+  async get() {
     const now = new Date();
     const weekPromise = openingHoursService.getWeek();
     const [[settings], [home], week, openState] = await Promise.all([
@@ -84,9 +79,10 @@ export const contentService = {
       openingHoursService.getOpenState(now, weekPromise),
     ]);
     if (!(settings && home)) {
-      throw new Error(
-        "La base est initialisée mais son contenu obligatoire est absent. Exécutez le seed."
-      );
+      return problem(500, {
+        code: "CONTENT_NOT_INITIALIZED",
+        detail: "Le contenu du site est momentanément indisponible.",
+      });
     }
 
     return {
@@ -106,7 +102,7 @@ export const contentService = {
       story: { body: home.storyBody, title: home.storyTitle },
       todayIsoDay: isoWeekday(parisDayKey(now)),
       week,
-    };
+    } satisfies SiteContent;
   },
 
   async updateHome(input: HomeContentInput) {
@@ -131,11 +127,11 @@ export const contentService = {
       )
       .returning();
     if (!rows[0]) {
-      throw new DomainError(
-        "VERSION_CONFLICT",
-        "La page d’accueil a été modifiée ailleurs. Rechargez le contenu.",
-        409
-      );
+      return problem("Conflict", {
+        code: "VERSION_CONFLICT",
+        detail:
+          "La page d’accueil a été modifiée ailleurs. Rechargez le contenu.",
+      });
     }
     return rows[0];
   },
@@ -148,11 +144,10 @@ export const contentService = {
       .where(eq(siteSettings.id, "default"))
       .returning();
     if (!row) {
-      throw new DomainError(
-        "SETTINGS_NOT_FOUND",
-        "Les réglages du site sont absents. Exécutez le seed.",
-        404
-      );
+      return problem("Not Found", {
+        code: "SETTINGS_NOT_FOUND",
+        detail: "Les réglages du site sont absents. Exécutez le seed.",
+      });
     }
     return row;
   },
@@ -175,11 +170,10 @@ export const contentService = {
       )
       .returning();
     if (!rows[0]) {
-      throw new DomainError(
-        "VERSION_CONFLICT",
-        "Le contenu a été modifié ailleurs.",
-        409
-      );
+      return problem("Conflict", {
+        code: "VERSION_CONFLICT",
+        detail: "Le contenu a été modifié ailleurs.",
+      });
     }
     return rows[0];
   },

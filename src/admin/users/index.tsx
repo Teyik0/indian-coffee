@@ -29,12 +29,12 @@ export const route = defineRoute()
       throw redirect("/admin/login", 302);
     }
     if (pendingResult.error) {
-      throw new Response(pendingResult.error.value.message, {
+      throw new Response(pendingResult.error.value.detail, {
         status: pendingResult.error.status,
       });
     }
     if (usersResult.error) {
-      throw new Response(usersResult.error.value.message, {
+      throw new Response(usersResult.error.value.detail, {
         status: usersResult.error.status,
       });
     }

@@ -14,26 +14,22 @@ export const route = defineRootRoute()
   .loader(async () => {
     const { data: content, error } = await api().content.get();
     if (error) {
-      throw new Response(error.value.message, {
-        status: error.status,
-      });
+      throw new Response(error.value.detail, { status: error.status });
     }
-    return content;
+    return { content };
   })
-  .layout(
-    ({ children, params: _params, path: _path, query: _query, ...content }) => (
-      <html lang="fr">
-        <head>
-          <HeadContent />
-        </head>
-        <body>
-          <PortalScope className="maison-madras isolate min-h-screen">
-            <PublicHeader openState={content.openState} phone={content.phone} />
-            <main id="contenu">{children}</main>
-            <PublicFooter content={content} />
-          </PortalScope>
-          <Scripts />
-        </body>
-      </html>
-    )
-  );
+  .layout(({ children, content }) => (
+    <html lang="fr">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <PortalScope className="maison-madras isolate min-h-screen">
+          <PublicHeader phone={content.phone} />
+          <main id="contenu">{children}</main>
+          <PublicFooter content={content} />
+        </PortalScope>
+        <Scripts />
+      </body>
+    </html>
+  ));

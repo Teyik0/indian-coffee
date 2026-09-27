@@ -1,15 +1,7 @@
-export { DomainError } from "@/api/lib/errors";
-
 import { Uuid, Version } from "@/api/lib/validation";
 
 export const UuidSchema = Uuid;
 export const VersionSchema = Version;
-
-export interface ApiError {
-  code: string;
-  fieldErrors?: Record<string, string[]>;
-  message: string;
-}
 
 export async function sha256(input: string | ArrayBuffer) {
   const bytes =

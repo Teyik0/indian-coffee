@@ -54,7 +54,7 @@ export function MediaUploadForm() {
         toast.error("Upload impossible", {
           description:
             error && error.status !== 422
-              ? error.value.message
+              ? error.value.detail
               : "L’image n’a pas pu être envoyée.",
         });
         return;
@@ -68,7 +68,7 @@ export function MediaUploadForm() {
         toast.warning("Image envoyée, mais non publiée", {
           description:
             entry.error && entry.error.status !== 422
-              ? entry.error.value.message
+              ? entry.error.value.detail
               : "Ajoutez-la à la galerie depuis la liste.",
         });
       } else {

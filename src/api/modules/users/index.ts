@@ -10,7 +10,7 @@ import {
 
 export const adminUsersRouter = new Elysia({
   name: "admin-users",
-  prefix: "/api/admin/users",
+  prefix: "/admin/users",
 })
   .use(betterAuthPlugin)
   .get("/", { onlyAdmin: true }, () => userService.list())

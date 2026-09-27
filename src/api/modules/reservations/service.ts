@@ -12,6 +12,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { ElysiaStatus, problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import {
@@ -27,7 +28,7 @@ import {
   requestRateLimits,
 } from "@/db/schema/system";
 import { openingHoursService } from "../content/opening-hours.service";
-import { DomainError, sha256 } from "../shared";
+import { sha256 } from "../shared";
 import type {
   ReservationAvailability,
   ReservationCreateInput,
@@ -154,12 +155,11 @@ async function validateRequestedSlot(input: ReservationCreateInput) {
     input.requestedTime
   );
   if (!requestedAt) {
-    throw new DomainError(
-      "INVALID_DATE",
-      "La date de réservation est invalide.",
-      422,
-      { requestedDate: ["Date invalide."] }
-    );
+    return problem(422, {
+      code: "INVALID_DATE",
+      detail: "La date de réservation est invalide.",
+      fieldErrors: { requestedDate: ["Date invalide."] },
+    });
   }
 
   const availability = await getAvailability(input.requestedDate);
@@ -171,53 +171,50 @@ async function validateRequestedSlot(input: ReservationCreateInput) {
     } else if (label) {
       message = `Nous sommes fermés ce jour-là (${label}).`;
     }
-    throw new DomainError(
-      availability.reason === "OUT_OF_RANGE"
-        ? "INVALID_RESERVATION_DATE"
-        : "OUTSIDE_OPENING_HOURS",
-      message,
-      422,
-      { requestedDate: ["Date indisponible."] }
-    );
+    return problem(422, {
+      code:
+        availability.reason === "OUT_OF_RANGE"
+          ? "INVALID_RESERVATION_DATE"
+          : "OUTSIDE_OPENING_HOURS",
+      detail: message,
+      fieldErrors: { requestedDate: ["Date indisponible."] },
+    });
   }
 
   if (input.partySize > availability.maxPartySize) {
-    throw new DomainError(
-      "PARTY_TOO_LARGE",
-      `Pour plus de ${availability.maxPartySize} personnes, contactez-nous par téléphone.`,
-      422,
-      { partySize: ["Groupe trop nombreux."] }
-    );
+    return problem(422, {
+      code: "PARTY_TOO_LARGE",
+      detail: `Pour plus de ${availability.maxPartySize} personnes, contactez-nous par téléphone.`,
+      fieldErrors: { partySize: ["Groupe trop nombreux."] },
+    });
   }
 
   const slot = availability.slots.find(
     (entry) => entry.time === input.requestedTime.slice(0, 5)
   );
   if (!slot) {
-    throw new DomainError(
-      "OUTSIDE_OPENING_HOURS",
-      "Cet horaire ne correspond à aucun de nos créneaux de service.",
-      422,
-      { requestedTime: ["Horaire indisponible."] }
-    );
+    return problem(422, {
+      code: "OUTSIDE_OPENING_HOURS",
+      detail: "Cet horaire ne correspond à aucun de nos créneaux de service.",
+      fieldErrors: { requestedTime: ["Horaire indisponible."] },
+    });
   }
   if (!slot.isAvailable) {
-    throw new DomainError(
-      "SLOT_UNAVAILABLE",
-      slot.remaining === 0
-        ? "Ce créneau est complet. Choisissez un autre horaire."
-        : "Ce créneau est trop proche. Choisissez un horaire plus tardif.",
-      422,
-      { requestedTime: ["Créneau indisponible."] }
-    );
+    return problem(422, {
+      code: "SLOT_UNAVAILABLE",
+      detail:
+        slot.remaining === 0
+          ? "Ce créneau est complet. Choisissez un autre horaire."
+          : "Ce créneau est trop proche. Choisissez un horaire plus tardif.",
+      fieldErrors: { requestedTime: ["Créneau indisponible."] },
+    });
   }
   if (input.partySize > slot.remaining) {
-    throw new DomainError(
-      "SLOT_UNAVAILABLE",
-      `Il ne reste que ${slot.remaining} place(s) sur ce créneau.`,
-      422,
-      { partySize: ["Trop de convives pour ce créneau."] }
-    );
+    return problem(422, {
+      code: "SLOT_UNAVAILABLE",
+      detail: `Il ne reste que ${slot.remaining} place(s) sur ce créneau.`,
+      fieldErrors: { partySize: ["Trop de convives pour ce créneau."] },
+    });
   }
 
   return requestedAt;
@@ -246,11 +243,10 @@ async function enforceRateLimit(ip: string, email: string) {
     })
     .returning({ count: requestRateLimits.count });
   if ((rows[0]?.count ?? 1) > 5) {
-    throw new DomainError(
-      "RATE_LIMITED",
-      "Trop de demandes ont été envoyées. Réessayez dans une heure.",
-      429
-    );
+    return problem(429, {
+      code: "RATE_LIMITED",
+      detail: "Trop de demandes ont été envoyées. Réessayez dans une heure.",
+    });
   }
 }
 
@@ -266,7 +262,7 @@ export const reservationService = {
   async create(
     input: ReservationCreateInput,
     context: { idempotencyKey: string; ip: string }
-  ): Promise<ReservationPublicResult> {
+  ) {
     if (input.website) {
       return {
         message: "Votre demande a bien été transmise.",
@@ -279,6 +275,9 @@ export const reservationService = {
     }
 
     const requestedAt = await validateRequestedSlot(input);
+    if (requestedAt instanceof ElysiaStatus) {
+      return requestedAt;
+    }
     const reference = createReference(input.requestedDate);
     const id = crypto.randomUUID();
     const result: ReservationPublicResult = {
@@ -287,7 +286,10 @@ export const reservationService = {
       reservation: { id, reference, status: "PENDING" },
     };
 
-    await enforceRateLimit(context.ip, input.email);
+    const rateLimitError = await enforceRateLimit(context.ip, input.email);
+    if (rateLimitError) {
+      return rateLimitError;
+    }
     const [requestHash, existingRows] = await Promise.all([
       sha256(JSON.stringify(input)),
       db
@@ -299,20 +301,18 @@ export const reservationService = {
     const [existing] = existingRows;
     if (existing) {
       if (existing.requestHash !== requestHash) {
-        throw new DomainError(
-          "IDEMPOTENCY_CONFLICT",
-          "Cette clé a déjà servi à une autre demande.",
-          409
-        );
+        return problem(409, {
+          code: "IDEMPOTENCY_CONFLICT",
+          detail: "Cette clé a déjà servi à une autre demande.",
+        });
       }
       if (existing.state === "COMPLETED" && existing.response) {
         return existing.response as ReservationPublicResult;
       }
-      throw new DomainError(
-        "MUTATION_IN_PROGRESS",
-        "Cette demande est déjà en cours.",
-        409
-      );
+      return problem(409, {
+        code: "MUTATION_IN_PROGRESS",
+        detail: "Cette demande est déjà en cours.",
+      });
     }
 
     await db.insert(mutationRequests).values({
@@ -385,11 +385,10 @@ export const reservationService = {
       .where(eq(reservations.id, id))
       .limit(1);
     if (!reservation) {
-      throw new DomainError(
-        "RESERVATION_NOT_FOUND",
-        "Cette réservation n’existe pas ou plus.",
-        404
-      );
+      return problem(404, {
+        code: "RESERVATION_NOT_FOUND",
+        detail: "Cette réservation n’existe pas ou plus.",
+      });
     }
     const events = await db
       .select()
@@ -549,11 +548,10 @@ export const reservationService = {
         .returning();
       const [reservation] = rows;
       if (!reservation) {
-        throw new DomainError(
-          "VERSION_CONFLICT",
-          "La réservation a été modifiée ailleurs. Rechargez la liste.",
-          409
-        );
+        return problem(409, {
+          code: "VERSION_CONFLICT",
+          detail: "La réservation a été modifiée ailleurs. Rechargez la liste.",
+        });
       }
 
       await tx.insert(reservationEvents).values({

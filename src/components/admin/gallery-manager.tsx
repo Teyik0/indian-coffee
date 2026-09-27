@@ -11,16 +11,7 @@ import { useReducer } from "react";
 import { toast } from "sonner";
 import type { GalleryAdminEntry } from "@/api/modules/gallery/model";
 import { TablePagination } from "@/components/admin/data-table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteConfirmationDialog } from "@/components/admin/delete-confirmation-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -272,7 +263,7 @@ function useGalleryManager({
       toast.error("Chargement impossible", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "Réessayez dans un instant.",
       });
       return;
@@ -313,7 +304,7 @@ function useGalleryManager({
       toast.error("Enregistrement impossible", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "L’image n’a pas été modifiée.",
       });
       return;
@@ -375,7 +366,7 @@ function useGalleryManager({
     const { error } = await removeEntry({ id: target.id });
     if (error) {
       toast.error("Suppression impossible", {
-        description: error.value.message,
+        description: error.value.detail,
       });
       return;
     }
@@ -634,26 +625,18 @@ function GalleryManagerView({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
-        onOpenChange={(open) => (open ? undefined : setPendingDelete(null))}
+      <DeleteConfirmationDialog
+        description={
+          <>
+            L’image sera retirée de la galerie et ses fichiers effacés du
+            stockage. Pour la retirer temporairement, utilisez « Masquer ».
+          </>
+        }
+        onClose={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
         open={pendingDelete !== null}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette image ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              L’image sera retirée de la galerie et ses fichiers effacés du
-              stockage. Pour la retirer temporairement, utilisez « Masquer ».
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Supprimer cette image ?"
+      />
     </div>
   );
 }

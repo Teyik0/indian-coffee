@@ -13,7 +13,7 @@ import {
 
 export const galleryRouter = new Elysia({
   name: "gallery",
-  prefix: "/api/gallery",
+  prefix: "/gallery",
 }).get("/", { query: GalleryQuerySchema }, ({ query }) =>
   galleryService.getPage(query.page, query.collection, query.pageSize)
 );
@@ -22,11 +22,9 @@ const invalidateGallery = { invalidate: { tags: ["gallery"] } } as const;
 
 export const adminGalleryRouter = new Elysia({
   name: "admin-gallery",
-  prefix: "/api/admin/gallery",
+  prefix: "/admin/gallery",
 })
   .use(betterAuthPlugin)
-  // Paginé : la route précédente forçait la page 1 et rendait 28 des 40 images
-  // inatteignables depuis le back-office.
   .get("/", { onlyAdmin: true, query: GalleryAdminQuerySchema }, ({ query }) =>
     galleryService.getAdminPage(query.page, query.pageSize, query.collection)
   )

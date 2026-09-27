@@ -34,7 +34,7 @@ export const route = defineRoute()
       ),
     };
   })
-  .head(({ categories, restaurantName, total }) => ({
+  .head(({ categories, content, total }) => ({
     links: headLinks({ href: `${env.APP_URL}/menu`, rel: "canonical" }),
     meta: socialMeta({
       description: `${total} plats indiens et sri-lankais préparés maison, à Savigny-le-Temple. Prix, régimes et niveaux d’épice.`,
@@ -45,7 +45,7 @@ export const route = defineRoute()
     scripts: [
       {
         children: JSON.stringify(
-          menuJsonLd(categories, { restaurantName }, env.APP_URL)
+          menuJsonLd(categories, content, env.APP_URL)
         ).replaceAll("<", "\\u003c"),
         type: "application/ld+json",
       },

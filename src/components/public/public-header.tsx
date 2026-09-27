@@ -1,7 +1,6 @@
 import { Link, useRouter } from "@teyik0/furin/link";
 import { MenuIcon, PhoneIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import type { OpenState } from "@/api/modules/content/model";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,7 +11,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { OpenStatus } from "./open-status";
 
 const navigation = [
   { label: "Accueil", to: "/" },
@@ -27,13 +25,7 @@ function isActivePath(pathname: string, target: string): boolean {
     : pathname === target || pathname.startsWith(`${target}/`);
 }
 
-export function PublicHeader({
-  openState,
-  phone,
-}: {
-  openState: OpenState;
-  phone: string;
-}) {
+export function PublicHeader({ phone }: { phone: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathname, setPathname] = useState("/");
   const { currentHref } = useRouter();
@@ -99,21 +91,10 @@ export function PublicHeader({
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <OpenStatus
-              className="madras-open-status"
-              size="sm"
-              state={openState}
-            />
-            <a
-              className={buttonVariants({ variant: "outline" })}
-              href={telHref}
-            >
+            <a className={buttonVariants()} href={telHref}>
               <PhoneIcon data-icon="inline-start" />
               Appeler
             </a>
-            <Link className={buttonVariants()} to="/contact">
-              Réserver
-            </Link>
           </div>
 
           <div className="md:hidden">
@@ -138,9 +119,6 @@ export function PublicHeader({
                     Restaurant indien à Savigny-le-Temple
                   </SheetDescription>
                 </SheetHeader>
-                <div className="px-4">
-                  <OpenStatus state={openState} />
-                </div>
                 <nav
                   aria-label="Navigation mobile"
                   className="flex flex-col gap-2 px-4"
@@ -171,14 +149,14 @@ export function PublicHeader({
       </header>
 
       <div className="print-hidden fixed inset-x-0 bottom-0 z-40 flex gap-2 border-paper/15 border-t bg-tamarind p-3 text-paper lg:hidden">
-        <a
-          className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
-          href={telHref}
-        >
+        <a className={cn(buttonVariants(), "flex-1")} href={telHref}>
           <PhoneIcon data-icon="inline-start" />
           Appeler
         </a>
-        <Link className={cn(buttonVariants(), "flex-1")} to="/contact">
+        <Link
+          className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
+          to="/contact"
+        >
           Réserver une table
         </Link>
       </div>

@@ -1,11 +1,11 @@
-import { Elysia } from "elysia";
+import { Elysia, ElysiaStatus } from "elysia";
 import { mediaService } from "@/api/modules/media/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import { MediaUploadSchema } from "./model";
 
 export const mediaRouter = new Elysia({
   name: "admin-media",
-  prefix: "/api/admin/media",
+  prefix: "/admin/media",
 })
   .use(betterAuthPlugin)
   .post(
@@ -16,8 +16,8 @@ export const mediaRouter = new Elysia({
       parse: "formdata",
       sync: false,
     },
-    // La promesse était passée telle quelle à `status()` : le client recevait
-    // une enveloppe non résolue et ne pouvait pas lire l'identifiant du média.
-    async ({ body, status }) =>
-      status(201, await mediaService.upload(body.file, body.alt))
+    async ({ body, status }) => {
+      const result = await mediaService.upload(body.file, body.alt);
+      return result instanceof ElysiaStatus ? result : status(201, result);
+    }
   );

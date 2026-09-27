@@ -1,4 +1,4 @@
-import { Elysia } from "elysia";
+import { Elysia, ElysiaStatus, problem } from "elysia";
 import { reservationService } from "@/api/modules/reservations/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
@@ -12,10 +12,8 @@ import {
 
 export const publicReservationRouter = new Elysia({
   name: "public-reservations",
-  prefix: "/api/reservations",
+  prefix: "/reservations",
 })
-  // Le formulaire interroge ces deux routes pour griser les jours fermés et
-  // proposer des créneaux réels au lieu d'un champ heure libre.
   .get("/calendar", { query: CalendarQuerySchema }, ({ query }) =>
     reservationService.getCalendar(query.from, query.days)
   )
@@ -28,26 +26,25 @@ export const publicReservationRouter = new Elysia({
       body: ReservationCreateSchema,
       sync: { invalidate: { tags: ["reservations"] } },
     },
-    async ({ body, headers, request, set, status }) => {
+    async ({ body, headers, request, status }) => {
       const { origin } = headers;
       if (origin && URL.parse(origin)?.origin !== new URL(request.url).origin) {
-        return status(403, {
+        return problem(403, {
           code: "INVALID_ORIGIN",
-          message: "Origine de la requête refusée.",
+          detail: "Origine de la requête refusée.",
         });
       }
       const result = await reservationService.create(body, {
         idempotencyKey: headers["idempotency-key"] ?? crypto.randomUUID(),
         ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
       });
-      set.status = 201;
-      return result;
+      return result instanceof ElysiaStatus ? result : status(201, result);
     }
   );
 
 export const adminReservationRouter = new Elysia({
   name: "admin-reservations",
-  prefix: "/api/admin/reservations",
+  prefix: "/admin/reservations",
 })
   .use(betterAuthPlugin)
   .get(

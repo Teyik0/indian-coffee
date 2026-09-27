@@ -17,17 +17,8 @@ import type {
 } from "@/api/modules/menu/model";
 import { AdminLink } from "@/components/admin/admin-link";
 import { type Column, DataTable } from "@/components/admin/data-table";
+import { DeleteConfirmationDialog } from "@/components/admin/delete-confirmation-dialog";
 import { adminRoutes } from "@/components/admin/routes";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,7 +146,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
         toast.error("Modification impossible", {
           description:
             error && error.status !== 422
-              ? error.value.message
+              ? error.value.detail
               : "Rechargez la carte puis réessayez.",
         });
         return;
@@ -179,7 +170,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
       const { error } = await deleteItem({ id: target.id });
       if (error) {
         toast.error("Suppression impossible", {
-          description: error.value.message,
+          description: error.value.detail,
         });
         return;
       }
@@ -461,28 +452,18 @@ function MenuManagerView({
         rows={rows}
       />
 
-      <AlertDialog
-        onOpenChange={(open) => (open ? undefined : setPendingDelete(null))}
+      <DeleteConfirmationDialog
+        description={
+          <>
+            Le plat et ses prix seront définitivement retirés de la carte. Pour
+            le retirer temporairement du service, préférez « Masquer ».
+          </>
+        }
+        onClose={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
         open={pendingDelete !== null}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Supprimer « {pendingDelete?.name} » ?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Le plat et ses prix seront définitivement retirés de la carte.
-              Pour le retirer temporairement du service, préférez « Masquer ».
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<>Supprimer « {pendingDelete?.name} » ?</>}
+      />
     </div>
   );
 }

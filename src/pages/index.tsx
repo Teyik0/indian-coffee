@@ -26,108 +26,6 @@ import { restaurantJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import { route as rootRoute } from "./root";
 
-function splitHeroTitle(title: string): [string, string] {
-  const titleBreak = title.indexOf(",");
-  if (titleBreak === -1) {
-    return [title, ""];
-  }
-  return [title.slice(0, titleBreak), title.slice(titleBreak + 1).trim()];
-}
-
-function collectSignatures(categories: MenuCategoryView[]) {
-  const signatures: MenuCategoryView["sections"][number]["items"] = [];
-  for (const category of categories) {
-    for (const section of category.sections) {
-      for (const item of section.items) {
-        if (item.featured) {
-          signatures.push(item);
-        }
-        if (signatures.length === 3) {
-          return signatures;
-        }
-      }
-    }
-  }
-  return signatures;
-}
-
-type HomeLink = "menuHero" | "contactHero" | "gallery" | "menu";
-type HomeIcon = "utensils" | "clock" | "map" | "mapAction" | "phone";
-interface HomeSlots {
-  icon: (name: HomeIcon) => ReactNode;
-  link: (name: HomeLink) => ReactNode;
-}
-
-function HomeHero({
-  hero,
-  link,
-  openState,
-}: {
-  hero: { eyebrow: string; intro: string; title: string };
-  link: HomeSlots["link"];
-  openState: OpenState;
-}) {
-  const [heroLead, heroAccent] = splitHeroTitle(hero.title);
-  const hasServiceRemaining =
-    openState.isOpen || openState.nextOpensDay === "aujourd’hui";
-  let serviceMessage = "Fermé aujourd’hui";
-  if (openState.todayClosesAt) {
-    serviceMessage = hasServiceRemaining
-      ? `Service jusqu’à ${openState.todayClosesAt}`
-      : "Service terminé aujourd’hui";
-  } else if (openState.exception?.label) {
-    serviceMessage = `Fermé · ${openState.exception.label}`;
-  }
-
-  return (
-    <section className="madras-hero grain relative overflow-hidden bg-tamarind text-paper">
-      <div className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-[90rem] items-center lg:grid-cols-[0.82fr_1.18fr]">
-        <div className="relative z-10 flex flex-col justify-center px-5 py-20 lg:px-8 lg:py-28">
-          <p className="madras-hero-location">
-            {hero.eyebrow}
-            <span aria-hidden />
-            Maison depuis 2012
-          </p>
-          <h1 className="madras-hero-title">
-            {heroLead}
-            {heroAccent ? (
-              <>
-                <br />
-                <em>{heroAccent}</em>
-              </>
-            ) : null}
-          </h1>
-          <p className="mt-9 max-w-xl text-lead text-paper/72">{hero.intro}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            {link("menuHero")}
-            {link("contactHero")}
-          </div>
-        </div>
-        <div className="madras-hero-image reveal reveal-late relative min-h-96 lg:min-h-[calc(100svh-8rem)]">
-          <img
-            alt="Table de spécialités indiennes servie chez Indian Coffee"
-            className="absolute inset-0 size-full object-cover"
-            decoding="async"
-            fetchPriority="high"
-            height={432}
-            sizes="(max-width: 1024px) 100vw, 55vw"
-            {...publicImageSources("/public/cover1.webp")}
-            width={1000}
-          />
-          <div className="madras-hero-image-shade" />
-          <div className="madras-hero-service">
-            <span>Aujourd’hui</span>
-            <strong>{serviceMessage}</strong>
-          </div>
-        </div>
-      </div>
-      <p aria-hidden className="madras-hero-mark">
-        IC
-      </p>
-    </section>
-  );
-}
-
 export const route = defineRoute()
   .config({
     layout: rootRoute,
@@ -155,7 +53,7 @@ export const route = defineRoute()
       signatures: collectSignatures(menuResult.data),
     };
   })
-  .head((content) => ({
+  .head(({ content }) => ({
     links: headLinks(
       { href: "/public/favicon.webp", rel: "icon", type: "image/webp" },
       { href: env.APP_URL, rel: "canonical" }
@@ -177,88 +75,62 @@ export const route = defineRoute()
       },
     ],
   }))
-  .page(
-    ({
-      gallery,
-      signatures,
-      hero,
-      openState,
-      story,
-      hours,
-      todayIsoDay,
-      addressLine,
-      postalCode,
-      city,
-      mapUrl,
-      phone,
-    }) => (
-      <HomeShell
-        content={{
-          hero,
-          openState,
-          story,
-          hours,
-          todayIsoDay,
-          addressLine,
-          postalCode,
-          city,
-          mapUrl,
-          phone,
-        }}
-        gallery={gallery}
-        icon={(name) => {
-          if (name === "utensils") {
-            return <UtensilsIcon className="shrink-0 text-primary" />;
-          }
-          if (name === "clock") {
-            return <Clock3Icon className="shrink-0 text-primary" />;
-          }
-          if (name === "map") {
-            return <MapPinIcon className="shrink-0 text-primary" />;
-          }
-          if (name === "mapAction") {
-            return <MapPinIcon data-icon="inline-start" />;
-          }
-          return <PhoneIcon data-icon="inline-start" />;
-        }}
-        link={(name) => {
-          if (name === "menuHero") {
-            return (
-              <Link className="madras-hero-primary-action" to="/menu">
-                Découvrir la carte <span aria-hidden>→</span>
-              </Link>
-            );
-          }
-          if (name === "contactHero") {
-            return (
-              <Link className="madras-hero-secondary-action" to="/contact">
-                Réserver une table
-              </Link>
-            );
-          }
-          if (name === "gallery") {
-            return (
-              <Link
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "self-start"
-                )}
-                to="/gallery"
-              >
-                Voir la galerie <ArrowRightIcon data-icon="inline-end" />
-              </Link>
-            );
-          }
+  .page(({ gallery, signatures, content }) => (
+    <HomeShell
+      content={content}
+      gallery={gallery}
+      icon={(name) => {
+        if (name === "utensils") {
+          return <UtensilsIcon className="shrink-0 text-primary" />;
+        }
+        if (name === "clock") {
+          return <Clock3Icon className="shrink-0 text-primary" />;
+        }
+        if (name === "map") {
+          return <MapPinIcon className="shrink-0 text-primary" />;
+        }
+        if (name === "mapAction") {
+          return <MapPinIcon data-icon="inline-start" />;
+        }
+        return <PhoneIcon data-icon="inline-start" />;
+      }}
+      link={(name) => {
+        if (name === "menuHero") {
           return (
-            <Link className={buttonVariants({ variant: "outline" })} to="/menu">
-              Voir toute la carte
+            <Link className="madras-hero-primary-action" to="/menu">
+              Découvrir la carte <span aria-hidden>→</span>
             </Link>
           );
-        }}
-        signatures={signatures}
-      />
-    )
-  );
+        }
+        if (name === "contactHero") {
+          return (
+            <Link className="madras-hero-secondary-action" to="/contact">
+              Réserver une table
+            </Link>
+          );
+        }
+        if (name === "gallery") {
+          return (
+            <Link
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "self-start"
+              )}
+              to="/gallery"
+            >
+              Voir la galerie <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+          );
+        }
+        return (
+          <Link className={buttonVariants({ variant: "outline" })} to="/menu">
+            Voir toute la carte
+          </Link>
+        );
+      }}
+      signatures={signatures}
+    />
+  ));
 
 function HomeShell({
   content: {
@@ -524,5 +396,107 @@ function HomeShell({
         </div>
       </Section>
     </>
+  );
+}
+
+function splitHeroTitle(title: string): [string, string] {
+  const titleBreak = title.indexOf(",");
+  if (titleBreak === -1) {
+    return [title, ""];
+  }
+  return [title.slice(0, titleBreak), title.slice(titleBreak + 1).trim()];
+}
+
+function collectSignatures(categories: MenuCategoryView[]) {
+  const signatures: MenuCategoryView["sections"][number]["items"] = [];
+  for (const category of categories) {
+    for (const section of category.sections) {
+      for (const item of section.items) {
+        if (item.featured) {
+          signatures.push(item);
+        }
+        if (signatures.length === 3) {
+          return signatures;
+        }
+      }
+    }
+  }
+  return signatures;
+}
+
+type HomeLink = "menuHero" | "contactHero" | "gallery" | "menu";
+type HomeIcon = "utensils" | "clock" | "map" | "mapAction" | "phone";
+interface HomeSlots {
+  icon: (name: HomeIcon) => ReactNode;
+  link: (name: HomeLink) => ReactNode;
+}
+
+function HomeHero({
+  hero,
+  link,
+  openState,
+}: {
+  hero: { eyebrow: string; intro: string; title: string };
+  link: HomeSlots["link"];
+  openState: OpenState;
+}) {
+  const [heroLead, heroAccent] = splitHeroTitle(hero.title);
+  const hasServiceRemaining =
+    openState.isOpen || openState.nextOpensDay === "aujourd’hui";
+  let serviceMessage = "Fermé aujourd’hui";
+  if (openState.todayClosesAt) {
+    serviceMessage = hasServiceRemaining
+      ? `Service jusqu’à ${openState.todayClosesAt}`
+      : "Service terminé aujourd’hui";
+  } else if (openState.exception?.label) {
+    serviceMessage = `Fermé · ${openState.exception.label}`;
+  }
+
+  return (
+    <section className="madras-hero grain relative overflow-hidden bg-tamarind text-paper">
+      <div className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-[90rem] items-center lg:grid-cols-[0.82fr_1.18fr]">
+        <div className="relative z-10 flex flex-col justify-center px-5 py-20 lg:px-8 lg:py-10">
+          <p className="madras-hero-location">
+            {hero.eyebrow}
+            <span aria-hidden />
+            Maison depuis 2012
+          </p>
+          <h1 className="madras-hero-title">
+            {heroLead}
+            {heroAccent ? (
+              <>
+                <br />
+                <em>{heroAccent}</em>
+              </>
+            ) : null}
+          </h1>
+          <p className="mt-7 max-w-xl text-lead text-paper/72">{hero.intro}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            {link("menuHero")}
+            {link("contactHero")}
+          </div>
+        </div>
+        <div className="madras-hero-image reveal reveal-late relative min-h-96 lg:min-h-[calc(100svh-8rem)]">
+          <img
+            alt="Table de spécialités indiennes servie chez Indian Coffee"
+            className="absolute inset-0 size-full object-cover"
+            decoding="async"
+            fetchPriority="high"
+            height={432}
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            {...publicImageSources("/public/cover1.webp")}
+            width={1000}
+          />
+          <div className="madras-hero-image-shade" />
+          <div className="madras-hero-service">
+            <span>Aujourd’hui</span>
+            <strong>{serviceMessage}</strong>
+          </div>
+        </div>
+      </div>
+      <p aria-hidden className="madras-hero-mark">
+        IC
+      </p>
+    </section>
   );
 }

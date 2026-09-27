@@ -1,8 +1,9 @@
+import { problem } from "elysia";
 import { db } from "@/api/lib/db";
 import { getUploadThing } from "@/api/lib/uploadthing";
 import { mediaAssets } from "@/db/schema/media";
 import { outboxJobs } from "@/db/schema/system";
-import { DomainError, sha256 } from "../shared";
+import { sha256 } from "../shared";
 import type { MediaVariant } from "./model";
 
 const variants = [
@@ -35,20 +36,19 @@ export const mediaService = {
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: le pipeline conserve ensemble validation, variantes, upload et compensation.
   async upload(file: File, alt: string) {
     if (file.size > 15 * 1024 * 1024) {
-      throw new DomainError(
-        "IMAGE_TOO_LARGE",
-        "L’image ne doit pas dépasser 15 Mo.",
-        422
-      );
+      return problem(422, {
+        code: "IMAGE_TOO_LARGE",
+        detail: "L’image ne doit pas dépasser 15 Mo.",
+      });
     }
     const client = await getUploadThing();
     if (!client) {
-      throw new DomainError(
-        "MEDIA_NOT_CONFIGURED",
-        "UploadThing doit être configuré pour envoyer une image.",
-        409
-      );
+      return problem(409, {
+        code: "MEDIA_NOT_CONFIGURED",
+        detail: "UploadThing doit être configuré pour envoyer une image.",
+      });
     }
+    const uploadClient = client;
 
     const source = await file.arrayBuffer();
     const probe = new Bun.Image(source, {
@@ -61,11 +61,10 @@ export const mediaService = {
       sha256(source),
     ]);
     if (!metadata.format) {
-      throw new DomainError(
-        "INVALID_IMAGE",
-        "Le fichier ne contient pas une image reconnue.",
-        422
-      );
+      return problem(422, {
+        code: "INVALID_IMAGE",
+        detail: "Le fichier ne contient pas une image reconnue.",
+      });
     }
 
     const prepared = await Promise.all(
@@ -101,26 +100,31 @@ export const mediaService = {
     const successfulKeys = results.flatMap(({ data }) =>
       data ? [data.key] : []
     );
-    if (results.some((result) => result.error || !result.data)) {
-      if (successfulKeys.length > 0) {
-        await client.deleteFiles(successfulKeys);
+    async function cleanupUploaded() {
+      if (successfulKeys.length === 0) {
+        return;
       }
-      throw new DomainError(
-        "UPLOAD_FAILED",
-        "Une variante de l’image n’a pas pu être envoyée.",
-        502
-      );
+      const cleanup = await uploadClient.deleteFiles(successfulKeys);
+      if (!cleanup.success) {
+        await db.insert(outboxJobs).values({
+          dedupeKey: `compensate:${checksum}`,
+          kind: "MEDIA_DELETE",
+          payload: { keys: successfulKeys },
+        });
+      }
+    }
+    if (results.some((result) => result.error || !result.data)) {
+      await cleanupUploaded();
+      return problem(502, {
+        code: "UPLOAD_FAILED",
+        detail: "Une variante de l’image n’a pas pu être envoyée.",
+      });
     }
 
     const uploaded = prepared.map((entry, index) => {
-      const result = results[index];
-      const data = result?.data;
+      const data = results[index]?.data;
       if (!data) {
-        throw new DomainError(
-          "UPLOAD_FAILED",
-          "Réponse UploadThing incomplète.",
-          502
-        );
+        return null;
       }
       return {
         bytes: entry.file.size,
@@ -130,9 +134,17 @@ export const mediaService = {
         width: entry.metadata.width,
       } satisfies MediaVariant;
     });
+    if (uploaded.some((entry) => entry === null)) {
+      await cleanupUploaded();
+      return problem(502, {
+        code: "UPLOAD_FAILED",
+        detail: "Réponse UploadThing incomplète.",
+      });
+    }
 
+    let row: typeof mediaAssets.$inferSelect | undefined;
     try {
-      const rows = await db
+      const [created] = await db
         .insert(mediaAssets)
         .values({
           alt,
@@ -157,25 +169,18 @@ export const mediaService = {
         })
         .onConflictDoNothing({ target: mediaAssets.checksum })
         .returning();
-      if (!rows[0]) {
-        await client.deleteFiles(successfulKeys);
-        throw new DomainError(
-          "DUPLICATE_MEDIA",
-          "Cette image existe déjà dans la médiathèque.",
-          409
-        );
-      }
-      return rows[0];
+      row = created;
     } catch (error) {
-      const cleanup = await client.deleteFiles(successfulKeys);
-      if (!cleanup.success) {
-        await db.insert(outboxJobs).values({
-          dedupeKey: `compensate:${checksum}`,
-          kind: "MEDIA_DELETE",
-          payload: { keys: successfulKeys },
-        });
-      }
+      await cleanupUploaded();
       throw error;
     }
+    if (!row) {
+      await cleanupUploaded();
+      return problem(409, {
+        code: "DUPLICATE_MEDIA",
+        detail: "Cette image existe déjà dans la médiathèque.",
+      });
+    }
+    return row;
   },
 };

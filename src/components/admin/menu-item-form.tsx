@@ -310,7 +310,7 @@ function useMenuItemForm({
       const message =
         error.status === 422
           ? "Le plat n’a pas pu être enregistré."
-          : error.value.message;
+          : error.value.detail;
       // Le conflit de version reste affiché : un toast disparaîtrait avant que
       // l'utilisateur comprenne qu'il doit recharger.
       if ((error.value as { code: string }).code === "VERSION_CONFLICT") {

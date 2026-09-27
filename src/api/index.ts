@@ -17,14 +17,15 @@ import { reservationService } from "./modules/reservations/service";
 import { seoRouter } from "./modules/seo";
 import { adminUsersRouter } from "./modules/users";
 import { betterAuthPlugin } from "./plugins/better-auth.plugin";
-import { errorPlugin } from "./plugins/error.plugin";
 
-export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
-  .use(errorPlugin)
+export const apiPlugin = new Elysia({
+  name: "indian-coffee-api",
+  prefix: "/api",
+})
   .use(betterAuthPlugin)
   .use(furinSync(sync))
-  .get("/api/content", () => contentService.get())
-  .get("/api/admin/session", { onlyAdmin: true }, ({ user }) => ({
+  .get("/content", () => contentService.get())
+  .get("/admin/session", { onlyAdmin: true }, ({ user }) => ({
     user: {
       email: user.email,
       id: user.id,
@@ -32,7 +33,7 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
       isAdmin: user.role === "admin",
     },
   }))
-  .get("/api/admin/sidebar", { onlyAdmin: true }, async ({ user }) => ({
+  .get("/admin/sidebar", { onlyAdmin: true }, async ({ user }) => ({
     pendingReservations: await reservationService.countPending(),
     user: {
       email: user.email,
@@ -41,10 +42,8 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
       isAdmin: user.role === "admin",
     },
   }))
-  .get("/api/admin/dashboard", { onlyAdmin: true }, () =>
-    dashboardService.get()
-  )
-  .get("/api/admin/dashboard/unavailable", { onlyAdmin: true }, () =>
+  .get("/admin/dashboard", { onlyAdmin: true }, () => dashboardService.get())
+  .get("/admin/dashboard/unavailable", { onlyAdmin: true }, () =>
     dashboardService.getUnavailableItems()
   )
   .use(publicMenuRouter)
@@ -58,7 +57,7 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
   .use(contentRouter)
   .use(mediaRouter)
   .use(jobsRouter)
-  .get("/api/health", () => ({
+  .get("/health", () => ({
     status: "ok",
     timestamp: new Date().toISOString(),
   }));

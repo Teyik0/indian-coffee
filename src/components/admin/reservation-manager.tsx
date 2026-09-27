@@ -215,7 +215,7 @@ function useReservationManager(initialResult: ListResult) {
         toast.error("Mise à jour impossible", {
           description:
             error && error.status !== 422
-              ? error.value.message
+              ? error.value.detail
               : "Rechargez les réservations puis réessayez.",
         });
         return;

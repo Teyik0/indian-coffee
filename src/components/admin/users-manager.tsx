@@ -9,17 +9,8 @@ import { useReducer } from "react";
 import { toast } from "sonner";
 import type { BackOfficeUser } from "@/api/modules/users/model";
 import { type Column, DataTable } from "@/components/admin/data-table";
+import { DeleteConfirmationDialog } from "@/components/admin/delete-confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -226,7 +217,7 @@ function useUsersManager({
       toast.error("Création impossible", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "Le compte n’a pas été créé.",
       });
       return;
@@ -256,7 +247,7 @@ function useUsersManager({
       toast.error("Changement d’accès refusé", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "L’accès n’a pas été modifié.",
       });
       return;
@@ -274,7 +265,7 @@ function useUsersManager({
       toast.error("Action refusée", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "Le compte n’a pas été modifié.",
       });
       return;
@@ -296,7 +287,7 @@ function useUsersManager({
     const { error } = await deleteRequest({ id: target.id });
     if (error) {
       toast.error("Suppression impossible", {
-        description: error.value.message,
+        description: error.value.detail,
       });
       return;
     }
@@ -310,7 +301,7 @@ function useUsersManager({
       toast.error("Attribution impossible", {
         description:
           error && error.status !== 422
-            ? error.value.message
+            ? error.value.detail
             : "L’accès n’a pas été accordé.",
       });
       return;
@@ -571,28 +562,18 @@ function UsersManagerView({
         rows={users}
       />
 
-      <AlertDialog
-        onOpenChange={(open) => (open ? undefined : setPendingDelete(null))}
+      <DeleteConfirmationDialog
+        description={
+          <>
+            Ses sessions seront révoquées et son accès définitivement retiré.
+            Pour un retrait temporaire, préférez la suspension.
+          </>
+        }
+        onClose={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
         open={pendingDelete !== null}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Supprimer le compte de {pendingDelete?.name} ?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Ses sessions seront révoquées et son accès définitivement retiré.
-              Pour un retrait temporaire, préférez la suspension.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<>Supprimer le compte de {pendingDelete?.name} ?</>}
+      />
     </div>
   );
 }

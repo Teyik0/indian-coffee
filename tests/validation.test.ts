@@ -1,33 +1,35 @@
 import { describe, expect, test } from "bun:test";
 import { useForm } from "@formisch/react";
 import { APIError } from "better-auth/api";
-import { Elysia } from "elysia";
+import { Elysia, problem } from "elysia";
 import * as v from "valibot";
-import {
-  DomainError,
-  DomainErrorSchema,
-  isDomainError,
-} from "@/api/lib/errors";
 import { GalleryAdminQuerySchema } from "@/api/modules/gallery/model";
 import { MenuItemCreateSchema } from "@/api/modules/menu/model";
-import { errorPlugin } from "@/api/plugins/error.plugin";
+import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 
 describe("Valibot validation and errors", () => {
-  test("Elysia maps a registered domain error to its typed HTTP response", async () => {
-    const app = new Elysia().use(errorPlugin).get("/domain-error", () => {
-      throw new DomainError("EMAIL_TAKEN", "Adresse déjà utilisée.", 409);
-    });
+  test("Elysia returns a typed Problem Details response", async () => {
+    const app = new Elysia().get("/domain-error", () =>
+      problem(409, {
+        code: "EMAIL_TAKEN",
+        detail: "Adresse déjà utilisée.",
+      })
+    );
     const response = await app.handle(
       new Request("http://localhost/domain-error")
     );
     expect(response.status).toBe(409);
+    expect(response.headers.get("content-type")).toBe(
+      "application/problem+json"
+    );
     expect(await response.json()).toMatchObject({
       code: "EMAIL_TAKEN",
-      message: "Adresse déjà utilisée.",
+      detail: "Adresse déjà utilisée.",
+      status: 409,
     });
   });
   test("Elysia preserves Better Auth admin errors", async () => {
-    const app = new Elysia().use(errorPlugin).get("/auth-error", () => {
+    const app = new Elysia().use(betterAuthPlugin).get("/auth-error", () => {
       throw new APIError("NOT_FOUND", {
         code: "USER_NOT_FOUND",
         message: "Compte introuvable.",
@@ -37,27 +39,34 @@ describe("Valibot validation and errors", () => {
       new Request("http://localhost/auth-error")
     );
     expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toBe(
+      "application/problem+json"
+    );
     expect(await response.json()).toMatchObject({
       code: "USER_NOT_FOUND",
-      message: "Compte introuvable.",
+      detail: "Compte introuvable.",
+      status: 404,
     });
   });
-  test("validates public errors", () => {
-    const error = new DomainError(
-      "SLOT_UNAVAILABLE",
-      "Créneau indisponible",
-      409
+  test("Elysia handles validation failures without a custom error plugin", async () => {
+    const app = new Elysia().post(
+      "/validate",
+      { body: v.object({ name: v.string() }) },
+      ({ body }) => body
     );
-    expect(error._tag).toBe("DomainError");
-    expect(v.safeParse(DomainErrorSchema, error).success).toBe(true);
-    expect(
-      isDomainError({ code: error.code, message: error.message, status: 409 })
-    ).toBe(false);
-    expect(
-      () => new DomainError("INVALID_STATUS", "Statut invalide", 500 as never)
-    ).toThrow();
+    const response = await app.handle(
+      new Request("http://localhost/validate", {
+        body: JSON.stringify({ name: 42 }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+    );
+    expect(response.status).toBe(422);
+    expect(response.headers.get("content-type")).toBe(
+      "application/problem+json"
+    );
+    expect(await response.json()).toMatchObject({ status: 422 });
   });
-
   test("applies query defaults and input transformations", () => {
     expect(v.parse(GalleryAdminQuerySchema, {})).toEqual({
       page: 1,

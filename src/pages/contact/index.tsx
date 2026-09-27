@@ -1,7 +1,6 @@
 import { defineRoute } from "@teyik0/furin";
 import { Clock3Icon, MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import { env } from "@/api/lib/env";
-import type { SiteContent } from "@/api/modules/content/model";
 import { GoogleMap } from "@/components/public/google-map";
 import { OpenStatus } from "@/components/public/open-status";
 import { ReservationForm } from "@/components/public/reservation-form";
@@ -47,69 +46,7 @@ export const route = defineRoute()
       url: `${env.APP_URL}/contact`,
     }),
   }))
-  .page(
-    ({
-      calendar,
-      reservationNotice,
-      phone,
-      email,
-      addressLine,
-      postalCode,
-      city,
-      mapUrl,
-      hours,
-      todayIsoDay,
-      openState,
-    }) => (
-      <ContactShell
-        calendar={calendar}
-        content={{
-          reservationNotice,
-          phone,
-          email,
-          addressLine,
-          postalCode,
-          city,
-          mapUrl,
-          hours,
-          todayIsoDay,
-          openState,
-        }}
-      />
-    )
-  );
-
-function ContactShell({
-  calendar,
-  content: {
-    reservationNotice,
-    phone,
-    email,
-    addressLine,
-    postalCode,
-    city,
-    mapUrl,
-    hours,
-    todayIsoDay,
-    openState,
-  },
-}: {
-  calendar: Parameters<typeof ReservationForm>[0]["calendar"];
-  content: Pick<
-    SiteContent,
-    | "reservationNotice"
-    | "phone"
-    | "email"
-    | "addressLine"
-    | "postalCode"
-    | "city"
-    | "mapUrl"
-    | "hours"
-    | "todayIsoDay"
-    | "openState"
-  >;
-}) {
-  return (
+  .page(({ content, calendar }) => (
     <>
       <Toaster position="top-right" />
       <section className="madras-page-hero grain">
@@ -122,12 +59,12 @@ function ContactShell({
               <em>de vous recevoir.</em>
             </h1>
             <p>
-              {reservationNotice} Pour un groupe de plus de{" "}
+              {content.reservationNotice} Pour un groupe de plus de{" "}
               {calendar.maxPartySize} personnes, appelez-nous directement.
             </p>
             <OpenStatus
               className="madras-open-status mt-6 self-start"
-              state={openState}
+              state={content.openState}
             />
           </div>
           <div className="madras-page-hero-image">
@@ -173,36 +110,36 @@ function ContactShell({
               <CardContent className="flex flex-col gap-5">
                 <a
                   className="flex items-start gap-3 hover:text-primary"
-                  href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+                  href={`tel:${content.phone.replace(/[^\d+]/g, "")}`}
                 >
                   <PhoneIcon className="mt-0.5 shrink-0 text-primary" />
                   <span>
                     <strong className="block">Téléphone</strong>
-                    {phone}
+                    {content.phone}
                   </span>
                 </a>
                 <a
                   className="flex items-start gap-3 hover:text-primary"
-                  href={`mailto:${email}`}
+                  href={`mailto:${content.email}`}
                 >
                   <MailIcon className="mt-0.5 shrink-0 text-primary" />
                   <span>
                     <strong className="block">Email</strong>
-                    {email}
+                    {content.email}
                   </span>
                 </a>
                 <a
                   className="flex items-start gap-3 hover:text-primary"
-                  href={mapUrl}
+                  href={content.mapUrl}
                   rel="noreferrer"
                   target="_blank"
                 >
                   <MapPinIcon className="mt-0.5 shrink-0 text-primary" />
                   <span>
                     <strong className="block">Adresse</strong>
-                    {addressLine}
+                    {content.addressLine}
                     <br />
-                    {postalCode} {city}
+                    {content.postalCode} {content.city}
                   </span>
                 </a>
               </CardContent>
@@ -216,8 +153,8 @@ function ContactShell({
               </CardHeader>
               <CardContent>
                 <dl className="flex flex-col gap-2">
-                  {hours.map((slot) => {
-                    const isToday = slot.isoDays.includes(todayIsoDay);
+                  {content.hours.map((slot) => {
+                    const isToday = slot.isoDays.includes(content.todayIsoDay);
                     return (
                       <div
                         className={
@@ -237,12 +174,11 @@ function ContactShell({
             </Card>
 
             <GoogleMap
-              address={`${addressLine}, ${postalCode} ${city}`}
-              mapUrl={mapUrl}
+              address={`${content.addressLine}, ${content.postalCode} ${content.city}`}
+              mapUrl={content.mapUrl}
             />
           </div>
         </div>
       </Section>
     </>
-  );
-}
+  ));

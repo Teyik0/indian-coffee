@@ -24,15 +24,7 @@ export const route = defineRoute()
       { name: "robots", content: "index, follow" },
     ],
   }))
-  .page(({ restaurantName, addressLine, postalCode, city, email }) => (
-    <PrivacyPage
-      addressLine={addressLine}
-      city={city}
-      email={email}
-      postalCode={postalCode}
-      restaurantName={restaurantName}
-    />
-  ));
+  .page(({ content }) => <PrivacyPage {...content} />);
 
 function PrivacyPage({
   restaurantName,

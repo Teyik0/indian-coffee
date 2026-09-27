@@ -16,7 +16,7 @@ import {
 
 export const publicMenuRouter = new Elysia({
   name: "public-menu",
-  prefix: "/api/menu",
+  prefix: "/menu",
 }).get(
   "/",
   {
@@ -30,7 +30,7 @@ const invalidateMenu = { invalidate: { tags: ["menu"] } } as const;
 
 export const adminMenuRouter = new Elysia({
   name: "admin-menu",
-  prefix: "/api/admin/menu",
+  prefix: "/admin/menu",
 })
   .use(betterAuthPlugin)
   // `getAdmin` et non `getPublic` : le back-office doit voir les plats masqués.

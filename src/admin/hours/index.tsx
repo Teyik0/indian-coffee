@@ -8,46 +8,36 @@ import { route as rootRoute } from "../root";
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .loader(async ({ request, redirect }) => {
-    const [contentResult, exceptionsResult, weekResult] = await Promise.all([
-      api().admin.content.get({
+    const [contentResult, exceptionsResult] = await Promise.all([
+      api().content.get({
         fetch: { signal: request.signal },
-        headers: request.headers,
       }),
       api().admin.content["special-hours"].get({
         fetch: { signal: request.signal },
         headers: request.headers,
       }),
-      api().admin.content.hours.get({
-        fetch: { signal: request.signal },
-        headers: request.headers,
-      }),
     ]);
     if (
-      [contentResult.error, exceptionsResult.error, weekResult.error].some(
+      [contentResult.error, exceptionsResult.error].some(
         (error) => error?.status === 401 || error?.status === 403
       )
     ) {
       throw redirect("/admin/login", 302);
     }
     if (contentResult.error) {
-      throw new Response(contentResult.error.value.message, {
+      throw new Response(contentResult.error.value.detail, {
         status: contentResult.error.status,
       });
     }
     if (exceptionsResult.error) {
-      throw new Response(exceptionsResult.error.value.message, {
+      throw new Response(exceptionsResult.error.value.detail, {
         status: exceptionsResult.error.status,
-      });
-    }
-    if (weekResult.error) {
-      throw new Response(weekResult.error.value.message, {
-        status: weekResult.error.status,
       });
     }
     return {
       exceptions: exceptionsResult.data,
       openState: contentResult.data.openState,
-      week: weekResult.data,
+      week: contentResult.data.week,
     };
   })
   .head(() => ({

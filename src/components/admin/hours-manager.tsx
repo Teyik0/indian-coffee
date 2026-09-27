@@ -248,20 +248,23 @@ function useHoursManager({
 
     setPending(true);
     setError(null);
-    const { error: requestError } = await saveWeek({ days });
-    setPending(false);
-    if (requestError) {
-      setError(
-        "message" in requestError.value
-          ? requestError.value.message
-          : "Les horaires n’ont pas été enregistrés."
-      );
-      return;
+    try {
+      const { error: requestError } = await saveWeek({ days });
+      if (requestError) {
+        setError(
+          requestError.value.detail ?? "Les horaires n’ont pas été enregistrés."
+        );
+        return;
+      }
+      setBaseline(JSON.stringify(days));
+      toast.success("Horaires enregistrés", {
+        description: "Les réservations suivent désormais cette grille.",
+      });
+    } catch {
+      setError("Les horaires n’ont pas été enregistrés.");
+    } finally {
+      setPending(false);
     }
-    setBaseline(JSON.stringify(days));
-    toast.success("Horaires enregistrés", {
-      description: "Les réservations suivent désormais cette grille.",
-    });
   }
 
   async function submitException() {
@@ -283,34 +286,40 @@ function useHoursManager({
       return;
     }
     setSavingException(true);
-    const { data, error: requestError } = await saveException({
-      day: newDay,
-      kind: newKind,
-      label: newLabel || null,
-      ranges:
-        newKind === "CLOSED"
-          ? []
-          : newRanges.map(({ opensAt, closesAt }) => ({ opensAt, closesAt })),
-    });
-    setSavingException(false);
-    if (requestError || !data) {
-      toast.error("Enregistrement impossible", {
-        description:
-          requestError && "message" in requestError.value
-            ? requestError.value.message
-            : "L’exception n’a pas été enregistrée.",
+    try {
+      const { data, error: requestError } = await saveException({
+        day: newDay,
+        kind: newKind,
+        label: newLabel || null,
+        ranges:
+          newKind === "CLOSED"
+            ? []
+            : newRanges.map(({ opensAt, closesAt }) => ({ opensAt, closesAt })),
       });
-      return;
+      if (requestError || !data) {
+        toast.error("Enregistrement impossible", {
+          description:
+            requestError?.value.detail ??
+            "L’exception n’a pas été enregistrée.",
+        });
+        return;
+      }
+      setExceptions((current) => [
+        ...current.filter((entry) => toIsoDay(entry.day) !== newDay),
+        data as SpecialHour,
+      ]);
+      setNewDay("");
+      setNewLabel("");
+      setNewKind("CLOSED");
+      setNewRanges([{ closesAt: "", key: crypto.randomUUID(), opensAt: "" }]);
+      toast.success("Date exceptionnelle enregistrée");
+    } catch {
+      toast.error("Enregistrement impossible", {
+        description: "L’exception n’a pas été enregistrée.",
+      });
+    } finally {
+      setSavingException(false);
     }
-    setExceptions((current) => [
-      ...current.filter((entry) => toIsoDay(entry.day) !== newDay),
-      data as SpecialHour,
-    ]);
-    setNewDay("");
-    setNewLabel("");
-    setNewKind("CLOSED");
-    setNewRanges([{ closesAt: "", key: crypto.randomUUID(), opensAt: "" }]);
-    toast.success("Date exceptionnelle enregistrée");
   }
 
   async function deleteException(id: string) {
@@ -361,6 +370,290 @@ export function HoursManager(props: {
   initialExceptions: SpecialHour[];
 }) {
   return <HoursManagerView {...useHoursManager(props)} />;
+}
+
+function SpecialHoursCard({
+  deleteException,
+  dirty,
+  exceptionRangeError,
+  exceptions,
+  newDay,
+  newKind,
+  newLabel,
+  newRanges,
+  normallyClosed,
+  savingException,
+  selectedDay,
+  setNewDay,
+  setNewKind,
+  setNewLabel,
+  setNewRanges,
+  submitException,
+  today,
+}: Pick<
+  ReturnType<typeof useHoursManager>,
+  | "deleteException"
+  | "dirty"
+  | "exceptionRangeError"
+  | "exceptions"
+  | "newDay"
+  | "newKind"
+  | "newLabel"
+  | "newRanges"
+  | "normallyClosed"
+  | "savingException"
+  | "selectedDay"
+  | "setNewDay"
+  | "setNewKind"
+  | "setNewLabel"
+  | "setNewRanges"
+  | "submitException"
+  | "today"
+>) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Horaires exceptionnels</CardTitle>
+        <CardDescription>
+          Jours fériés, congés, horaires particuliers. Ces dates prennent le pas
+          sur la grille hebdomadaire.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {exceptions.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Aucune date exceptionnelle enregistrée.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {exceptions.map((exception) => (
+              <li
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0"
+                key={exception.id}
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium text-sm">
+                    {formatIsoDay(exception.day)}
+                  </span>
+                  <span className="block text-muted-foreground text-xs">
+                    {exceptionDescription(exception)}
+                  </span>
+                </span>
+                <Badge
+                  variant={
+                    exception.kind === "CLOSED" ? "outline" : "secondary"
+                  }
+                >
+                  {exceptionKindLabel(exception.kind)}
+                </Badge>
+                <Button
+                  aria-label={`Supprimer la date du ${exception.day}`}
+                  onClick={() => deleteException(exception.id)}
+                  size="icon-sm"
+                  variant="ghost"
+                >
+                  <TrashIcon className="text-destructive" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <FieldGroup>
+          {dirty ? (
+            <p className="text-muted-foreground text-sm">
+              Enregistrez d’abord la grille hebdomadaire pour créer une
+              exception sur la bonne base.
+            </p>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="exception-day">Date</FieldLabel>
+              <DatePicker
+                date={newDay ? new Date(`${newDay}T00:00:00`) : undefined}
+                id="exception-day"
+                minDate={new Date(`${today}T00:00:00`)}
+                onDateChange={(date) => {
+                  const day = date ? localIsoDay(date) : "";
+                  const existing = exceptions.find(
+                    (entry) => toIsoDay(entry.day) === day
+                  );
+                  setNewDay(day);
+                  setNewKind(existing?.kind ?? "CLOSED");
+                  setNewLabel(existing?.label ?? "");
+                  setNewRanges(
+                    existing?.ranges.length
+                      ? existing.ranges.map((range) => ({
+                          ...range,
+                          key: crypto.randomUUID(),
+                        }))
+                      : [
+                          {
+                            closesAt: "",
+                            key: crypto.randomUUID(),
+                            opensAt: "",
+                          },
+                        ]
+                  );
+                }}
+                placeholder="Choisir une date"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="exception-label">Motif</FieldLabel>
+              <Input
+                id="exception-label"
+                onChange={(event) => setNewLabel(event.currentTarget.value)}
+                placeholder="Congés annuels"
+                value={newLabel}
+              />
+              <FieldDescription>
+                Affiché aux clients qui tentent de réserver ce jour-là.
+              </FieldDescription>
+            </Field>
+          </div>
+
+          <p className="text-muted-foreground text-sm">
+            {weeklyDayNote(selectedDay ?? null)}
+          </p>
+          <Field>
+            <FieldLabel>Type d’exception</FieldLabel>
+            <Tabs
+              onValueChange={(value) =>
+                setNewKind(value as SpecialHour["kind"])
+              }
+              value={newKind}
+            >
+              <TabsList>
+                <TabsTrigger value="CLOSED">Fermeture</TabsTrigger>
+                {normallyClosed ? (
+                  <TabsTrigger value="OPENING">
+                    Ouverture exceptionnelle
+                  </TabsTrigger>
+                ) : (
+                  <TabsTrigger value="MODIFIED">Horaires modifiés</TabsTrigger>
+                )}
+              </TabsList>
+            </Tabs>
+          </Field>
+
+          {newKind === "CLOSED" ? null : (
+            <Field>
+              <FieldLabel>Services de cette date</FieldLabel>
+              <div className="flex flex-col gap-2">
+                {newRanges.map((range, index) => (
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    key={range.key}
+                  >
+                    <Input
+                      aria-label={`Service ${index + 1} — ouverture`}
+                      className="w-32"
+                      onChange={(event) =>
+                        setNewRanges((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index
+                              ? {
+                                  ...entry,
+                                  opensAt: event.currentTarget.value,
+                                }
+                              : entry
+                          )
+                        )
+                      }
+                      step="900"
+                      type="time"
+                      value={range.opensAt}
+                    />
+                    <span className="text-muted-foreground">—</span>
+                    <Input
+                      aria-label={`Service ${index + 1} — fermeture`}
+                      className="w-32"
+                      onChange={(event) =>
+                        setNewRanges((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index
+                              ? {
+                                  ...entry,
+                                  closesAt: event.currentTarget.value,
+                                }
+                              : entry
+                          )
+                        )
+                      }
+                      step="900"
+                      type="time"
+                      value={range.closesAt}
+                    />
+                    {newRanges.length > 1 ? (
+                      <Button
+                        aria-label={`Retirer le service ${index + 1}`}
+                        onClick={() =>
+                          setNewRanges((current) =>
+                            current.filter(
+                              (_, entryIndex) => entryIndex !== index
+                            )
+                          )
+                        }
+                        size="icon-sm"
+                        variant="ghost"
+                      >
+                        <TrashIcon className="text-destructive" />
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+                {exceptionRangeError ? (
+                  <p className="text-destructive text-sm" role="alert">
+                    {exceptionRangeError}
+                  </p>
+                ) : null}
+                {newRanges.length < 3 ? (
+                  <Button
+                    className="self-start"
+                    onClick={() =>
+                      setNewRanges((current) => [
+                        ...current,
+                        {
+                          closesAt: "",
+                          key: crypto.randomUUID(),
+                          opensAt: "",
+                        },
+                      ])
+                    }
+                    size="sm"
+                    variant="ghost"
+                  >
+                    <PlusIcon data-icon="inline-start" />
+                    Ajouter un service
+                  </Button>
+                ) : null}
+              </div>
+            </Field>
+          )}
+
+          <Button
+            className="self-start"
+            disabled={
+              savingException ||
+              dirty ||
+              !newDay ||
+              (newKind !== "CLOSED" && Boolean(exceptionRangeError))
+            }
+            onClick={submitException}
+            variant="outline"
+          >
+            {savingException ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PlusIcon data-icon="inline-start" />
+            )}
+            Enregistrer cette date
+          </Button>
+        </FieldGroup>
+      </CardContent>
+    </Card>
+  );
 }
 
 function HoursManagerView({
@@ -530,250 +823,25 @@ function HoursManagerView({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Horaires exceptionnels</CardTitle>
-          <CardDescription>
-            Jours fériés, congés, horaires particuliers. Ces dates prennent le
-            pas sur la grille hebdomadaire.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {exceptions.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Aucune date exceptionnelle enregistrée.
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y">
-              {exceptions.map((exception) => (
-                <li
-                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0"
-                  key={exception.id}
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium text-sm">
-                      {formatIsoDay(exception.day)}
-                    </span>
-                    <span className="block text-muted-foreground text-xs">
-                      {exceptionDescription(exception)}
-                    </span>
-                  </span>
-                  <Badge
-                    variant={
-                      exception.kind === "CLOSED" ? "outline" : "secondary"
-                    }
-                  >
-                    {exceptionKindLabel(exception.kind)}
-                  </Badge>
-                  <Button
-                    aria-label={`Supprimer la date du ${exception.day}`}
-                    onClick={() => deleteException(exception.id)}
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <TrashIcon className="text-destructive" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <FieldGroup>
-            {dirty ? (
-              <p className="text-muted-foreground text-sm">
-                Enregistrez d’abord la grille hebdomadaire pour créer une
-                exception sur la bonne base.
-              </p>
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="exception-day">Date</FieldLabel>
-                <DatePicker
-                  date={newDay ? new Date(`${newDay}T00:00:00`) : undefined}
-                  id="exception-day"
-                  minDate={new Date(`${today}T00:00:00`)}
-                  onDateChange={(date) => {
-                    const day = date ? localIsoDay(date) : "";
-                    const existing = exceptions.find(
-                      (entry) => toIsoDay(entry.day) === day
-                    );
-                    setNewDay(day);
-                    setNewKind(existing?.kind ?? "CLOSED");
-                    setNewLabel(existing?.label ?? "");
-                    setNewRanges(
-                      existing?.ranges.length
-                        ? existing.ranges.map((range) => ({
-                            ...range,
-                            key: crypto.randomUUID(),
-                          }))
-                        : [
-                            {
-                              closesAt: "",
-                              key: crypto.randomUUID(),
-                              opensAt: "",
-                            },
-                          ]
-                    );
-                  }}
-                  placeholder="Choisir une date"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="exception-label">Motif</FieldLabel>
-                <Input
-                  id="exception-label"
-                  onChange={(event) => setNewLabel(event.currentTarget.value)}
-                  placeholder="Congés annuels"
-                  value={newLabel}
-                />
-                <FieldDescription>
-                  Affiché aux clients qui tentent de réserver ce jour-là.
-                </FieldDescription>
-              </Field>
-            </div>
-
-            <p className="text-muted-foreground text-sm">
-              {weeklyDayNote(selectedDay ?? null)}
-            </p>
-            <Field>
-              <FieldLabel>Type d’exception</FieldLabel>
-              <Tabs
-                onValueChange={(value) =>
-                  setNewKind(value as SpecialHour["kind"])
-                }
-                value={newKind}
-              >
-                <TabsList>
-                  <TabsTrigger value="CLOSED">Fermeture</TabsTrigger>
-                  {normallyClosed ? (
-                    <TabsTrigger value="OPENING">
-                      Ouverture exceptionnelle
-                    </TabsTrigger>
-                  ) : (
-                    <TabsTrigger value="MODIFIED">
-                      Horaires modifiés
-                    </TabsTrigger>
-                  )}
-                </TabsList>
-              </Tabs>
-            </Field>
-
-            {newKind === "CLOSED" ? null : (
-              <Field>
-                <FieldLabel>Services de cette date</FieldLabel>
-                <div className="flex flex-col gap-2">
-                  {newRanges.map((range, index) => (
-                    <div
-                      className="flex flex-wrap items-center gap-2"
-                      key={range.key}
-                    >
-                      <Input
-                        aria-label={`Service ${index + 1} — ouverture`}
-                        className="w-32"
-                        onChange={(event) =>
-                          setNewRanges((current) =>
-                            current.map((entry, entryIndex) =>
-                              entryIndex === index
-                                ? {
-                                    ...entry,
-                                    opensAt: event.currentTarget.value,
-                                  }
-                                : entry
-                            )
-                          )
-                        }
-                        step="900"
-                        type="time"
-                        value={range.opensAt}
-                      />
-                      <span className="text-muted-foreground">—</span>
-                      <Input
-                        aria-label={`Service ${index + 1} — fermeture`}
-                        className="w-32"
-                        onChange={(event) =>
-                          setNewRanges((current) =>
-                            current.map((entry, entryIndex) =>
-                              entryIndex === index
-                                ? {
-                                    ...entry,
-                                    closesAt: event.currentTarget.value,
-                                  }
-                                : entry
-                            )
-                          )
-                        }
-                        step="900"
-                        type="time"
-                        value={range.closesAt}
-                      />
-                      {newRanges.length > 1 ? (
-                        <Button
-                          aria-label={`Retirer le service ${index + 1}`}
-                          onClick={() =>
-                            setNewRanges((current) =>
-                              current.filter(
-                                (_, entryIndex) => entryIndex !== index
-                              )
-                            )
-                          }
-                          size="icon-sm"
-                          variant="ghost"
-                        >
-                          <TrashIcon className="text-destructive" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  ))}
-                  {exceptionRangeError ? (
-                    <p className="text-destructive text-sm" role="alert">
-                      {exceptionRangeError}
-                    </p>
-                  ) : null}
-                  {newRanges.length < 3 ? (
-                    <Button
-                      className="self-start"
-                      onClick={() =>
-                        setNewRanges((current) => [
-                          ...current,
-                          {
-                            closesAt: "",
-                            key: crypto.randomUUID(),
-                            opensAt: "",
-                          },
-                        ])
-                      }
-                      size="sm"
-                      variant="ghost"
-                    >
-                      <PlusIcon data-icon="inline-start" />
-                      Ajouter un service
-                    </Button>
-                  ) : null}
-                </div>
-              </Field>
-            )}
-
-            <Button
-              className="self-start"
-              disabled={
-                savingException ||
-                dirty ||
-                !newDay ||
-                (newKind !== "CLOSED" && Boolean(exceptionRangeError))
-              }
-              onClick={submitException}
-              variant="outline"
-            >
-              {savingException ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
-              Enregistrer cette date
-            </Button>
-          </FieldGroup>
-        </CardContent>
-      </Card>
+      <SpecialHoursCard
+        deleteException={deleteException}
+        dirty={dirty}
+        exceptionRangeError={exceptionRangeError}
+        exceptions={exceptions}
+        newDay={newDay}
+        newKind={newKind}
+        newLabel={newLabel}
+        newRanges={newRanges}
+        normallyClosed={normallyClosed}
+        savingException={savingException}
+        selectedDay={selectedDay}
+        setNewDay={setNewDay}
+        setNewKind={setNewKind}
+        setNewLabel={setNewLabel}
+        setNewRanges={setNewRanges}
+        submitException={submitException}
+        today={today}
+      />
 
       {dirty ? (
         <div className="save-bar -mx-4 flex items-center justify-between gap-4 px-4 py-3 md:-mx-7 md:px-7">

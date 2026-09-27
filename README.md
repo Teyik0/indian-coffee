@@ -65,7 +65,7 @@ Opening hours are the single source of truth for the public "open now" badge, th
 
 ### API conventions
 
-Routes validate input with Valibot Standard Schema and call their domain services directly. Services return Promises; Furin loaders use the typed Eden client and convert API failures into HTTP responses at the loader boundary. Expected business failures use `DomainError`, registered with Elysia’s typed `.error(Class, handler)` API, and retain their public HTTP codes and payloads. The error plugin hides unexpected failures behind `500 INTERNAL_ERROR`.
+Routes validate input with Valibot Standard Schema and call their domain services directly. Services return Promises; Furin loaders use the typed Eden client and convert API failures into HTTP responses at the loader boundary. Expected business failures return Elysia `problem(status, { code, detail })` responses, retaining their HTTP status and typed payload in Eden. Elysia handles unexpected failures as `500` Problem Details responses; Better Auth errors are adapted in its existing authentication plugin.
 
 Tests use `bun:test` and exercise the same Valibot schemas and Promise boundaries as production.
 

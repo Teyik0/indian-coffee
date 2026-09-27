@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
+import { ElysiaStatus } from "elysia";
 import { db } from "@/api/lib/db";
 import { addDays, parisDayKey } from "@/api/lib/paris-time";
 import { openingHoursService } from "@/api/modules/content/opening-hours.service";
@@ -53,6 +54,13 @@ async function attempt(day: string, time: string) {
       // cinq demandes par heure et par couple IP/email.
       ip: `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
     });
+    if (result instanceof ElysiaStatus) {
+      return {
+        code: result.response.code,
+        message: result.response.detail,
+        ok: false as const,
+      };
+    }
     createdReferences.push(result.reservation.reference);
     return { ok: true as const, result };
   } catch (error) {

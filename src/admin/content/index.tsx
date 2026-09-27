@@ -7,19 +7,24 @@ import { route as rootRoute } from "../root";
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .loader(async ({ request: { signal, headers }, redirect }) => {
-    const { data: content, error } = await api().admin.content.get({
-      fetch: { signal },
-      headers,
-    });
-    if ([401, 403].includes(error?.status ?? 0)) {
+    const [sessionResult, contentResult] = await Promise.all([
+      api().admin.session.get({ fetch: { signal }, headers }),
+      api().content.get({ fetch: { signal } }),
+    ]);
+    if ([401, 403].includes(sessionResult.error?.status ?? 0)) {
       throw redirect("/admin/login", 302);
     }
-    if (error) {
-      throw new Response(error.value.message, {
-        status: error.status,
+    if (sessionResult.error) {
+      throw new Response(sessionResult.error.value.detail, {
+        status: sessionResult.error.status,
       });
     }
-    return { content };
+    if (contentResult.error) {
+      throw new Response(contentResult.error.value.detail, {
+        status: contentResult.error.status,
+      });
+    }
+    return { content: contentResult.data };
   })
   .head(() => ({
     meta: [

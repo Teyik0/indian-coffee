@@ -16,9 +16,10 @@ export const route = defineRootRoute()
     });
     const theme = readThemeCookie(request.headers.get("cookie"));
     if (error) {
-      if (error.status !== 401 && error.status !== 403) {
+      const statusCode = Number(error.status);
+      if (statusCode !== 401 && statusCode !== 403) {
         throw new Response("Impossible de charger l’administration.", {
-          status: error.status,
+          status: statusCode,
         });
       }
       return {

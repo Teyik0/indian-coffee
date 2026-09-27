@@ -1,7 +1,9 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { admin } from "better-auth/plugins";
-import { Elysia } from "elysia";
+import { Elysia, problem } from "elysia";
+import { problemResponse } from "elysia/error";
 import { db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import { schema } from "@/db/schema";
@@ -40,6 +42,13 @@ export const auth = betterAuth({
 export type AdminSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
 export const betterAuthPlugin = new Elysia({ name: "better-auth" })
+  .error("global", APIError, ({ error }) =>
+    problemResponse({
+      code: error.body?.code ?? "AUTH_ERROR",
+      detail: error.message,
+      status: error.statusCode,
+    })
+  )
   .macro({
     session: {
       async derive({ request: { headers } }) {
@@ -54,23 +63,23 @@ export const betterAuthPlugin = new Elysia({ name: "better-auth" })
   .macro({
     onlyAdmin: {
       session: true,
-      derive({ status, session, user }) {
+      derive({ session, user }) {
         if (!(session && user)) {
-          return status(401, {
+          return problem(401, {
             code: "UNAUTHORIZED",
-            message: "Authentification requise.",
+            detail: "Authentification requise.",
           });
         }
         if (user.banned) {
-          return status(403, {
+          return problem(403, {
             code: "ACCOUNT_SUSPENDED",
-            message: "Ce compte est suspendu.",
+            detail: "Ce compte est suspendu.",
           });
         }
         if (user.role !== "admin") {
-          return status(403, {
+          return problem(403, {
             code: "FORBIDDEN",
-            message: "Accès refusé.",
+            detail: "Accès refusé.",
           });
         }
         return { session, user };

@@ -59,12 +59,12 @@ export const route = defineRoute()
       throw redirect("/admin/login", 302);
     }
     if (dashboardResult.error) {
-      throw new Response(dashboardResult.error.value.message, {
+      throw new Response(dashboardResult.error.value.detail, {
         status: dashboardResult.error.status,
       });
     }
     if (unavailableResult.error) {
-      throw new Response(unavailableResult.error.value.message, {
+      throw new Response(unavailableResult.error.value.detail, {
         status: unavailableResult.error.status,
       });
     }
@@ -80,6 +80,152 @@ export const route = defineRoute()
     ],
   }))
   .page((data) => <DashboardPage {...data} />);
+
+type DashboardData = Awaited<ReturnType<NonNullable<typeof route.loader>>>;
+
+function DashboardServiceGrid({
+  today,
+  unavailable,
+  upcomingExceptions,
+}: {
+  today: DashboardData["dashboard"]["today"];
+  unavailable: DashboardData["unavailable"];
+  upcomingExceptions: DashboardData["dashboard"]["upcomingExceptions"];
+}) {
+  return (
+    <div className="admin-dashboard-service-grid grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <Card className="admin-dashboard-service-card">
+        <CardHeader>
+          <CardTitle>Service du jour</CardTitle>
+          <CardDescription>{formatIsoDay(today.day)}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {today.reservations.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CalendarCheckIcon />
+                </EmptyMedia>
+                <EmptyTitle>Aucune réservation aujourd’hui</EmptyTitle>
+                <EmptyDescription>
+                  Les demandes reçues pour aujourd’hui apparaîtront ici.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {today.reservations.map((reservation) => (
+                <li
+                  className="flex items-center gap-4 py-3 first:pt-0 last:pb-0"
+                  key={reservation.id}
+                >
+                  <span className="numeric w-14 shrink-0 font-display text-lg">
+                    {formatTime(reservation.requestedAt)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <AdminLink
+                      className="block truncate font-medium hover:underline"
+                      to={adminRoutes.reservation(reservation.id)}
+                    >
+                      {reservation.fullName}
+                    </AdminLink>
+                    <span className="block truncate text-muted-foreground text-xs">
+                      {reservation.partySize} pers. · {reservation.reference}
+                    </span>
+                  </span>
+                  <Badge
+                    variant={
+                      reservation.status === "PENDING" ? "outline" : "secondary"
+                    }
+                  >
+                    {RESERVATION_STATUS_LABELS[reservation.status]}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col gap-6">
+        <Card className="admin-dashboard-side-card">
+          <CardHeader>
+            <CardTitle>À remettre à la carte</CardTitle>
+            <CardDescription>
+              Plats retirés du service ou masqués.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {unavailable.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                Toute la carte est disponible.
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y">
+                {unavailable.map((item) => (
+                  <li
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                    key={item.id}
+                  >
+                    <AdminLink
+                      className="min-w-0 truncate text-sm hover:underline"
+                      to={adminRoutes.menuItem(item.id)}
+                    >
+                      {item.name}
+                    </AdminLink>
+                    <Badge variant="outline">
+                      {MENU_STATUS_LABELS[item.status]}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="admin-dashboard-side-card">
+          <CardHeader>
+            <CardTitle>Horaires exceptionnels à venir</CardTitle>
+            <CardDescription>
+              Ces horaires remplacent la grille hebdomadaire pour la date
+              indiquée.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {upcomingExceptions.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                Aucun horaire exceptionnel programmé.
+              </p>
+            ) : (
+              upcomingExceptions.map((exception) => (
+                <div
+                  className="flex items-center justify-between gap-3 text-sm"
+                  key={exception.id}
+                >
+                  <span>{formatIsoDay(exception.day)}</span>
+                  <span className="text-muted-foreground">
+                    {exception.kind === "CLOSED"
+                      ? (exception.label ?? "Fermé")
+                      : `${exception.kind === "OPENING" ? "Ouverture · " : "Horaires modifiés · "}${exception.ranges.map((range) => `${range.opensAt.slice(0, 5)} — ${range.closesAt.slice(0, 5)}`).join(" · ")}`}
+                  </span>
+                </div>
+              ))
+            )}
+            <Button
+              className="mt-1 self-start"
+              nativeButton={false}
+              render={<AdminLink to={adminRoutes.hours} />}
+              size="sm"
+              variant="outline"
+            >
+              Gérer les horaires
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 function DashboardPage({
   dashboard,
@@ -156,139 +302,11 @@ function DashboardPage({
         />
       </div>
 
-      <div className="admin-dashboard-service-grid grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <Card className="admin-dashboard-service-card">
-          <CardHeader>
-            <CardTitle>Service du jour</CardTitle>
-            <CardDescription>{formatIsoDay(today.day)}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {today.reservations.length === 0 ? (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <CalendarCheckIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>Aucune réservation aujourd’hui</EmptyTitle>
-                  <EmptyDescription>
-                    Les demandes reçues pour aujourd’hui apparaîtront ici.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {today.reservations.map((reservation) => (
-                  <li
-                    className="flex items-center gap-4 py-3 first:pt-0 last:pb-0"
-                    key={reservation.id}
-                  >
-                    <span className="numeric w-14 shrink-0 font-display text-lg">
-                      {formatTime(reservation.requestedAt)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <AdminLink
-                        className="block truncate font-medium hover:underline"
-                        to={adminRoutes.reservation(reservation.id)}
-                      >
-                        {reservation.fullName}
-                      </AdminLink>
-                      <span className="block truncate text-muted-foreground text-xs">
-                        {reservation.partySize} pers. · {reservation.reference}
-                      </span>
-                    </span>
-                    <Badge
-                      variant={
-                        reservation.status === "PENDING"
-                          ? "outline"
-                          : "secondary"
-                      }
-                    >
-                      {RESERVATION_STATUS_LABELS[reservation.status]}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col gap-6">
-          <Card className="admin-dashboard-side-card">
-            <CardHeader>
-              <CardTitle>À remettre à la carte</CardTitle>
-              <CardDescription>
-                Plats retirés du service ou masqués.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {unavailable.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Toute la carte est disponible.
-                </p>
-              ) : (
-                <ul className="flex flex-col divide-y">
-                  {unavailable.map((item) => (
-                    <li
-                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                      key={item.id}
-                    >
-                      <AdminLink
-                        className="min-w-0 truncate text-sm hover:underline"
-                        to={adminRoutes.menuItem(item.id)}
-                      >
-                        {item.name}
-                      </AdminLink>
-                      <Badge variant="outline">
-                        {MENU_STATUS_LABELS[item.status]}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="admin-dashboard-side-card">
-            <CardHeader>
-              <CardTitle>Horaires exceptionnels à venir</CardTitle>
-              <CardDescription>
-                Ces horaires remplacent la grille hebdomadaire pour la date
-                indiquée.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {upcomingExceptions.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Aucun horaire exceptionnel programmé.
-                </p>
-              ) : (
-                upcomingExceptions.map((exception) => (
-                  <div
-                    className="flex items-center justify-between gap-3 text-sm"
-                    key={exception.id}
-                  >
-                    <span>{formatIsoDay(exception.day)}</span>
-                    <span className="text-muted-foreground">
-                      {exception.kind === "CLOSED"
-                        ? (exception.label ?? "Fermé")
-                        : `${exception.kind === "OPENING" ? "Ouverture · " : "Horaires modifiés · "}${exception.ranges.map((range) => `${range.opensAt.slice(0, 5)} — ${range.closesAt.slice(0, 5)}`).join(" · ")}`}
-                    </span>
-                  </div>
-                ))
-              )}
-              <Button
-                className="mt-1 self-start"
-                nativeButton={false}
-                render={<AdminLink to={adminRoutes.hours} />}
-                size="sm"
-                variant="outline"
-              >
-                Gérer les horaires
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <DashboardServiceGrid
+        today={today}
+        unavailable={unavailable}
+        upcomingExceptions={upcomingExceptions}
+      />
 
       <Card className="admin-dashboard-activity-card">
         <CardHeader>

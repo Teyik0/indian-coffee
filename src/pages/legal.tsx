@@ -33,16 +33,7 @@ export const route = defineRoute()
       { content: "index, follow", name: "robots" },
     ],
   }))
-  .page(({ restaurantName, addressLine, postalCode, city, phone, email }) => (
-    <LegalPage
-      addressLine={addressLine}
-      city={city}
-      email={email}
-      phone={phone}
-      postalCode={postalCode}
-      restaurantName={restaurantName}
-    />
-  ));
+  .page(({ content }) => <LegalPage {...content} />);
 
 function LegalPage({
   restaurantName,
