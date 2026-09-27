@@ -1,0 +1,143 @@
+src/admin/index.tsx
+  s_c246a15c2805fc::t_40b41718ce6ed4 253,262,272,274
+  s_c246a15c2805fc::t_ab2691f6dfe869 255-256
+src/pages/menu/index.tsx
+  s_c246a15c2805fc::t_75e790d0131dfb 45-52
+  s_c246a15c2805fc::t_b705875bb35c11 2,6,38,41,43
+  s_c246a15c2805fc::t_a725fd9f062f01 37
+  s_c246a15c2805fc::t_0315af7cf0ccb6 7
+src/pages/legal.tsx
+  s_c246a15c2805fc::t_b705875bb35c11 2,4,24,29,31
+src/components/ui/date-picker.tsx
+  s_c246a15c2805fc::t_71f4cd5dc39e54 84-87
+  s_c246a15c2805fc::t_86d8dd5c9d4960 5,71,82,91,95
+src/db/migrations/meta/_journal.json
+  s_c246a15c2805fc::t_fc0daab7aa0c7f 39-45
+src/components/admin/menu-manager.tsx
+  s_c246a15c2805fc::t_1d71acc48cf1c3 6,244-245
+  s_2da3fd8d932023::t_8dbcac12702361 51-57,423,434-436
+  s_c246a15c2805fc::t_4eeb5dae91adf8 241
+  s_c246a15c2805fc::t_ab2691f6dfe869 239-240,242-243
+src/pages/index.tsx
+  s_c246a15c2805fc::t_0315af7cf0ccb6 25,158
+  s_c246a15c2805fc::t_75e790d0131dfb 11,171-178
+  s_c246a15c2805fc::t_b705875bb35c11 24,161,166,169
+src/styles/public.css
+  s_c246a15c2805fc::t_61481a30f82c0e 366
+  s_c246a15c2805fc::t_ff26b05239f731 343,347-358,362,369-375
+  s_c246a15c2805fc::t_cf0eceb66fdad1 317,320-322,326-342,344-346,359-361,363-365,367-368,376-386
+  s_c246a15c2805fc::t_500be7f1a97e1d 387
+src/components/admin/menu-item-form.tsx
+  s_2da3fd8d932023::t_8dbcac12702361 48-59,473,482-484,515,526-530
+src/pages/gallery/index.tsx
+  s_c246a15c2805fc::t_b705875bb35c11 3,8,54,58,60
+src/db/migrations/meta/0005_snapshot.json
+  s_c246a15c2805fc::t_fc0daab7aa0c7f 1-2172
+src/components/admin/hours-manager.tsx
+  s_c246a15c2805fc::t_4eeb5dae91adf8 52-58,566,644
+  s_c246a15c2805fc::t_88258ec5db46c0 59-63,67-70,558
+  s_c246a15c2805fc::t_5537a4f129babc 373-377,383-384,535,567,595,617,638-639,646-647,657-658,661-665,670-672,685-692,705-708,725-726,752-753
+  s_c246a15c2805fc::t_f01bdbfde0a712 29,50,110-113,120,122-131,214,227,243,245
+  s_c246a15c2805fc::t_9e325eb2bf27c0 597-599,603-616
+  s_c246a15c2805fc::t_f7d3384b496a3c 636
+  s_c246a15c2805fc::t_83cfd3bde906cb 443-447,461-465,513
+  s_c246a15c2805fc::t_f32c904bd09d1c 71-81,635,637
+  s_c246a15c2805fc::t_2bf0c73b5a14bb 495,501
+  s_c246a15c2805fc::t_2b365472914852 7,26,47,49,154-157,161,167-174,199,201,279-284,288,311-312,337-341,347-348
+  s_c246a15c2805fc::t_fc483d1694ab42 255,299,301
+  s_c246a15c2805fc::t_44fb1ec55e8d00 64-66
+  s_c246a15c2805fc::t_ab2691f6dfe869 162-166,272-278,290-293,561-565,582-587,640-643,645,648-656,666-669,673-684,693-704,709-724,727-751,758-763
+  s_c246a15c2805fc::t_5f9765c1a43b2e 114-119,121,512,514
+  s_c246a15c2805fc::t_b7d74eb7252156 496-500,502-503
+  s_c246a15c2805fc::t_b4c4cf70d6c3fb 596,600-602
+  s_c246a15c2805fc::t_8d79dd1b52dcce 51
+src/components/public/google-map.tsx
+  s_2da3fd8d932023::t_950812645b5717 12-13,15-18
+  s_2da3fd8d932023::t_614e47420e78eb 11,20
+  s_2da3fd8d932023::t_c1313447c03a0b 1-10,19,21-29
+  s_2da3fd8d932023::t_59aca45025e4e2 14
+src/components/public/menu-view.tsx
+  s_c246a15c2805fc::t_61481a30f82c0e 355,364-367
+  s_c246a15c2805fc::t_a404a2234d451e 305-308
+  s_c246a15c2805fc::t_ff26b05239f731 304,309-312
+  s_2da3fd8d932023::t_71dbcc4f8eb942 1
+  s_c246a15c2805fc::t_9e9364012926af 3-9
+  s_c246a15c2805fc::t_cf0eceb66fdad1 10-11,280,288-303,313-337,339,348-354,356-363,368-381
+  s_c246a15c2805fc::t_7d67d709eb3485 338,340-347
+  s_c246a15c2805fc::t_12c52ff1caa787 382-383
+src/api/modules/content/model.ts
+  s_c246a15c2805fc::t_ab2691f6dfe869 85-88,91-94
+  s_c246a15c2805fc::t_f01bdbfde0a712 3,60-73
+  s_c246a15c2805fc::t_1d71acc48cf1c3 83,95-99
+src/lib/opening-hours-validation.ts
+  s_c246a15c2805fc::t_f01bdbfde0a712 1-25
+src/db/schema/content.ts
+  s_c246a15c2805fc::t_ab2691f6dfe869 92
+  s_c246a15c2805fc::t_1d71acc48cf1c3 6,94-96
+src/pages/privacy.tsx
+  s_c246a15c2805fc::t_b705875bb35c11 2,4,16
+  s_2da3fd8d932023::t_950812645b5717 174-178
+src/pages/root.tsx
+  s_c246a15c2805fc::t_b83a5de12c7456 21
+src/pages/contact/index.tsx
+  s_2da3fd8d932023::t_c1313447c03a0b 5,239-242
+  s_c246a15c2805fc::t_b705875bb35c11 3,19,41,45,47
+tests/reservation-hours.e2e.test.ts
+  s_c246a15c2805fc::t_ab2691f6dfe869 179-182,204-210
+  s_c246a15c2805fc::t_40b41718ce6ed4 158,160
+  s_c246a15c2805fc::t_5d5a1b9e33285f 172-178,183-203,211-212
+src/components/admin/reservation-manager.tsx
+  s_2da3fd8d932023::t_995db9316f742e 204
+  s_2da3fd8d932023::t_4860ae92e47989 100,106,193,198-203,205-207,234,367,387,418-428
+src/pages/menu/[slug].tsx
+  s_c246a15c2805fc::t_85cfa1fe1068a8 38
+  s_c246a15c2805fc::t_b705875bb35c11 3,6,40,47,49
+  s_c246a15c2805fc::t_0315af7cf0ccb6 8
+  s_c246a15c2805fc::t_75e790d0131dfb 51-65
+src/pages/visuals/index.tsx
+  s_c246a15c2805fc::t_b705875bb35c11 4,6,34,39,41
+src/api/modules/content/opening-hours.service.ts
+  s_c246a15c2805fc::t_4eeb5dae91adf8 142-162,332
+  s_c246a15c2805fc::t_3ee4911ddb409d 163
+  s_c246a15c2805fc::t_1d71acc48cf1c3 167,179-183,412-413,416-418,423-424,429,432
+  s_c246a15c2805fc::t_ab2691f6dfe869 328-331,419-422,425-428,434-437
+tests/opening-hours.test.ts
+  s_c246a15c2805fc::t_ab2691f6dfe869 13-16,84-92,96-107
+  s_c246a15c2805fc::t_86fc7392cd887d 80-83,93-95
+  s_c246a15c2805fc::t_c81e515b342c93 2,128,202-245
+  s_c246a15c2805fc::t_3ee4911ddb409d 17,108-121,125-127
+  s_c246a15c2805fc::t_9e325eb2bf27c0 122-124
+  s_c246a15c2805fc::t_f62f757e179d9d 129-130,246
+src/lib/structured-data.ts
+  s_c246a15c2805fc::t_0315af7cf0ccb6 4,35,75
+src/db/migrations/0005_wandering_blazing_skull.sql
+  s_c246a15c2805fc::t_4b8cdcdf899ff7 1-4,6-18,21
+  s_c246a15c2805fc::t_ef830db75f356a 5
+  s_c246a15c2805fc::t_fc0daab7aa0c7f 19-20
+src/api/plugins/better-auth.plugin.ts
+  s_c246a15c2805fc::t_7932f47caffda1 31,34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "b300ffe6d204c07211f4fe0e205df8b0bfe1f288",
+  "prompts": {},
+  "sessions": {
+    "s_2da3fd8d932023": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e33e-6b32-7de0-9d01-c0006f048b71",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_c246a15c2805fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e30a-07e7-7320-a1e2-8adbc1ac4d84",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
