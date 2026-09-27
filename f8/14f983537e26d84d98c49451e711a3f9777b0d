@@ -1,0 +1,134 @@
+src/components/admin/login-form.tsx
+  s_eb7e12518dcd74::t_03e9c9b6512eea 21,41,61
+tests/jobs.test.ts
+  s_f3cd73098c98f4::t_1c61dde30014a2 2-3
+README.md
+  s_f3cd73098c98f4::t_bc34be08e398dc 62
+src/db/migrations/0004_jazzy_living_tribunal.sql
+  s_f3cd73098c98f4::t_0dd79f2b925c74 2-3
+  s_f3cd73098c98f4::t_793273317fcb05 1
+src/api/plugins/better-auth.plugin.ts
+  s_f3cd73098c98f4::t_6caabca7133161 6
+  s_f3cd73098c98f4::t_bc34be08e398dc 3,22,70
+  s_eb7e12518dcd74::t_995d6dfadbebc1 34-35
+  s_f3cd73098c98f4::t_ebaec4b93c7cfa 31
+tests/validation.test.ts
+  s_f3cd73098c98f4::t_fc06d67efe36f2 36-38
+  s_f3cd73098c98f4::t_61247888c34588 3,29-35,39-43
+  s_f3cd73098c98f4::t_1e679b2c3a6dbc 44
+src/api/modules/reservations/service.ts
+  s_f3cd73098c98f4::t_1c61dde30014a2 1,14-15
+src/components/admin/menu-item-form.tsx
+  s_f3cd73098c98f4::t_c75c64feecadd5 304
+src/components/admin/admin-shell.tsx
+  s_eb7e12518dcd74::t_7b86521cfca408 47
+  s_eb7e12518dcd74::t_03e9c9b6512eea 129
+src/api/plugins/error.plugin.ts
+  s_f3cd73098c98f4::t_e09f1a716473f7 1,6-8,10-14
+  s_f3cd73098c98f4::t_d5fa2d05077a46 9
+src/components/admin/logout-button.tsx
+  s_eb7e12518dcd74::t_03e9c9b6512eea 4,8
+src/api/lib/env.ts
+  s_f3cd73098c98f4::t_50fd286318e813 37-39
+  s_f3cd73098c98f4::t_a12b3fec8e722d 3
+  s_f3cd73098c98f4::t_218d801e0b43cc 6-29,31,35-36,40-41
+  s_f3cd73098c98f4::t_0dcefab89ef6a2 30,32
+  s_f3cd73098c98f4::t_e9120f0f1ff806 4-5
+  s_f3cd73098c98f4::t_ecfab9734adf61 33-34
+  s_f3cd73098c98f4::t_f4227933790990 42-43
+src/db/migrations/meta/_journal.json
+  s_f3cd73098c98f4::t_793273317fcb05 32-38
+src/db/schema/auth.ts
+  s_f3cd73098c98f4::t_bc34be08e398dc 15
+src/api/modules/jobs/model.ts
+  s_f3cd73098c98f4::t_ebaec4b93c7cfa 2,8
+scripts/bootstrap-admin.ts
+  s_f3cd73098c98f4::t_37805fce215d88 3,7
+  s_f3cd73098c98f4::t_b785e8364cc352 19
+src/components/admin/content-form.tsx
+  s_f3cd73098c98f4::t_c75c64feecadd5 199,226
+src/components/admin/reservation-detail.tsx
+  s_f3cd73098c98f4::t_fc06d67efe36f2 168-171
+src/lib/head.ts
+  s_f3cd73098c98f4::t_0dcefab89ef6a2 14
+src/api/modules/jobs/index.ts
+  s_f3cd73098c98f4::t_6caabca7133161 2,11
+src/api/modules/jobs/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1,3
+src/api/modules/users/index.ts
+  s_f3cd73098c98f4::t_b785e8364cc352 34,44-45,55,66
+  s_f3cd73098c98f4::t_1d6d4c8732a4dd 56-61
+src/api/modules/content/model.ts
+  s_f3cd73098c98f4::t_ebaec4b93c7cfa 16
+  s_f3cd73098c98f4::t_218d801e0b43cc 2,6-7,19
+src/api/modules/gallery/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+src/api/modules/content/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+src/lib/client.ts
+  s_eb7e12518dcd74::t_03e9c9b6512eea 8-11,13-20
+tests/reservation-hours.e2e.test.ts
+  s_f3cd73098c98f4::t_1c61dde30014a2 2-3
+lefthook.yml
+  s_f3cd73098c98f4::t_6caabca7133161 6
+src/api/modules/users/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+  s_f3cd73098c98f4::t_7cb91361baa09d 8-12,14-15,17,22,37-38,51,55,60,68,71,86,91-93,100,103-108,110,113-118
+src/db/migrations/meta/0004_snapshot.json
+  s_f3cd73098c98f4::t_793273317fcb05 1-2179
+scripts/seed.ts
+  s_f3cd73098c98f4::t_1c61dde30014a2 2-3
+src/api/modules/content/opening-hours.service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+src/api/lib/uploadthing.ts
+  s_f3cd73098c98f4::t_6caabca7133161 2,13
+src/api/modules/dashboard/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+tests/admin-session.e2e.test.ts
+  s_f3cd73098c98f4::t_65c722454f7781 39-41,44,47,144,147,268,271
+  s_f3cd73098c98f4::t_e5d0973f62b2a0 29,137,393-395
+  s_f3cd73098c98f4::t_ebaec4b93c7cfa 337-344
+  s_f3cd73098c98f4::t_1c61dde30014a2 2,4
+  s_f3cd73098c98f4::t_bf64c10a918394 18-19,71-72,110-111,305-336,345-369
+  s_f3cd73098c98f4::t_6dedd0f3fc3713 370-371
+src/api/modules/menu/service.ts
+  s_f3cd73098c98f4::t_e3ac822d051650 1-2
+src/api/lib/resend.ts
+  s_f3cd73098c98f4::t_6caabca7133161 2,11
+src/api/index.ts
+  s_f3cd73098c98f4::t_bc34be08e398dc 32,41
+src/sync.ts
+  s_f3cd73098c98f4::t_9cacae618d5387 15-26
+  s_f3cd73098c98f4::t_6caabca7133161 9
+  s_f3cd73098c98f4::t_934ae75361feba 12
+src/server.ts
+  s_f3cd73098c98f4::t_024b86a3fd2261 5
+biome.json
+  s_f3cd73098c98f4::t_8cf5966710243b 94
+src/api/lib/db.ts
+  s_f3cd73098c98f4::t_6caabca7133161 5,7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f814f983537e26d84d98c49451e711a3f9777b0d",
+  "prompts": {},
+  "sessions": {
+    "s_eb7e12518dcd74": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e2b1-f24d-7941-a717-a93366c23beb",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_f3cd73098c98f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e2a9-47a3-78d2-b200-9bb3f8fbe57f",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
