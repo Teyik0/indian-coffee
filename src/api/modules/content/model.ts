@@ -1,15 +1,10 @@
 import * as v from "valibot";
-import {
-  boundedInt,
-  boundedString,
-  Email,
-  IsoDate,
-  UrlString,
-} from "@/api/lib/validation";
+import { boundedInt, boundedString, IsoDate } from "@/api/lib/validation";
 import { UuidSchema, VersionSchema } from "../shared";
 import type { ResolvedDay } from "./opening-hours.service";
 
-const OptionalUrlSchema = v.optional(v.union([UrlString, v.literal("")]));
+const UrlSchema = v.pipe(v.string(), v.url("Indiquez une URL valide."));
+const OptionalUrlSchema = v.optional(v.union([UrlSchema, v.literal("")]));
 const TimeSchema = v.pipe(
   v.string(),
   v.regex(/^\d{2}:\d{2}(:\d{2})?$/, "Utilisez le format HH:MM.")
@@ -18,10 +13,10 @@ const TimeSchema = v.pipe(
 export const SiteSettingsSchema = v.object({
   addressLine: boundedString(5, 160),
   city: boundedString(2, 80),
-  email: Email,
+  email: v.pipe(v.string(), v.email("Indiquez une adresse email valide.")),
   facebookUrl: OptionalUrlSchema,
   instagramUrl: OptionalUrlSchema,
-  mapUrl: UrlString,
+  mapUrl: UrlSchema,
   phone: boundedString(10, 30),
   postalCode: v.pipe(v.string(), v.regex(/^\d{5}$/)),
   reservationNotice: boundedString(10, 300),

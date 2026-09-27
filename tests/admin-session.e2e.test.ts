@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { or } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { fromCrossJSON } from "seroval";
-import { db, eq } from "@/api/lib/db";
+import { db } from "@/api/lib/db";
 import { createAdminAccount } from "@/api/modules/users/service";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { user } from "@/db/schema/auth";
@@ -15,6 +15,8 @@ const SECOND_ADMIN_EMAIL = "e2e-editor@indiancoffee.test";
 const SECOND_ADMIN_PASSWORD = "e2e-Editor-Password-123456";
 const CUSTOMER_EMAIL = "e2e-customer@indiancoffee.test";
 const CUSTOMER_PASSWORD = "e2e-Customer-Password-123456";
+const MANAGED_EMAIL = "e2e-managed@indiancoffee.test";
+const MANAGED_PASSWORD = "e2e-Managed-Password-123456";
 
 // Furin 0.4 compile les surfaces à la demande en développement. Sur un cache
 // froid, le premier rendu public ou admin peut donc dépasser le délai Bun par
@@ -24,6 +26,7 @@ setDefaultTimeout(120_000);
 const port = 33_000 + Math.floor(Math.random() * 1000);
 const baseUrl = `http://127.0.0.1:${port}`;
 let server: Bun.Subprocess<"ignore", "pipe", "pipe">;
+let adminCookieHeader: string | undefined;
 
 async function ensureBackOfficeUser(email: string, password: string) {
   const [existing] = await db.select().from(user).where(eq(user.email, email));
@@ -33,25 +36,15 @@ async function ensureBackOfficeUser(email: string, password: string) {
 }
 
 async function createCustomerUser() {
-  const context = await auth.$context;
-  const created = await context.internalAdapter.createUser(
-    {
+  const created = await auth.api.createUser({
+    body: {
+      data: { emailVerified: true },
       email: CUSTOMER_EMAIL,
-      emailVerified: true,
       name: "E2E Customer",
+      password: CUSTOMER_PASSWORD,
     },
-    { method: "admin" }
-  );
-  if (!created) {
-    throw new Error("Failed to create test account");
-  }
-  await context.internalAdapter.linkAccount({
-    accountId: created.id,
-    password: await context.password.hash(CUSTOMER_PASSWORD),
-    providerId: "credential",
-    userId: created.id,
   });
-  return created.id;
+  return created.user.id;
 }
 
 async function fetchWhenReady(path: string, init?: RequestInit) {
@@ -75,7 +68,8 @@ beforeAll(async () => {
       or(
         eq(user.email, TEST_EMAIL),
         eq(user.email, SECOND_ADMIN_EMAIL),
-        eq(user.email, CUSTOMER_EMAIL)
+        eq(user.email, CUSTOMER_EMAIL),
+        eq(user.email, MANAGED_EMAIL)
       )
     );
   await Promise.all([
@@ -113,7 +107,8 @@ afterAll(async () => {
       or(
         eq(user.email, TEST_EMAIL),
         eq(user.email, SECOND_ADMIN_EMAIL),
-        eq(user.email, CUSTOMER_EMAIL)
+        eq(user.email, CUSTOMER_EMAIL),
+        eq(user.email, MANAGED_EMAIL)
       )
     );
 });
@@ -139,16 +134,17 @@ test("signing in issues a session cookie and the session is retrievable", async 
   expect(sessionCookie).toBeDefined();
 
   const cookieHeader = cookies.map((value) => value.split(";")[0]).join("; ");
+  adminCookieHeader = cookieHeader;
 
   const session = await fetchWhenReady("/api/auth/get-session", {
     headers: { Cookie: cookieHeader },
   });
   expect(session.status).toBe(200);
   const payload = (await session.json()) as {
-    user?: { email?: string; isAdmin?: boolean };
+    user?: { email?: string; role?: string };
   } | null;
   expect(payload?.user?.email).toBe(TEST_EMAIL);
-  expect(payload?.user?.isAdmin).toBe(true);
+  expect(payload?.user?.role).toBe("admin");
 });
 
 test("the session cookie unlocks the protected admin surface", async () => {
@@ -269,10 +265,10 @@ test("another admin reaches account management", async () => {
 
 test("an account without admin access returns to the login page", async () => {
   const [customer] = await db
-    .select({ isAdmin: user.isAdmin })
+    .select({ role: user.role })
     .from(user)
     .where(eq(user.email, CUSTOMER_EMAIL));
-  expect(customer?.isAdmin).toBe(false);
+  expect(customer?.role).toBe("user");
 
   const cookieHeader = await signInCookie(CUSTOMER_EMAIL, CUSTOMER_PASSWORD);
   const dashboard = await fetchWhenReady("/admin", {
@@ -306,6 +302,73 @@ test("an account without admin access returns to the login page", async () => {
   expect(forbidden.status).toBe(200);
 });
 
+test("the admin plugin manages account access and suspension", async () => {
+  const cookieHeader = await signInCookie();
+  const headers = {
+    "Content-Type": "application/json",
+    Cookie: cookieHeader,
+    Origin: baseUrl,
+  };
+  const created = await fetchWhenReady("/api/admin/users", {
+    body: JSON.stringify({
+      email: MANAGED_EMAIL,
+      name: "E2E Managed",
+      password: MANAGED_PASSWORD,
+    }),
+    headers,
+    method: "POST",
+  });
+  expect(created.status).toBe(200);
+  const account = (await created.json()) as { id: string; isAdmin: boolean };
+  expect(account.isAdmin).toBe(true);
+
+  const demoted = await fetchWhenReady(`/api/admin/users/${account.id}/admin`, {
+    body: JSON.stringify({ isAdmin: false }),
+    headers,
+    method: "PATCH",
+  });
+  expect(demoted.status).toBe(200);
+  const accountCookie = await signInCookie(MANAGED_EMAIL, MANAGED_PASSWORD);
+  const denied = await fetchWhenReady("/api/admin/menu", {
+    headers: { Cookie: accountCookie },
+  });
+  expect(denied.status).toBe(403);
+
+  const promoted = await fetchWhenReady(
+    `/api/admin/users/${account.id}/admin`,
+    {
+      body: JSON.stringify({ isAdmin: true }),
+      headers,
+      method: "PATCH",
+    }
+  );
+  expect(promoted.status).toBe(200);
+  const banned = await fetchWhenReady(`/api/admin/users/${account.id}/ban`, {
+    body: JSON.stringify({ banned: true }),
+    headers,
+    method: "PATCH",
+  });
+  expect(banned.status).toBe(200);
+  const bannedSignIn = await fetchWhenReady("/api/auth/sign-in/email", {
+    body: JSON.stringify({ email: MANAGED_EMAIL, password: MANAGED_PASSWORD }),
+    headers: { "Content-Type": "application/json", Origin: baseUrl },
+    method: "POST",
+  });
+  expect(bannedSignIn.status).toBe(403);
+
+  const unbanned = await fetchWhenReady(`/api/admin/users/${account.id}/ban`, {
+    body: JSON.stringify({ banned: false }),
+    headers,
+    method: "PATCH",
+  });
+  expect(unbanned.status).toBe(200);
+  const removed = await fetchWhenReady(`/api/admin/users/${account.id}`, {
+    headers,
+    method: "DELETE",
+  });
+  expect(removed.status).toBe(200);
+});
+
 test("signing out invalidates the session", async () => {
   const cookieHeader = await signInCookie();
 
@@ -327,6 +390,9 @@ test("signing out invalidates the session", async () => {
 });
 
 async function signInCookie(email = TEST_EMAIL, password = TEST_PASSWORD) {
+  if (email === TEST_EMAIL && adminCookieHeader) {
+    return adminCookieHeader;
+  }
   const signIn = await fetchWhenReady("/api/auth/sign-in/email", {
     body: JSON.stringify({ email, password }),
     headers: { "Content-Type": "application/json", Origin: baseUrl },

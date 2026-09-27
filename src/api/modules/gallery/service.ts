@@ -1,4 +1,5 @@
-import { and, asc, count, db, eq, sql } from "@/api/lib/db";
+import { and, asc, count, eq, sql } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { galleryCollections, galleryEntries } from "@/db/schema/gallery";
 import { mediaAssets } from "@/db/schema/media";
 import { mediaService } from "../media/service";

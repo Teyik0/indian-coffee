@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { db, eq, sqlClient } from "@/api/lib/db";
+import { eq } from "drizzle-orm";
+import { db, sqlClient } from "@/api/lib/db";
 import { initialWeeklyHours } from "@/api/modules/content/opening-hours.service";
 import { initialContent } from "@/api/modules/content/service";
 import { gallerySeed } from "@/api/modules/gallery/data";

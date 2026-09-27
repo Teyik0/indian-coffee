@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { env, reveal } from "@/api/lib/env";
+import { env } from "@/api/lib/env";
 import { jobService } from "@/api/modules/jobs/service";
 
 export const jobsRouter = new Elysia({
@@ -8,7 +8,7 @@ export const jobsRouter = new Elysia({
 }).get("/drain", ({ headers, status }) => {
   if (
     !env.CRON_SECRET ||
-    headers.authorization !== `Bearer ${reveal(env.CRON_SECRET)}`
+    headers.authorization !== `Bearer ${env.CRON_SECRET}`
   ) {
     return status(401, {
       code: "UNAUTHORIZED",

@@ -1,4 +1,5 @@
-import { and, asc, db, eq, inArray, sql } from "@/api/lib/db";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { mediaAssets } from "@/db/schema/media";
 import {
   menuCategories,

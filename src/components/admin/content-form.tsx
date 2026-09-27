@@ -196,7 +196,7 @@ function useContentForm(initialContent: SiteContent) {
         error.status === 422
           ? "Les informations n’ont pas été enregistrées."
           : error.value.message;
-      if (error.value.code === "VERSION_CONFLICT") {
+      if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
         setConflict(message);
       } else {
         toast.error("Enregistrement impossible", { description: message });
@@ -223,7 +223,7 @@ function useContentForm(initialContent: SiteContent) {
         error.status === 422
           ? "La page d’accueil n’a pas été enregistrée."
           : error.value.message;
-      if (error.value.code === "VERSION_CONFLICT") {
+      if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
         setConflict(message);
       } else {
         toast.error("Enregistrement impossible", { description: message });

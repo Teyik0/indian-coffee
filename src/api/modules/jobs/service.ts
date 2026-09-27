@@ -1,5 +1,6 @@
+import { and, asc, eq, inArray, lte, or } from "drizzle-orm";
 import * as v from "valibot";
-import { and, asc, db, eq, inArray, lte, or } from "@/api/lib/db";
+import { db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import { getResend } from "@/api/lib/resend";
 import { getUploadThing } from "@/api/lib/uploadthing";

@@ -2,30 +2,15 @@ import "@teyik0/furin/server-only";
 import { SQL } from "bun";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { schema } from "@/db/schema";
-import { env, reveal } from "./env";
+import { env } from "./env";
 
-export const sqlClient = new SQL(reveal(env.DATABASE_URL), {
+export const sqlClient = new SQL(env.DATABASE_URL, {
   connectionTimeout: 60,
   idleTimeout: 300,
   max: 5,
 });
 
 export const db = drizzle({ client: sqlClient, schema });
-
-export type { SQL as DrizzleSQL } from "drizzle-orm";
-export {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
 
 export async function assertDatabaseReady() {
   const rows = await sqlClient`

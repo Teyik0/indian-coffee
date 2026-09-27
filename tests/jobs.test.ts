@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { db, eq, inArray } from "@/api/lib/db";
+import { eq, inArray } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { claimOutboxJobs } from "@/api/modules/jobs/service";
 import { outboxJobs } from "@/db/schema/system";
 

@@ -1,4 +1,5 @@
-import { and, asc, count, db, desc, eq, gte, inArray, lte } from "@/api/lib/db";
+import { and, asc, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { addDays, parisDateTimeToUtc, parisDayKey } from "@/api/lib/paris-time";
 import { galleryEntries } from "@/db/schema/gallery";
 import { menuItems } from "@/db/schema/menu";

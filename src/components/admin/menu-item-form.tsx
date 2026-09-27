@@ -301,7 +301,7 @@ function useMenuItemForm({
           : error.value.message;
       // Le conflit de version reste affiché : un toast disparaîtrait avant que
       // l'utilisateur comprenne qu'il doit recharger.
-      if (error.value.code === "VERSION_CONFLICT") {
+      if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
         dispatch({ message, type: "conflictDetected" });
       } else {
         toast.error("Enregistrement impossible", { description: message });

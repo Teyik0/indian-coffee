@@ -44,7 +44,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { api } from "@/lib/client";
+import { authClient } from "@/lib/client";
 import { AdminLink } from "./admin-link";
 import { AdminPageSkeleton } from "./page-skeleton";
 import { type AdminTheme, ThemeToggle } from "./theme-toggle";
@@ -126,11 +126,7 @@ function initials(name: string) {
 
 async function signOut() {
   try {
-    const auth = api.auth();
-    if (!("signOut" in auth)) {
-      throw new Error("Client d'authentification indisponible.");
-    }
-    const { error } = await auth.signOut();
+    const { error } = await authClient().signOut();
     if (error) {
       toast.error("Déconnexion impossible. Réessayez.");
       return;

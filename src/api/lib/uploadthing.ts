@@ -1,5 +1,5 @@
 import type { UTApi } from "uploadthing/server";
-import { env, reveal } from "./env";
+import { env } from "./env";
 
 let clientPromise: Promise<UTApi> | undefined;
 
@@ -10,7 +10,7 @@ export function getUploadThing() {
 
   const token = env.UPLOADTHING_TOKEN;
   clientPromise ??= import("uploadthing/server").then(
-    ({ UTApi: UploadThingApi }) => new UploadThingApi({ token: reveal(token) })
+    ({ UTApi: UploadThingApi }) => new UploadThingApi({ token })
   );
   return clientPromise;
 }

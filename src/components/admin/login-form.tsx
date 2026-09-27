@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "@/lib/client";
+import { authClient } from "@/lib/client";
 
 const LoginSchema = v.object({
   email: v.pipe(v.string(), v.email("Adresse email invalide.")),
@@ -38,11 +38,7 @@ export function LoginForm() {
   const submit: SubmitHandler<typeof LoginSchema> = async (output) => {
     setPending("email");
     try {
-      const auth = api.auth();
-      if (!("signIn" in auth)) {
-        throw new Error("Client d'authentification indisponible.");
-      }
-      const { error } = await auth.signIn.email(output);
+      const { error } = await authClient().signIn.email(output);
       if (error) {
         toast.error("Connexion refusée", {
           description: "Vérifiez votre email et votre mot de passe.",
@@ -62,11 +58,7 @@ export function LoginForm() {
   async function signInWithGoogle() {
     setPending("google");
     try {
-      const auth = api.auth();
-      if (!("signIn" in auth)) {
-        throw new Error("Client d'authentification indisponible.");
-      }
-      const { error } = await auth.signIn.social({
+      const { error } = await authClient().signIn.social({
         callbackURL: "/admin",
         provider: "google",
       });

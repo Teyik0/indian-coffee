@@ -1,8 +1,9 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
+import { admin } from "better-auth/plugins";
 import { Elysia } from "elysia";
 import { db } from "@/api/lib/db";
-import { env, reveal } from "@/api/lib/env";
+import { env } from "@/api/lib/env";
 import { schema } from "@/db/schema";
 
 export const auth = betterAuth({
@@ -18,6 +19,7 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     revokeSessionsOnPasswordReset: true,
   },
+  plugins: [admin()],
   rateLimit: {
     customRules: {
       "/sign-in/email": { max: 5, window: 60 },
@@ -26,25 +28,11 @@ export const auth = betterAuth({
     max: 100,
     window: 60,
   },
-  secret:
-    (env.BETTER_AUTH_SECRET ? reveal(env.BETTER_AUTH_SECRET) : undefined) ??
-    "development-only-secret-change-before-production",
+  secret: env.BETTER_AUTH_SECRET as string,
   socialProviders: {
     google: {
-      clientId: env.GOOGLE_CLIENT_ID ? reveal(env.GOOGLE_CLIENT_ID) : "",
-      clientSecret: env.GOOGLE_CLIENT_SECRET
-        ? reveal(env.GOOGLE_CLIENT_SECRET)
-        : "",
-    },
-  },
-  user: {
-    additionalFields: {
-      isAdmin: {
-        defaultValue: false,
-        input: false,
-        type: "boolean",
-      },
-      banned: { defaultValue: false, input: false, type: "boolean" },
+      clientId: env.GOOGLE_CLIENT_ID as string,
+      clientSecret: env.GOOGLE_CLIENT_SECRET as string,
     },
   },
 });
@@ -79,7 +67,7 @@ export const betterAuthPlugin = new Elysia({ name: "better-auth" })
             message: "Ce compte est suspendu.",
           });
         }
-        if (!user.isAdmin) {
+        if (user.role !== "admin") {
           return status(403, {
             code: "FORBIDDEN",
             message: "Accès refusé.",

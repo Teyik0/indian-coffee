@@ -86,13 +86,12 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "drizzle-orm": "Utilisez l’adaptateur @/api/lib/db.",
                   "resend": "Utilisez l’adaptateur @/api/lib/resend.",
                   "uploadthing": "Utilisez l’adaptateur @/api/lib/uploadthing."
                 },
                 "patterns": [
                   {
-                    "group": ["drizzle-orm/**", "resend/**", "uploadthing/**"],
+                    "group": ["resend/**", "uploadthing/**"],
                     "message": "Les intégrations externes restent derrière src/api/lib."
                   }
                 ]

@@ -1,9 +1,8 @@
-import type { DrizzleSQL } from "@/api/lib/db";
+import type { SQL as DrizzleSQL } from "drizzle-orm";
 import {
   and,
   asc,
   count,
-  db,
   desc,
   eq,
   gte,
@@ -12,7 +11,8 @@ import {
   lte,
   or,
   sql,
-} from "@/api/lib/db";
+} from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import {
   addDays,

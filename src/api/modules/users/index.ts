@@ -31,7 +31,7 @@ export const adminUsersRouter = new Elysia({
       onlyAdmin: true,
       sync: false,
     },
-    ({ body }) => userService.create(body)
+    ({ body, request }) => userService.create(body, request.headers)
   )
   .patch(
     "/:id/admin",
@@ -41,8 +41,8 @@ export const adminUsersRouter = new Elysia({
       params: UserParamsSchema,
       sync: false,
     },
-    ({ params, body, user: actor }) =>
-      userService.setAdmin(params.id, body.isAdmin, actor.id)
+    ({ params, body, request }) =>
+      userService.setAdmin(params.id, body.isAdmin, request.headers)
   )
   .patch(
     "/:id/ban",
@@ -52,11 +52,16 @@ export const adminUsersRouter = new Elysia({
       params: UserParamsSchema,
       sync: false,
     },
-    ({ params, body, user: actor }) =>
-      userService.setBanned(params.id, body.banned, body.reason, actor.id)
+    ({ params, body, request }) =>
+      userService.setBanned(
+        params.id,
+        body.banned,
+        body.reason,
+        request.headers
+      )
   )
   .delete(
     "/:id",
     { onlyAdmin: true, params: UserParamsSchema, sync: false },
-    ({ params, user: actor }) => userService.remove(params.id, actor.id)
+    ({ params, request }) => userService.remove(params.id, request.headers)
   );

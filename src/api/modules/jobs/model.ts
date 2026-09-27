@@ -1,11 +1,11 @@
 import * as v from "valibot";
-import { Email, Uuid } from "@/api/lib/validation";
+import { Uuid } from "@/api/lib/validation";
 
 export const EmailJobSchema = v.object({
   reference: v.string(),
   reservationId: Uuid,
   template: v.string(),
-  to: Email,
+  to: v.pipe(v.string(), v.email("Indiquez une adresse email valide.")),
 });
 
 export const MediaDeleteJobSchema = v.object({

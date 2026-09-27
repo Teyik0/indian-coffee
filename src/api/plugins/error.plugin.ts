@@ -1,7 +1,17 @@
+import { APIError } from "better-auth/api";
 import { Elysia, NotFound, ParseError, ValidationError } from "elysia";
 import { DomainError } from "@/api/lib/errors";
 
 export const errorPlugin = new Elysia({ name: "domain-errors" })
+  .error("global", APIError, ({ error }) =>
+    Response.json(
+      {
+        code: error.body?.code ?? "AUTH_ERROR",
+        message: error.message,
+      },
+      { status: error.statusCode }
+    )
+  )
   .error("global", DomainError, ({ error, status }) =>
     status(error.status, {
       code: error.code,

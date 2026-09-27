@@ -1,4 +1,5 @@
-import { and, db, eq } from "@/api/lib/db";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { isoWeekday, parisDayKey } from "@/api/lib/paris-time";
 import { homeContent, siteSettings } from "@/db/schema/content";
 import { DomainError } from "../shared";

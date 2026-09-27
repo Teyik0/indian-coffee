@@ -59,7 +59,7 @@ src/
 
 Public routes include `/`, `/menu`, `/menu/:slug`, `/gallery`, `/contact`, `/legal`, and `/privacy`, plus `/sitemap.xml` and `/robots.txt`. Administration routes include `/admin`, `/admin/menu`, `/admin/menu/:id`, `/admin/gallery`, `/admin/content`, `/admin/hours`, `/admin/reservations`, `/admin/reservations/:id`, `/admin/users`, and `/admin/forbidden`.
 
-Accounts with `isAdmin` access the entire back-office. Other accounts, including those created by social sign-in, return to `/admin/login` until an administrator grants access.
+Better Auth's admin plugin manages account access and suspension. Its built-in `admin` role grants the entire back-office; other accounts, including those created by social sign-in, return to `/admin/login` until an administrator grants access.
 
 Opening hours are the single source of truth for the public "open now" badge, the `Restaurant` structured data, and reservation validation: [src/api/modules/content/opening-hours.service.ts](./src/api/modules/content/opening-hours.service.ts) resolves the weekly grid against exceptional closures, and the reservation service derives its bookable slots from it. Editing the hours in the back office therefore changes which reservations are accepted.
 

@@ -165,7 +165,10 @@ function useReservationDetail({
         error && error.status !== 422
           ? error.value.message
           : "La réservation n’a pas pu être mise à jour.";
-      if (error?.value?.code === "VERSION_CONFLICT") {
+      if (
+        (error?.value as { code?: string } | undefined)?.code ===
+        "VERSION_CONFLICT"
+      ) {
         dispatch({ message, type: "conflictDetected" });
       } else {
         toast.error("Mise à jour impossible", { description: message });

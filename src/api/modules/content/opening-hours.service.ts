@@ -1,4 +1,5 @@
-import { asc, db, eq, gte, inArray } from "@/api/lib/db";
+import { asc, eq, gte, inArray } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import {
   addDays,
   formatFrenchTime,

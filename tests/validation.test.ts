@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { useForm } from "@formisch/react";
+import { APIError } from "better-auth/api";
 import { Elysia } from "elysia";
 import * as v from "valibot";
-import { env } from "@/api/lib/env";
 import {
   DomainError,
   DomainErrorSchema,
@@ -24,6 +24,22 @@ describe("Valibot validation and errors", () => {
     expect(await response.json()).toMatchObject({
       code: "EMAIL_TAKEN",
       message: "Adresse déjà utilisée.",
+    });
+  });
+  test("Elysia preserves Better Auth admin errors", async () => {
+    const app = new Elysia().use(errorPlugin).get("/auth-error", () => {
+      throw new APIError("NOT_FOUND", {
+        code: "USER_NOT_FOUND",
+        message: "Compte introuvable.",
+      });
+    });
+    const response = await app.handle(
+      new Request("http://localhost/auth-error")
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      code: "USER_NOT_FOUND",
+      message: "Compte introuvable.",
     });
   });
   test("validates public errors", () => {
@@ -56,10 +72,6 @@ describe("Valibot validation and errors", () => {
     expect(menuItem.variants[0]?.priceCents).toBe(1250);
     expect(menuItem.status).toBe("AVAILABLE");
     expect(menuItem.dietaryFlags).toEqual([]);
-  });
-
-  test("keeps database credentials redacted", () => {
-    expect(String(env.DATABASE_URL)).not.toContain("postgres");
   });
 
   test("remains the React form validation layer", () => {

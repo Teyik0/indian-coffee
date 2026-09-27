@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { db, eq, sql } from "@/api/lib/db";
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/api/lib/db";
 import { addDays, parisDayKey } from "@/api/lib/paris-time";
 import { openingHoursService } from "@/api/modules/content/opening-hours.service";
 import { reservationService } from "@/api/modules/reservations/service";

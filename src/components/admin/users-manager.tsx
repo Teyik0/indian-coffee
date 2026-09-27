@@ -46,7 +46,6 @@ interface PendingAccount {
   createdAt: Date;
   email: string;
   id: string;
-  isAdmin: boolean;
   name: string;
 }
 

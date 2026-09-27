@@ -29,6 +29,13 @@
       "when": 1790509649624,
       "tag": "0003_early_jazinda",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790512430404,
+      "tag": "0004_jazzy_living_tribunal",
+      "breakpoints": true
     }
   ]
 }
