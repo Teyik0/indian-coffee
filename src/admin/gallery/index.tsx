@@ -1,10 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
-import { Await } from "@teyik0/furin/client";
-import { Suspense } from "react";
 import { GalleryManager } from "@/components/admin/gallery-manager";
 import { MediaUploadForm } from "@/components/admin/media-upload-form";
 import { AdminPage } from "@/components/admin/page-shell";
-import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import {
   Card,
   CardContent,
@@ -17,12 +14,15 @@ import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .requestLoader(async ({ request }) => {
+  .loader(async ({ request, redirect }) => {
     const { data: gallery, error } = await api().admin.gallery.get({
       fetch: { signal: request.signal },
       headers: request.headers,
       query: { page: 1, pageSize: 24 },
     });
+    if ([401, 403].includes(error?.status ?? 0)) {
+      throw redirect("/admin/login", 302);
+    }
     if (error) {
       throw new Response(
         error.status === 422 ? "La requête a échoué." : error.value.message,
@@ -33,29 +33,18 @@ export const route = defineRoute()
     }
     return { gallery };
   })
-  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Galerie · Administration Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ requestData }) => (
-    <Suspense
-      fallback={<AdminPageSkeleton title="Galerie" variant="gallery" />}
-    >
-      <Await resolve={requestData}>
-        {({ gallery }) => <GalleryPage gallery={gallery} />}
-      </Await>
-    </Suspense>
-  ));
+  .page(({ gallery }) => <GalleryPage gallery={gallery} />);
 
 function GalleryPage({
   gallery,
 }: {
-  gallery: Awaited<
-    ReturnType<NonNullable<typeof route.requestLoader>>
-  >["gallery"];
+  gallery: Awaited<ReturnType<NonNullable<typeof route.loader>>>["gallery"];
 }) {
   return (
     <AdminPage

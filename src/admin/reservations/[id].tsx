@@ -1,7 +1,6 @@
 import { defineRoute } from "@teyik0/furin";
 import { ArrowLeftIcon } from "lucide-react";
 import * as v from "valibot";
-import { runProtectedAdminLoader } from "@/api/lib/protected-admin-page";
 import { AdminLink } from "@/components/admin/admin-link";
 import { AdminPage } from "@/components/admin/page-shell";
 import { ReservationDetail } from "@/components/admin/reservation-detail";
@@ -17,20 +16,21 @@ export const route = defineRoute()
     mode: "ssr",
     params: routeParams(v.object({ id: v.string() })),
   })
-  .loader(({ request, redirect, params }) =>
-    runProtectedAdminLoader(redirect, async () => {
-      const { data, error } = await api()
-        .admin.reservations({ id: params.id })
-        .get({ fetch: { signal: request.signal }, headers: request.headers });
-      if (error) {
-        throw new Response(error.value.message, {
-          status: error.status,
-        });
-      }
-      const { reservation, events } = data;
-      return { events, reservation };
-    })
-  )
+  .loader(async ({ request, redirect, params }) => {
+    const { data, error } = await api()
+      .admin.reservations({ id: params.id })
+      .get({ fetch: { signal: request.signal }, headers: request.headers });
+    if ([401, 403].includes(error?.status ?? 0)) {
+      throw redirect("/admin/login", 302);
+    }
+    if (error) {
+      throw new Response(error.value.message, {
+        status: error.status,
+      });
+    }
+    const { reservation, events } = data;
+    return { events, reservation };
+  })
   .head(({ reservation }) => ({
     meta: [
       { title: `${reservation.reference} · Administration Indian Coffee` },

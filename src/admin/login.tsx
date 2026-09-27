@@ -16,7 +16,7 @@ export const route = defineRoute()
     // Google returns to Better Auth's configured origin. Start the flow there so
     // the OAuth state cookie and callback stay on the same host as the browser.
     if (process.env.VERCEL) {
-      const canonical = process.env.BETTER_AUTH_URL ?? process.env.APP_URL;
+      const canonical = process.env.APP_URL;
       if (
         canonical &&
         new URL(request.url).origin !== new URL(canonical).origin

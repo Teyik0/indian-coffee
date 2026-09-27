@@ -153,7 +153,7 @@ export function LoginForm() {
         </Button>
         <p className="text-muted-foreground text-xs">
           La connexion Google ne donne pas d’accès automatique : un
-          administrateur doit d’abord attribuer un rôle au compte.
+          administrateur doit d’abord donner accès au compte.
         </p>
       </div>
     </div>

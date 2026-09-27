@@ -2,9 +2,31 @@ import { asc, count, db, desc, eq, sql } from "@/api/lib/db";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { session, user } from "@/db/schema/auth";
 import { DomainError } from "../shared";
-import type { BackOfficeRole, BackOfficeUser, UserCreateInput } from "./model";
+import type { BackOfficeUser, UserCreateInput } from "./model";
 
-const BACK_OFFICE_ROLES = ["admin", "editor"] as const;
+export async function createAdminAccount(input: UserCreateInput) {
+  const context = await auth.$context;
+  const password = await context.password.hash(input.password);
+  const created = await context.internalAdapter.createUser(
+    {
+      email: input.email.toLowerCase(),
+      emailVerified: true,
+      isAdmin: true,
+      name: input.name,
+    },
+    { method: "admin" }
+  );
+  if (!created) {
+    throw new Error("Impossible de créer le compte administrateur.");
+  }
+  await context.internalAdapter.linkAccount({
+    accountId: created.id,
+    password,
+    providerId: "credential",
+    userId: created.id,
+  });
+  return created;
+}
 
 export const userService = {
   /** Empêche de se retrouver sans aucun administrateur actif. */
@@ -13,18 +35,18 @@ export const userService = {
       return;
     }
     const [target] = await db
-      .select({ banned: user.banned, role: user.role })
+      .select({ banned: user.banned, isAdmin: user.isAdmin })
       .from(user)
       .where(eq(user.id, id))
       .limit(1);
-    if (target?.role !== "admin" || target.banned) {
+    if (!target?.isAdmin || target.banned) {
       return;
     }
 
     const [row] = await db
       .select({ total: count() })
       .from(user)
-      .where(eq(user.role, "admin"));
+      .where(sql`${user.isAdmin} = true and ${user.banned} is not true`);
     if (Number(row?.total ?? 0) <= 1) {
       throw new DomainError(
         "LAST_ADMIN",
@@ -49,16 +71,8 @@ export const userService = {
       );
     }
 
-    const created = await auth.api.createUser({
-      body: { email: input.email, name: input.name, password: input.password },
-    });
-    // Better Auth crée le compte avec le rôle par défaut ; le rôle demandé est
-    // appliqué ensuite pour rester la seule source de vérité côté base.
-    await db
-      .update(user)
-      .set({ emailVerified: true, role: input.role, updatedAt: new Date() })
-      .where(eq(user.id, created.user.id));
-    return { email: input.email, id: created.user.id, role: input.role };
+    const created = await createAdminAccount(input);
+    return { email: created.email, id: created.id, isAdmin: true };
   },
   async list(): Promise<BackOfficeUser[]> {
     const rows = await db
@@ -71,15 +85,16 @@ export const userService = {
         id: user.id,
         lastSessionAt: sql<Date | null>`max(${session.createdAt})`,
         name: user.name,
-        role: user.role,
+        isAdmin: user.isAdmin,
       })
       .from(user)
       .leftJoin(session, eq(session.userId, user.id))
+      .where(eq(user.isAdmin, true))
       .groupBy(
         user.id,
         user.name,
         user.email,
-        user.role,
+        user.isAdmin,
         user.banned,
         user.banReason,
         user.emailVerified,
@@ -102,15 +117,10 @@ export const userService = {
         email: user.email,
         id: user.id,
         name: user.name,
-        role: user.role,
+        isAdmin: user.isAdmin,
       })
       .from(user)
-      .where(
-        sql`${user.role} not in (${sql.join(
-          BACK_OFFICE_ROLES.map((role) => sql`${role}`),
-          sql`, `
-        )})`
-      )
+      .where(eq(user.isAdmin, false))
       .orderBy(asc(user.createdAt))
       .limit(20);
   },
@@ -170,20 +180,20 @@ export const userService = {
     return row;
   },
 
-  async setRole(id: string, role: BackOfficeRole, actorId: string) {
-    if (id === actorId && role !== "admin") {
+  async setAdmin(id: string, isAdmin: boolean, actorId: string) {
+    if (id === actorId && !isAdmin) {
       throw new DomainError(
         "CANNOT_DEMOTE_SELF",
         "Vous ne pouvez pas retirer vos propres droits d’administration.",
         409
       );
     }
-    await this.assertNotLastAdmin(id, role === "admin");
+    await this.assertNotLastAdmin(id, isAdmin);
     const [row] = await db
       .update(user)
-      .set({ role, updatedAt: new Date() })
+      .set({ isAdmin, updatedAt: new Date() })
       .where(eq(user.id, id))
-      .returning({ id: user.id, role: user.role });
+      .returning({ id: user.id, isAdmin: user.isAdmin });
     if (!row) {
       throw new DomainError("USER_NOT_FOUND", "Ce compte n’existe plus.", 404);
     }

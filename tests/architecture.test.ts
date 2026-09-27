@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { hasAdminPermission, isBackOfficeRole } from "@/api/lib/permissions";
 import {
   legacyMenuMigrationCount,
   legacyMenuSeed,
@@ -53,43 +52,5 @@ describe("typed admin navigation", () => {
     expect(adminRoutes.reservation("booking-id")).toBe(
       "/reservations/booking-id"
     );
-  });
-});
-
-describe("admin permissions", () => {
-  // L'assertion précédente exigeait qu'`editor` n'ait *aucun* droit, ce qui
-  // figeait un défaut : `hasAdminPermission` ignorait son argument
-  // `permission` et le rôle par défaut de Better Auth était inutilisable.
-  test("grants the service permissions to the dining-room role", () => {
-    expect(hasAdminPermission("editor", "dashboard:read")).toBe(true);
-    expect(hasAdminPermission("editor", "menu:write")).toBe(true);
-    expect(hasAdminPermission("editor", "gallery:write")).toBe(true);
-    expect(hasAdminPermission("editor", "content:write")).toBe(true);
-    expect(hasAdminPermission("editor", "hours:write")).toBe(true);
-    expect(hasAdminPermission("editor", "reservations:write")).toBe(true);
-  });
-
-  test("reserves account management to administrators", () => {
-    expect(hasAdminPermission("editor", "users:read")).toBe(false);
-    expect(hasAdminPermission("editor", "users:write")).toBe(false);
-    expect(hasAdminPermission("admin", "users:read")).toBe(true);
-    expect(hasAdminPermission("admin", "users:write")).toBe(true);
-  });
-
-  test("denies every permission outside the back-office roles", () => {
-    // `customer` est le rôle attribué par une inscription sociale : il ne doit
-    // ouvrir aucun écran.
-    for (const permission of [
-      "dashboard:read",
-      "menu:write",
-      "users:read",
-    ] as const) {
-      expect(hasAdminPermission("customer", permission)).toBe(false);
-      expect(hasAdminPermission(null, permission)).toBe(false);
-      expect(hasAdminPermission(undefined, permission)).toBe(false);
-    }
-    expect(isBackOfficeRole("customer")).toBe(false);
-    expect(isBackOfficeRole("admin")).toBe(true);
-    expect(isBackOfficeRole("editor")).toBe(true);
   });
 });

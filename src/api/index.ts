@@ -29,7 +29,7 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
       email: user.email,
       id: user.id,
       name: user.name,
-      role: user.role,
+      isAdmin: user.isAdmin,
     },
   }))
   .get("/api/admin/sidebar", { onlyAdmin: true }, async ({ user }) => ({
@@ -38,7 +38,7 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
       email: user.email,
       id: user.id,
       name: user.name,
-      role: user.role,
+      isAdmin: user.isAdmin,
     },
   }))
   .get("/api/admin/dashboard", { onlyAdmin: true }, () =>

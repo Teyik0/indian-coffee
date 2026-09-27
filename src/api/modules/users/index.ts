@@ -2,26 +2,25 @@ import { Elysia } from "elysia";
 import { userService } from "@/api/modules/users/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import {
+  UserAdminUpdateSchema,
   UserBanUpdateSchema,
   UserCreateSchema,
   UserParamsSchema,
-  UserRoleUpdateSchema,
 } from "./model";
 
 /**
- * La gestion des comptes reste réservée aux administrateurs : la macro
- * `onlyUserAdmin` l'assure côté API et la même matrice garde les pages.
+ * La gestion des comptes est réservée aux administrateurs.
  */
 export const adminUsersRouter = new Elysia({
   name: "admin-users",
   prefix: "/api/admin/users",
 })
   .use(betterAuthPlugin)
-  .get("/", { onlyUserAdmin: true }, () => userService.list())
+  .get("/", { onlyAdmin: true }, () => userService.list())
   .get(
     "/pending",
     {
-      onlyUserAdmin: true,
+      onlyAdmin: true,
     },
     () => userService.listPendingAccess()
   )
@@ -29,27 +28,27 @@ export const adminUsersRouter = new Elysia({
     "/",
     {
       body: UserCreateSchema,
-      onlyUserAdmin: true,
+      onlyAdmin: true,
       sync: false,
     },
     ({ body }) => userService.create(body)
   )
   .patch(
-    "/:id/role",
+    "/:id/admin",
     {
-      body: UserRoleUpdateSchema,
-      onlyUserAdmin: true,
+      body: UserAdminUpdateSchema,
+      onlyAdmin: true,
       params: UserParamsSchema,
       sync: false,
     },
     ({ params, body, user: actor }) =>
-      userService.setRole(params.id, body.role, actor.id)
+      userService.setAdmin(params.id, body.isAdmin, actor.id)
   )
   .patch(
     "/:id/ban",
     {
       body: UserBanUpdateSchema,
-      onlyUserAdmin: true,
+      onlyAdmin: true,
       params: UserParamsSchema,
       sync: false,
     },
@@ -58,6 +57,6 @@ export const adminUsersRouter = new Elysia({
   )
   .delete(
     "/:id",
-    { onlyUserAdmin: true, params: UserParamsSchema, sync: false },
+    { onlyAdmin: true, params: UserParamsSchema, sync: false },
     ({ params, user: actor }) => userService.remove(params.id, actor.id)
   );

@@ -1,7 +1,6 @@
 import { defineRoute } from "@teyik0/furin";
 import { ArrowLeftIcon } from "lucide-react";
 import * as v from "valibot";
-import { runProtectedAdminLoader } from "@/api/lib/protected-admin-page";
 import { AdminLink } from "@/components/admin/admin-link";
 import { MenuItemForm } from "@/components/admin/menu-item-form";
 import { AdminPage } from "@/components/admin/page-shell";
@@ -17,19 +16,20 @@ export const route = defineRoute()
     mode: "ssr",
     params: routeParams(v.object({ id: v.string() })),
   })
-  .loader(({ request, redirect, params }) =>
-    runProtectedAdminLoader(redirect, async () => {
-      const { data, error } = await api()
-        .admin.menu.items({ id: params.id })
-        .get({ fetch: { signal: request.signal }, headers: request.headers });
-      if (error) {
-        throw new Response(error.value.message, {
-          status: error.status,
-        });
-      }
-      return data;
-    })
-  )
+  .loader(async ({ request, redirect, params }) => {
+    const { data, error } = await api()
+      .admin.menu.items({ id: params.id })
+      .get({ fetch: { signal: request.signal }, headers: request.headers });
+    if ([401, 403].includes(error?.status ?? 0)) {
+      throw redirect("/admin/login", 302);
+    }
+    if (error) {
+      throw new Response(error.value.message, {
+        status: error.status,
+      });
+    }
+    return data;
+  })
   .head(({ item }) => ({
     meta: [
       { title: `${item.name} · Administration Indian Coffee` },

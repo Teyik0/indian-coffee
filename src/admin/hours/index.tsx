@@ -1,16 +1,13 @@
 import { defineRoute } from "@teyik0/furin";
-import { Await } from "@teyik0/furin/client";
-import { Suspense } from "react";
 import { HoursManager } from "@/components/admin/hours-manager";
 import { AdminPage } from "@/components/admin/page-shell";
-import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .requestLoader(async ({ request }) => {
+  .loader(async ({ request, redirect }) => {
     const [contentResult, exceptionsResult, weekResult] = await Promise.all([
       api().admin.content.get({
         fetch: { signal: request.signal },
@@ -25,6 +22,13 @@ export const route = defineRoute()
         headers: request.headers,
       }),
     ]);
+    if (
+      [contentResult.error, exceptionsResult.error, weekResult.error].some(
+        (error) => error?.status === 401 || error?.status === 403
+      )
+    ) {
+      throw redirect("/admin/login", 302);
+    }
     if (contentResult.error) {
       throw new Response(contentResult.error.value.message, {
         status: contentResult.error.status,
@@ -46,24 +50,19 @@ export const route = defineRoute()
       week: weekResult.data,
     };
   })
-  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Horaires · Administration Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ requestData }) => (
-    <Suspense fallback={<AdminPageSkeleton title="Horaires" variant="hours" />}>
-      <Await resolve={requestData}>{(data) => <HoursPage {...data} />}</Await>
-    </Suspense>
-  ));
+  .page((data) => <HoursPage {...data} />);
 
 function HoursPage({
   week,
   exceptions,
   openState,
-}: Awaited<ReturnType<NonNullable<typeof route.requestLoader>>>) {
+}: Awaited<ReturnType<NonNullable<typeof route.loader>>>) {
   let statusLabel = "Fermé";
   if (openState.isOpen) {
     statusLabel = `Ouvert · ferme à ${openState.closesAt}`;

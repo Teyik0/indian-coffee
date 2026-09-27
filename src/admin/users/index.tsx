@@ -1,16 +1,16 @@
 import { defineRoute } from "@teyik0/furin";
-import { Await } from "@teyik0/furin/client";
-import { Suspense } from "react";
-import { requireAdminUser } from "@/api/lib/protected-admin-page";
 import { AdminPage } from "@/components/admin/page-shell";
-import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { UsersManager } from "@/components/admin/users-manager";
 import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .requestLoader(async ({ request }) => {
+  .loader(async ({ adminUser, redirect, request }) => {
+    const user = await adminUser;
+    if (!user) {
+      throw redirect("/admin/login", 302);
+    }
     const [pendingResult, usersResult] = await Promise.all([
       api().admin.users.pending.get({
         fetch: { signal: request.signal },
@@ -21,6 +21,13 @@ export const route = defineRoute()
         headers: request.headers,
       }),
     ]);
+    if (
+      [pendingResult.error, usersResult.error].some(
+        (error) => error?.status === 401 || error?.status === 403
+      )
+    ) {
+      throw redirect("/admin/login", 302);
+    }
     if (pendingResult.error) {
       throw new Response(pendingResult.error.value.message, {
         status: pendingResult.error.status,
@@ -31,16 +38,11 @@ export const route = defineRoute()
         status: usersResult.error.status,
       });
     }
-    return { pendingAccounts: pendingResult.data, users: usersResult.data };
-  })
-  .loader(async ({ adminAccess, adminUser, redirect }) => {
-    const user = await requireAdminUser(
-      adminUser,
-      adminAccess,
-      redirect,
-      "users:read"
-    );
-    return { currentUserId: user.id };
+    return {
+      currentUserId: user.id,
+      pendingAccounts: pendingResult.data,
+      users: usersResult.data,
+    };
   })
   .head(() => ({
     meta: [
@@ -48,23 +50,15 @@ export const route = defineRoute()
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ currentUserId, requestData }) => (
-    <Suspense
-      fallback={<AdminPageSkeleton title="Utilisateurs" variant="table" />}
+  .page(({ currentUserId, pendingAccounts, users }) => (
+    <AdminPage
+      description="Gérez les comptes qui ont accès à l’administration."
+      title="Utilisateurs"
     >
-      <Await resolve={requestData}>
-        {({ users, pendingAccounts }) => (
-          <AdminPage
-            description="Les administrateurs gèrent tout ; l’équipe de salle gère la carte, les réservations, les horaires et le contenu, mais pas les comptes."
-            title="Utilisateurs"
-          >
-            <UsersManager
-              currentUserId={currentUserId}
-              initialUsers={users}
-              pendingAccounts={pendingAccounts}
-            />
-          </AdminPage>
-        )}
-      </Await>
-    </Suspense>
+      <UsersManager
+        currentUserId={currentUserId}
+        initialUsers={users}
+        pendingAccounts={pendingAccounts}
+      />
+    </AdminPage>
   ));

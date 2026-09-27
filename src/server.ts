@@ -18,14 +18,11 @@ const app = new Elysia()
   .mount(auth.handler)
   .use(apiPlugin)
   .use(await furin({ pagesDir: "./src/pages", sync }))
-  .guard({ adminArea: true })
-  // The current Vercel adapter returns 500 for the admin browser-events socket.
-  // Avoid loading a client that reconnects continuously on every admin page.
   .use(
     await furin({
       pagesDir: "./src/admin",
       prefix: "/admin",
-      sync: process.env.VERCEL ? undefined : sync,
+      sync,
     })
   );
 

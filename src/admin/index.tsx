@@ -1,5 +1,4 @@
 import { defineRoute } from "@teyik0/furin";
-import { Await } from "@teyik0/furin/client";
 import {
   AlertTriangleIcon,
   CalendarCheckIcon,
@@ -9,10 +8,8 @@ import {
   SoupIcon,
   UsersIcon,
 } from "lucide-react";
-import { Suspense } from "react";
 import { AdminLink } from "@/components/admin/admin-link";
 import { AdminPage, StatTile } from "@/components/admin/page-shell";
-import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { adminRoutes } from "@/components/admin/routes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +40,7 @@ import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .requestLoader(async ({ request: { headers, signal } }) => {
+  .loader(async ({ request: { headers, signal }, redirect }) => {
     const [dashboardResult, unavailableResult] = await Promise.all([
       api().admin.dashboard.get({
         fetch: { signal },
@@ -54,6 +51,13 @@ export const route = defineRoute()
         headers,
       }),
     ]);
+    if (
+      [dashboardResult.error, unavailableResult.error].some(
+        (error) => error?.status === 401 || error?.status === 403
+      )
+    ) {
+      throw redirect("/admin/login", 302);
+    }
     if (dashboardResult.error) {
       throw new Response(dashboardResult.error.value.message, {
         status: dashboardResult.error.status,
@@ -69,29 +73,18 @@ export const route = defineRoute()
       unavailable: unavailableResult.data,
     };
   })
-  .loader(() => ({}))
   .head(() => ({
     meta: [
       { title: "Administration · Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ requestData }) => (
-    <Suspense
-      fallback={
-        <AdminPageSkeleton title="Vue d’ensemble" variant="dashboard" />
-      }
-    >
-      <Await resolve={requestData}>
-        {(data) => <DashboardPage {...data} />}
-      </Await>
-    </Suspense>
-  ));
+  .page((data) => <DashboardPage {...data} />);
 
 function DashboardPage({
   dashboard,
   unavailable,
-}: Awaited<ReturnType<NonNullable<typeof route.requestLoader>>>) {
+}: Awaited<ReturnType<NonNullable<typeof route.loader>>>) {
   const { stats, today, openState, upcomingExceptions, recentEvents } =
     dashboard;
   let openStateDescription = "Fermé aujourd’hui";

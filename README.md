@@ -59,7 +59,7 @@ src/
 
 Public routes include `/`, `/menu`, `/menu/:slug`, `/gallery`, `/contact`, `/legal`, and `/privacy`, plus `/sitemap.xml` and `/robots.txt`. Administration routes include `/admin`, `/admin/menu`, `/admin/menu/:id`, `/admin/gallery`, `/admin/content`, `/admin/hours`, `/admin/reservations`, `/admin/reservations/:id`, `/admin/users`, and `/admin/forbidden`.
 
-Two back-office roles share one permission matrix, defined in [src/api/lib/permissions.ts](./src/api/lib/permissions.ts) and enforced both by the Elysia macros and by the page guards. `admin` has every permission; `editor` — the dining-room role — manages the menu, gallery, content, hours, and reservations, but never accounts. Any other role, including the `customer` role a social sign-in creates, lands on `/admin/forbidden` rather than a bare 403.
+Accounts with `isAdmin` access the entire back-office. Other accounts, including those created by social sign-in, return to `/admin/login` until an administrator grants access.
 
 Opening hours are the single source of truth for the public "open now" badge, the `Restaurant` structured data, and reservation validation: [src/api/modules/content/opening-hours.service.ts](./src/api/modules/content/opening-hours.service.ts) resolves the weekly grid against exceptional closures, and the reservation service derives its bookable slots from it. Editing the hours in the back office therefore changes which reservations are accepted.
 
@@ -107,5 +107,7 @@ bun run smoke
 The `furin build --target bun --compile server` command validates the configured environment while producing a compiled Bun binary with separate `client/`, `client-admin/`, and `public/` asset directories. Deploy the complete `.furin/build/bun` directory. The smoke test runs against the configured database and verifies public rendering, the administration login, unauthenticated redirects, the public not-found boundary, English route paths, bundle isolation, the legal pages, the sitemap and robots files, the `Restaurant` structured data, the absence of any administration link on public pages, and that `/api/auth/*` reaches Better Auth rather than the page catch-all.
 
 Public pages use tagged ISR with a five-minute TTL. Administration pages remain uncached SSR, and replayable mutations use Furin's durable PostgreSQL sync runtime.
+
+Sync notifications use `DATABASE_URL_UNPOOLED` for a direct PostgreSQL `LISTEN/NOTIFY` connection. Set it in every environment where the server runs; `DATABASE_URL` remains the connection for regular queries and mutations.
 
 Clean installs and deployments use the published Furin package; no adjacent Furin checkout or local Bun link is required.

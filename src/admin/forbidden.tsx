@@ -14,8 +14,7 @@ import { route as rootRoute } from "./root";
 
 /**
  * Un compte sans droits recevait jusqu'ici « Accès refusé. » en texte brut, sans
- * aucune issue. C'est le cas systématique après une connexion Google, qui crée
- * le compte avec le rôle `customer`.
+ * aucune issue. C'est le cas après une connexion Google sans accès admin.
  */
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
@@ -52,7 +51,7 @@ export const route = defineRoute()
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <p className="text-muted-foreground text-sm">
-            Un administrateur doit vous attribuer un rôle depuis l’écran «
+            Un administrateur doit vous donner accès depuis l’écran «
             Utilisateurs ». Si vous vous êtes connecté avec Google, demandez à
             ce qu’on accorde l’accès à cette adresse.
           </p>

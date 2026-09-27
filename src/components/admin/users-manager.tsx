@@ -38,14 +38,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/client";
 import { formatDay, formatRelative } from "@/lib/format";
@@ -54,16 +46,9 @@ interface PendingAccount {
   createdAt: Date;
   email: string;
   id: string;
+  isAdmin: boolean;
   name: string;
-  role: string;
 }
-
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Administrateur",
-  editor: "Équipe de salle",
-};
-
-type EditableRole = "admin" | "editor";
 
 interface UsersManagerState {
   email: string;
@@ -72,7 +57,6 @@ interface UsersManagerState {
   password: string;
   pendingDelete: BackOfficeUser | null;
   promotedAccountIds: Set<string>;
-  role: EditableRole;
   saving: boolean;
   users: BackOfficeUser[];
 }
@@ -82,11 +66,10 @@ type UsersManagerAction =
   | { type: "nameChanged"; value: string }
   | { type: "emailChanged"; value: string }
   | { type: "passwordChanged"; value: string }
-  | { type: "roleChanged"; role: EditableRole }
   | { type: "savingChanged"; saving: boolean }
   | { type: "pendingDeleteChanged"; user: BackOfficeUser | null }
   | { type: "userCreated"; user: BackOfficeUser }
-  | { type: "userRoleUpdated"; id: string; role: string }
+  | { type: "userAdminUpdated"; id: string; isAdmin: boolean }
   | { type: "userBanUpdated"; id: string; banned: boolean }
   | { type: "userDeleted"; id: string }
   | { type: "accountPromoted"; account: PendingAccount };
@@ -104,8 +87,6 @@ function usersManagerReducer(
       return { ...state, email: action.value };
     case "passwordChanged":
       return { ...state, password: action.value };
-    case "roleChanged":
-      return { ...state, role: action.role };
     case "savingChanged":
       return { ...state, saving: action.saving };
     case "pendingDeleteChanged":
@@ -119,12 +100,14 @@ function usersManagerReducer(
         password: "",
         users: [action.user, ...state.users],
       };
-    case "userRoleUpdated":
+    case "userAdminUpdated":
       return {
         ...state,
-        users: state.users.map((user) =>
-          user.id === action.id ? { ...user, role: action.role } : user
-        ),
+        users: action.isAdmin
+          ? state.users.map((user) =>
+              user.id === action.id ? { ...user, isAdmin: true } : user
+            )
+          : state.users.filter((user) => user.id !== action.id),
       };
     case "userBanUpdated":
       return {
@@ -154,7 +137,7 @@ function usersManagerReducer(
             id: action.account.id,
             lastSessionAt: null,
             name: action.account.name,
-            role: "editor",
+            isAdmin: true,
           },
           ...state.users,
         ],
@@ -164,11 +147,6 @@ function usersManagerReducer(
   }
 }
 
-/**
- * L'écran n'affichait que la carte du compte connecté : aucune liste, aucune
- * invitation, aucun changement de rôle. Le plugin `admin` de Better Auth était
- * pourtant déjà installé.
- */
 function useUsersManager({
   initialUsers,
   pendingAccounts,
@@ -185,7 +163,6 @@ function useUsersManager({
     password: "",
     pendingDelete: null,
     promotedAccountIds: new Set<string>(),
-    role: "editor",
     saving: false,
     users: initialUsers,
   });
@@ -196,7 +173,6 @@ function useUsersManager({
     password,
     pendingDelete,
     promotedAccountIds,
-    role,
     saving,
     users,
   } = state;
@@ -211,25 +187,21 @@ function useUsersManager({
     dispatch({ type: "passwordChanged", value });
   const setPendingDelete = (user: BackOfficeUser | null) =>
     dispatch({ type: "pendingDeleteChanged", user });
-  const setRole = (nextRole: EditableRole) =>
-    dispatch({ role: nextRole, type: "roleChanged" });
-
   const createUser = useSync(
     (
       input: {
         name: string;
         email: string;
         password: string;
-        role: "admin" | "editor";
       },
       options
     ) => api().admin.users.post(input, options)
   );
-  const setRoleRequest = useSync(
-    (input: { id: string; role: "admin" | "editor" }, options) =>
+  const setAdminRequest = useSync(
+    (input: { id: string; isAdmin: boolean }, options) =>
       api()
         .admin.users({ id: input.id })
-        .role.patch({ role: input.role }, options)
+        .admin.patch({ isAdmin: input.isAdmin }, options)
   );
   const setBanRequest = useSync(
     (input: { id: string; banned: boolean }, options) =>
@@ -249,7 +221,7 @@ function useUsersManager({
       return;
     }
     dispatch({ saving: true, type: "savingChanged" });
-    const { data, error } = await createUser({ email, name, password, role });
+    const { data, error } = await createUser({ email, name, password });
     dispatch({ saving: false, type: "savingChanged" });
     if (error || !data) {
       toast.error("Création impossible", {
@@ -271,7 +243,7 @@ function useUsersManager({
         id: data.id,
         lastSessionAt: null,
         name,
-        role,
+        isAdmin: true,
       },
     });
     toast.success("Compte créé", {
@@ -279,21 +251,21 @@ function useUsersManager({
     });
   }
 
-  async function changeRole(user: BackOfficeUser, next: "admin" | "editor") {
-    const previous = user.role;
-    dispatch({ id: user.id, role: next, type: "userRoleUpdated" });
-    const { error } = await setRoleRequest({ id: user.id, role: next });
+  async function changeAdmin(user: BackOfficeUser, next: boolean) {
+    const { error } = await setAdminRequest({ id: user.id, isAdmin: next });
     if (error) {
-      dispatch({ id: user.id, role: previous, type: "userRoleUpdated" });
-      toast.error("Changement de rôle refusé", {
+      toast.error("Changement d’accès refusé", {
         description:
           error && error.status !== 422
             ? error.value.message
-            : "Le rôle n’a pas été modifié.",
+            : "L’accès n’a pas été modifié.",
       });
       return;
     }
-    toast.success(`Rôle mis à jour : ${ROLE_LABELS[next]}`);
+    dispatch({ id: user.id, isAdmin: next, type: "userAdminUpdated" });
+    toast.success(
+      next ? "Accès administrateur accordé" : "Accès administrateur retiré"
+    );
   }
 
   async function toggleBan(user: BackOfficeUser) {
@@ -334,18 +306,18 @@ function useUsersManager({
   }
 
   async function promotePending(account: PendingAccount) {
-    const { error } = await setRoleRequest({ id: account.id, role: "editor" });
+    const { error } = await setAdminRequest({ id: account.id, isAdmin: true });
     if (error) {
       toast.error("Attribution impossible", {
         description:
           error && error.status !== 422
             ? error.value.message
-            : "Le rôle n’a pas été attribué.",
+            : "L’accès n’a pas été accordé.",
       });
       return;
     }
     dispatch({ account, type: "accountPromoted" });
-    toast.success("Accès accordé à l’équipe de salle");
+    toast.success("Accès administrateur accordé");
   }
 
   const columns: Column<BackOfficeUser>[] = [
@@ -368,29 +340,17 @@ function useUsersManager({
     },
     {
       cell: (user) => (
-        <Select
+        <Button
           disabled={user.id === currentUserId}
-          onValueChange={(value) =>
-            changeRole(user, value as "admin" | "editor")
-          }
-          value={user.role === "admin" ? "admin" : "editor"}
+          onClick={() => changeAdmin(user, !user.isAdmin)}
+          size="sm"
+          variant={user.isAdmin ? "secondary" : "outline"}
         >
-          <SelectTrigger
-            aria-label={`Rôle de ${user.name}`}
-            className="h-8 w-44"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="admin">Administrateur</SelectItem>
-              <SelectItem value="editor">Équipe de salle</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          {user.isAdmin ? "Retirer l’accès" : "Donner l’accès"}
+        </Button>
       ),
-      header: "Rôle",
-      key: "role",
+      header: "Administration",
+      key: "admin",
     },
     {
       cell: (user) => (
@@ -462,14 +422,12 @@ function useUsersManager({
     pendingDelete,
     pendingList,
     promotePending,
-    role,
     saving,
     setEmail,
     setInviteOpen,
     setName,
     setPassword,
     setPendingDelete,
-    setRole,
     users,
   };
 }
@@ -493,14 +451,12 @@ function UsersManagerView({
   pendingDelete,
   pendingList,
   promotePending,
-  role,
   saving,
   setEmail,
   setInviteOpen,
   setName,
   setPassword,
   setPendingDelete,
-  setRole,
   users,
 }: ReturnType<typeof useUsersManager>) {
   return (
@@ -528,7 +484,7 @@ function UsersManagerView({
                     size="sm"
                     variant="outline"
                   >
-                    Donner l’accès équipe
+                    Donner l’accès admin
                   </Button>
                 </li>
               ))}
@@ -553,7 +509,7 @@ function UsersManagerView({
           />
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Créer un compte back-office</DialogTitle>
+              <DialogTitle>Créer un compte administrateur</DialogTitle>
               <DialogDescription>
                 L’inscription libre est désactivée : les comptes sont créés ici.
               </DialogDescription>
@@ -590,29 +546,6 @@ function UsersManagerView({
                   Douze caractères minimum. À transmettre à la personne
                   concernée, qui pourra le changer.
                 </FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="user-role">Rôle</FieldLabel>
-                <Select
-                  onValueChange={(value) =>
-                    setRole(value as "admin" | "editor")
-                  }
-                  value={role}
-                >
-                  <SelectTrigger id="user-role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="editor">
-                        Équipe de salle — carte, réservations, contenu
-                      </SelectItem>
-                      <SelectItem value="admin">
-                        Administrateur — accès complet
-                      </SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
               </Field>
             </FieldGroup>
             <DialogFooter>

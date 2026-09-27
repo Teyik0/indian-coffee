@@ -31,9 +31,9 @@ const secret = (minimum = 0) =>
 const AppConfigSchema = v.object({
   APP_URL: v.optional(UrlString, "http://localhost:3000"),
   BETTER_AUTH_SECRET: v.optional(secret(32)),
-  BETTER_AUTH_URL: v.optional(UrlString),
   CRON_SECRET: v.optional(secret()),
   DATABASE_URL: secret(1),
+  DATABASE_URL_UNPOOLED: v.optional(secret(1)),
   GOOGLE_CLIENT_ID: v.optional(secret()),
   GOOGLE_CLIENT_SECRET: v.optional(secret()),
   NODE_ENV: v.optional(

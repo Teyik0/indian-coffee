@@ -13,8 +13,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { AdminPermission } from "@/api/lib/permissions";
-import { hasAdminPermission } from "@/api/lib/permissions";
 import {
   type AdminPath,
   adminRoutes,
@@ -54,7 +52,6 @@ import { type AdminTheme, ThemeToggle } from "./theme-toggle";
 interface NavItem {
   icon: typeof LayoutDashboardIcon;
   label: string;
-  permission: AdminPermission;
   to: AdminPath;
 }
 
@@ -69,19 +66,16 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
       {
         icon: LayoutDashboardIcon,
         label: "Vue d’ensemble",
-        permission: "dashboard:read",
         to: adminRoutes.dashboard,
       },
       {
         icon: UtensilsCrossedIcon,
         label: "Réservations",
-        permission: "reservations:write",
         to: adminRoutes.reservations,
       },
       {
         icon: CalendarClockIcon,
         label: "Horaires",
-        permission: "hours:write",
         to: adminRoutes.hours,
       },
     ],
@@ -92,19 +86,16 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
       {
         icon: SoupIcon,
         label: "Carte",
-        permission: "menu:write",
         to: adminRoutes.menu,
       },
       {
         icon: GalleryVerticalEndIcon,
         label: "Galerie",
-        permission: "gallery:write",
         to: adminRoutes.gallery,
       },
       {
         icon: NotebookTabsIcon,
         label: "Contenu",
-        permission: "content:write",
         to: adminRoutes.content,
       },
     ],
@@ -115,7 +106,6 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
       {
         icon: UsersIcon,
         label: "Utilisateurs",
-        permission: "users:read",
         to: adminRoutes.users,
       },
     ],
@@ -158,7 +148,7 @@ export function AdminShell({
   pendingReservations = 0,
 }: {
   children: ReactNode;
-  user: { name: string; email: string; role?: string | null };
+  user: { name: string; email: string };
   theme: AdminTheme;
   pendingReservations?: number;
 }) {
@@ -176,13 +166,6 @@ export function AdminShell({
     const timer = window.setTimeout(() => setShowNavigationSkeleton(true), 120);
     return () => window.clearTimeout(timer);
   }, [isNavigating]);
-
-  const visibleGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) =>
-      hasAdminPermission(user.role, item.permission)
-    ),
-  })).filter((group) => group.items.length > 0);
 
   return (
     <SidebarProvider className="admin-comptoir">
@@ -216,7 +199,7 @@ export function AdminShell({
         </SidebarHeader>
 
         <SidebarContent>
-          {visibleGroups.map((group) => (
+          {NAV_GROUPS.map((group) => (
             <SidebarGroup key={group.label}>
               <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
               <SidebarGroupContent>
@@ -277,9 +260,7 @@ export function AdminShell({
                     <DropdownMenuLabel className="font-normal">
                       <span className="block font-medium">{user.name}</span>
                       <span className="block text-muted-foreground text-xs">
-                        {user.role === "admin"
-                          ? "Administrateur"
-                          : "Équipe de salle"}
+                        Administrateur
                       </span>
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>

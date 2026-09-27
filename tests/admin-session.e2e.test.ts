@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { or } from "drizzle-orm";
 import { fromCrossJSON } from "seroval";
 import { db, eq } from "@/api/lib/db";
+import { createAdminAccount } from "@/api/modules/users/service";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { user } from "@/db/schema/auth";
 
@@ -10,8 +11,8 @@ import { user } from "@/db/schema/auth";
 
 const TEST_EMAIL = "e2e-session@indiancoffee.test";
 const TEST_PASSWORD = "e2e-Session-Password-123456";
-const EDITOR_EMAIL = "e2e-editor@indiancoffee.test";
-const EDITOR_PASSWORD = "e2e-Editor-Password-123456";
+const SECOND_ADMIN_EMAIL = "e2e-editor@indiancoffee.test";
+const SECOND_ADMIN_PASSWORD = "e2e-Editor-Password-123456";
 const CUSTOMER_EMAIL = "e2e-customer@indiancoffee.test";
 const CUSTOMER_PASSWORD = "e2e-Customer-Password-123456";
 
@@ -24,42 +25,33 @@ const port = 33_000 + Math.floor(Math.random() * 1000);
 const baseUrl = `http://127.0.0.1:${port}`;
 let server: Bun.Subprocess<"ignore", "pipe", "pipe">;
 
-async function ensureBackOfficeUser(
-  email: string,
-  password: string,
-  role: "admin" | "editor"
-) {
+async function ensureBackOfficeUser(email: string, password: string) {
   const [existing] = await db.select().from(user).where(eq(user.email, email));
-  const id =
-    existing?.id ??
-    (
-      await auth.api.createUser({
-        body: {
-          email,
-          name: "E2E Session",
-          password,
-        },
-      })
-    ).user.id;
-  await db
-    .update(user)
-    .set({ emailVerified: true, role })
-    .where(eq(user.id, id));
+  if (!existing) {
+    await createAdminAccount({ email, name: "E2E Session", password });
+  }
 }
 
 async function createCustomerUser() {
-  const created = await auth.api.createUser({
-    body: {
+  const context = await auth.$context;
+  const created = await context.internalAdapter.createUser(
+    {
       email: CUSTOMER_EMAIL,
+      emailVerified: true,
       name: "E2E Customer",
-      password: CUSTOMER_PASSWORD,
     },
+    { method: "admin" }
+  );
+  if (!created) {
+    throw new Error("Failed to create test account");
+  }
+  await context.internalAdapter.linkAccount({
+    accountId: created.id,
+    password: await context.password.hash(CUSTOMER_PASSWORD),
+    providerId: "credential",
+    userId: created.id,
   });
-  await db
-    .update(user)
-    .set({ emailVerified: true })
-    .where(eq(user.id, created.user.id));
-  return created.user.id;
+  return created.id;
 }
 
 async function fetchWhenReady(path: string, init?: RequestInit) {
@@ -82,20 +74,18 @@ beforeAll(async () => {
     .where(
       or(
         eq(user.email, TEST_EMAIL),
-        eq(user.email, EDITOR_EMAIL),
+        eq(user.email, SECOND_ADMIN_EMAIL),
         eq(user.email, CUSTOMER_EMAIL)
       )
     );
   await Promise.all([
-    ensureBackOfficeUser(TEST_EMAIL, TEST_PASSWORD, "admin"),
-    ensureBackOfficeUser(EDITOR_EMAIL, EDITOR_PASSWORD, "editor"),
+    ensureBackOfficeUser(TEST_EMAIL, TEST_PASSWORD),
+    ensureBackOfficeUser(SECOND_ADMIN_EMAIL, SECOND_ADMIN_PASSWORD),
     createCustomerUser(),
   ]);
   const runtimeEnv = { ...process.env };
   runtimeEnv.NODE_ENV = "development";
-  // On garde APP_URL par défaut (:3000) et on écoute sur un autre port : le serveur
-  // doit faire confiance à l'origine sur laquelle il écoute réellement, sinon Better
-  // Auth rejette la connexion (403) et aucune session n'est émise.
+  runtimeEnv.APP_URL = baseUrl;
   runtimeEnv.PORT = String(port);
   server = Bun.spawn([process.execPath, "--hot", "src/server.ts"], {
     cwd: process.cwd(),
@@ -122,7 +112,7 @@ afterAll(async () => {
     .where(
       or(
         eq(user.email, TEST_EMAIL),
-        eq(user.email, EDITOR_EMAIL),
+        eq(user.email, SECOND_ADMIN_EMAIL),
         eq(user.email, CUSTOMER_EMAIL)
       )
     );
@@ -155,10 +145,10 @@ test("signing in issues a session cookie and the session is retrievable", async 
   });
   expect(session.status).toBe(200);
   const payload = (await session.json()) as {
-    user?: { email?: string; role?: string };
+    user?: { email?: string; isAdmin?: boolean };
   } | null;
   expect(payload?.user?.email).toBe(TEST_EMAIL);
-  expect(payload?.user?.role).toBe("admin");
+  expect(payload?.user?.isAdmin).toBe(true);
 });
 
 test("the session cookie unlocks the protected admin surface", async () => {
@@ -183,12 +173,22 @@ test("the session cookie unlocks the protected admin surface", async () => {
     JSON.parse(await anonymousNavigation.text()),
     {}
   ) as { __furinRedirect?: string };
-  expect(anonymousNavigationData.__furinRedirect).toBe("/login");
+  expect(anonymousNavigationData.__furinRedirect).toBe("/admin/login");
 
   const loginNavigation = await fetchWhenReady(
     "/admin/_furin/data?path=%2Flogin"
   );
   expect(loginNavigation.status).toBe(200);
+
+  const loginPage = await fetchWhenReady("/admin/login", {
+    headers: { accept: "text/html" },
+  });
+  expect(loginPage.status).toBe(200);
+  const loginLogo = await fetchWhenReady(
+    "/admin/public/indian-coffee-logo.webp"
+  );
+  expect(loginLogo.status).toBe(200);
+  expect(loginLogo.headers.get("content-type")).toContain("image/webp");
 
   // Avec session, l'espace admin (HTML) se charge.
   const authedHtml = await fetchWhenReady("/admin", {
@@ -238,10 +238,11 @@ test("the session cookie unlocks the protected admin surface", async () => {
   expect(missingItem.status).toBe(404);
 });
 
-// Le rôle `editor` est celui de l'équipe de salle : il gère le service et la
-// carte, mais jamais les comptes.
-test("an editor reaches the service screens but not account management", async () => {
-  const cookieHeader = await signInCookie(EDITOR_EMAIL, EDITOR_PASSWORD);
+test("another admin reaches account management", async () => {
+  const cookieHeader = await signInCookie(
+    SECOND_ADMIN_EMAIL,
+    SECOND_ADMIN_PASSWORD
+  );
 
   const dashboard = await fetchWhenReady("/admin", {
     headers: { accept: "text/html", Cookie: cookieHeader },
@@ -254,28 +255,24 @@ test("an editor reaches the service screens but not account management", async (
   });
   expect(menu.status).toBe(200);
 
-  // La gestion des comptes reste réservée aux administrateurs.
   const users = await fetchWhenReady("/api/admin/users", {
     headers: { Cookie: cookieHeader },
   });
-  expect(users.status).toBe(403);
+  expect(users.status).toBe(200);
 
   const usersPage = await fetchWhenReady("/admin/users", {
     headers: { accept: "text/html", Cookie: cookieHeader },
     redirect: "manual",
   });
-  expect(usersPage.status).toBe(302);
-  expect(usersPage.headers.get("location")?.endsWith("/admin/forbidden")).toBe(
-    true
-  );
+  expect(usersPage.status).toBe(200);
 });
 
-test("a new account defaults to customer and reaches the forbidden page", async () => {
+test("an account without admin access returns to the login page", async () => {
   const [customer] = await db
-    .select({ role: user.role })
+    .select({ isAdmin: user.isAdmin })
     .from(user)
     .where(eq(user.email, CUSTOMER_EMAIL));
-  expect(customer?.role).toBe("customer");
+  expect(customer?.isAdmin).toBe(false);
 
   const cookieHeader = await signInCookie(CUSTOMER_EMAIL, CUSTOMER_PASSWORD);
   const dashboard = await fetchWhenReady("/admin", {
@@ -283,7 +280,7 @@ test("a new account defaults to customer and reaches the forbidden page", async 
     redirect: "manual",
   });
   expect(dashboard.status).toBe(302);
-  expect(dashboard.headers.get("location")?.endsWith("/admin/forbidden")).toBe(
+  expect(dashboard.headers.get("location")?.endsWith("/admin/login")).toBe(
     true
   );
 
@@ -301,7 +298,7 @@ test("a new account defaults to customer and reaches the forbidden page", async 
     JSON.parse(await customerNavigation.text()),
     {}
   ) as { __furinRedirect?: string };
-  expect(customerNavigationData.__furinRedirect).toBe("/forbidden");
+  expect(customerNavigationData.__furinRedirect).toBe("/admin/login");
 
   const forbidden = await fetchWhenReady(
     "/admin/_furin/data?path=%2Fforbidden"

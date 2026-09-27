@@ -11,8 +11,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   id: text("id").primaryKey(),
   image: text("image"),
+  isAdmin: boolean("is_admin").default(false).notNull(),
   name: text("name").notNull(),
-  role: text("role").default("customer").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
