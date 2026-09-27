@@ -1,6 +1,8 @@
 import { defineRoute } from "@teyik0/furin";
 import { Clock3Icon, MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
+import { env } from "@/api/lib/env";
 import type { SiteContent } from "@/api/modules/content/model";
+import { GoogleMap } from "@/components/public/google-map";
 import { OpenStatus } from "@/components/public/open-status";
 import { ReservationForm } from "@/components/public/reservation-form";
 import { publicImageSources } from "@/components/public/responsive-image";
@@ -14,7 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Toaster } from "@/components/ui/sonner";
 import { api } from "@/lib/client";
-import { appUrl, headLinks, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
@@ -36,13 +38,13 @@ export const route = defineRoute()
     return { calendar };
   })
   .head(() => ({
-    links: headLinks({ href: `${appUrl}/contact`, rel: "canonical" }),
+    links: headLinks({ href: `${env.APP_URL}/contact`, rel: "canonical" }),
     meta: socialMeta({
       description:
         "Demandez une table chez Indian Coffee à Savigny-le-Temple : créneaux disponibles, horaires et itinéraire.",
-      image: `${appUrl}/public/cover.webp`,
+      image: `${env.APP_URL}/public/cover.webp`,
       title: "Réserver une table · Indian Coffee",
-      url: `${appUrl}/contact`,
+      url: `${env.APP_URL}/contact`,
     }),
   }))
   .page(
@@ -234,20 +236,10 @@ function ContactShell({
               </CardContent>
             </Card>
 
-            <a
-              className="group relative flex min-h-60 flex-col justify-between gap-12 overflow-hidden bg-tamarind p-7 text-paper transition hover:shadow-lift"
-              href={mapUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="font-display text-3xl">
-                Afficher l’itinéraire
-              </span>
-              <span className="text-paper/70">
-                Ouvre Google Maps dans un nouvel onglet. Aucune carte tierce
-                n’est chargée sur cette page.
-              </span>
-            </a>
+            <GoogleMap
+              address={`${addressLine}, ${postalCode} ${city}`}
+              mapUrl={mapUrl}
+            />
           </div>
         </div>
       </Section>

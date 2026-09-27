@@ -3,8 +3,6 @@ import { PublicFooter } from "@/components/public/public-footer";
 import { PublicHeader } from "@/components/public/public-header";
 import { PortalScope } from "@/components/ui/portal-scope";
 import { api } from "@/lib/client";
-import { appUrl } from "@/lib/head";
-import { jsonLdScript, restaurantJsonLd } from "@/lib/structured-data";
 import "@/styles/public.css";
 
 export const route = defineRootRoute()
@@ -20,10 +18,7 @@ export const route = defineRootRoute()
         status: error.status,
       });
     }
-    return {
-      ...content,
-      jsonLd: jsonLdScript(restaurantJsonLd(content, appUrl)),
-    };
+    return content;
   })
   .layout(
     ({ children, params: _params, path: _path, query: _query, ...content }) => (

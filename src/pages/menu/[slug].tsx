@@ -1,10 +1,11 @@
 import { defineRoute } from "@teyik0/furin";
 import * as v from "valibot";
+import { env } from "@/api/lib/env";
 import { MenuView } from "@/components/public/menu-view";
 import { api } from "@/lib/client";
-import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
 import { routeParams } from "@/lib/route-params";
-import { breadcrumbJsonLd, jsonLdScript } from "@/lib/structured-data";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
@@ -30,37 +31,38 @@ export const route = defineRoute()
     return {
       categories,
       description,
-      jsonLd: jsonLdScript(
-        breadcrumbJsonLd(
-          [
-            { name: "Accueil", path: "/" },
-            { name: "La carte", path: "/menu" },
-            { name: title, path: `/menu/${slug}` },
-          ],
-          appUrl
-        )
-      ),
       slug,
       title,
     };
   })
-  .head(({ title, description, slug, jsonLd }) => ({
+  .head(({ title, description, slug }) => ({
     links: headLinks({
-      href: `${appUrl}/menu/${slug}`,
+      href: `${env.APP_URL}/menu/${slug}`,
       rel: "canonical",
     }),
     meta: socialMeta({
       description:
         description ||
         `Découvrez notre sélection « ${title} » chez Indian Coffee à Savigny-le-Temple.`,
-      image: `${appUrl}/public/thali.webp`,
+      image: `${env.APP_URL}/public/thali.webp`,
       title: `${title} · Indian Coffee`,
-      url: `${appUrl}/menu/${slug}`,
+      url: `${env.APP_URL}/menu/${slug}`,
     }),
-    scripts: headScripts({
-      children: jsonLd,
-      type: "application/ld+json",
-    }),
+    scripts: [
+      {
+        children: JSON.stringify(
+          breadcrumbJsonLd(
+            [
+              { name: "Accueil", path: "/" },
+              { name: "La carte", path: "/menu" },
+              { name: title, path: `/menu/${slug}` },
+            ],
+            env.APP_URL
+          )
+        ).replaceAll("<", "\\u003c"),
+        type: "application/ld+json",
+      },
+    ],
   }))
   .page(({ categories, title, description }) => (
     <>

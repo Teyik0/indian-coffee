@@ -28,11 +28,11 @@ export const auth = betterAuth({
     max: 100,
     window: 60,
   },
-  secret: env.BETTER_AUTH_SECRET as string,
+  secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     google: {
-      clientId: env.GOOGLE_CLIENT_ID as string,
-      clientSecret: env.GOOGLE_CLIENT_SECRET as string,
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
   },
 });

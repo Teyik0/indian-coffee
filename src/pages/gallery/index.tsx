@@ -1,10 +1,11 @@
 import { defineRoute } from "@teyik0/furin";
 import type { ReactNode } from "react";
+import { env } from "@/api/lib/env";
 import { GalleryView } from "@/components/public/gallery-view";
 import { publicImageSources } from "@/components/public/responsive-image";
 import { Section, SectionHeader } from "@/components/public/section";
 import { api } from "@/lib/client";
-import { appUrl, headLinks, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
@@ -50,13 +51,13 @@ export const route = defineRoute()
     };
   })
   .head(() => ({
-    links: headLinks({ href: `${appUrl}/gallery`, rel: "canonical" }),
+    links: headLinks({ href: `${env.APP_URL}/gallery`, rel: "canonical" }),
     meta: socialMeta({
       description:
         "Les plats, la salle et le tandoor du restaurant Indian Coffee à Savigny-le-Temple.",
-      image: `${appUrl}/public/gallery-1.webp`,
+      image: `${env.APP_URL}/public/gallery-1.webp`,
       title: "Galerie · Indian Coffee",
-      url: `${appUrl}/gallery`,
+      url: `${env.APP_URL}/gallery`,
     }),
   }))
   .page(({ images }) => (

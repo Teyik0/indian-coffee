@@ -1,9 +1,10 @@
 import { defineRoute } from "@teyik0/furin";
+import { env } from "@/api/lib/env";
 import { MenuView } from "@/components/public/menu-view";
 import { publicImageSources } from "@/components/public/responsive-image";
 import { api } from "@/lib/client";
-import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
-import { jsonLdScript, menuJsonLd } from "@/lib/structured-data";
+import { headLinks, socialMeta } from "@/lib/head";
+import { menuJsonLd } from "@/lib/structured-data";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
@@ -33,20 +34,22 @@ export const route = defineRoute()
       ),
     };
   })
-  .head(({ categories, total }) => ({
-    links: headLinks({ href: `${appUrl}/menu`, rel: "canonical" }),
+  .head(({ categories, restaurantName, total }) => ({
+    links: headLinks({ href: `${env.APP_URL}/menu`, rel: "canonical" }),
     meta: socialMeta({
       description: `${total} plats indiens et sri-lankais préparés maison, à Savigny-le-Temple. Prix, régimes et niveaux d’épice.`,
-      image: `${appUrl}/public/thali.webp`,
+      image: `${env.APP_URL}/public/thali.webp`,
       title: "La carte · Indian Coffee",
-      url: `${appUrl}/menu`,
+      url: `${env.APP_URL}/menu`,
     }),
-    scripts: headScripts({
-      children: jsonLdScript(
-        menuJsonLd(categories, { restaurantName: "Indian Coffee" }, appUrl)
-      ),
-      type: "application/ld+json",
-    }),
+    scripts: [
+      {
+        children: JSON.stringify(
+          menuJsonLd(categories, { restaurantName }, env.APP_URL)
+        ).replaceAll("<", "\\u003c"),
+        type: "application/ld+json",
+      },
+    ],
   }))
   .page(({ categories }) => (
     <>

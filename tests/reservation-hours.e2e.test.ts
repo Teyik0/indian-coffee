@@ -155,8 +155,9 @@ describe("validation des réservations contre les horaires enregistrés", () => 
     const day = addDays(parisDayKey(new Date()), 5);
     await openingHoursService.upsertException({
       day,
-      isClosed: true,
+      kind: "CLOSED",
       label: "TEST-congés",
+      ranges: [],
     });
 
     const refused = await attempt(day, "19:30");
@@ -166,6 +167,47 @@ describe("validation des réservations contre les horaires enregistrés", () => 
       // Le motif saisi au back-office remonte jusqu'au client.
       expect(refused.message).toContain("TEST-congés");
     }
+  });
+
+  test("ouvre un jour off sur deux services sans rendre la coupure réservable", async () => {
+    const closedIsoDay = 7;
+    const week = await openingHoursService.getWeek();
+    await openingHoursService.replaceWeek(
+      week.map((weekday) => ({
+        dayOfWeek: weekday.isoDay,
+        isClosed: weekday.isoDay === closedIsoDay,
+        ranges:
+          weekday.isoDay === closedIsoDay
+            ? []
+            : [{ opensAt: "11:00", closesAt: "22:30" }],
+      }))
+    );
+
+    const day = nextIsoWeekday(closedIsoDay);
+    await openingHoursService.upsertException({
+      day,
+      kind: "OPENING",
+      label: "TEST-ouverture",
+      ranges: [
+        { opensAt: "12:00", closesAt: "14:30" },
+        { opensAt: "19:00", closesAt: "22:30" },
+      ],
+    });
+    const availability = await reservationService.getAvailability(day);
+    const times = availability.slots.map((slot) => slot.time);
+    expect(times).toContain("12:00");
+    expect(times).toContain("19:00");
+    expect(times).not.toContain("16:00");
+    expect((await attempt(day, "19:30")).ok).toBe(true);
+    expect((await attempt(day, "16:00")).ok).toBe(false);
+
+    await expect(
+      openingHoursService.upsertException({
+        day: nextIsoWeekday(1),
+        kind: "OPENING",
+        ranges: [{ opensAt: "12:00", closesAt: "14:30" }],
+      })
+    ).rejects.toBeInstanceOf(Response);
   });
 
   test("n'expose que des créneaux alignés sur la cadence configurée", async () => {

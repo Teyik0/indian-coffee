@@ -3,6 +3,7 @@ import {
   CheckCircle2Icon,
   CircleOffIcon,
   EyeOffIcon,
+  ImageOffIcon,
   PencilIcon,
   SearchIcon,
   TrashIcon,
@@ -47,6 +48,13 @@ import { api } from "@/lib/client";
 import { formatPriceRange, MENU_STATUS_LABELS } from "@/lib/format";
 
 const STATUS_ORDER: MenuStatus[] = ["AVAILABLE", "UNAVAILABLE", "HIDDEN"];
+const STATUS_FILTER_OPTIONS = [
+  { value: "ALL", label: "Tous les statuts" },
+  ...STATUS_ORDER.map((value) => ({
+    value,
+    label: MENU_STATUS_LABELS[value],
+  })),
+];
 
 function nextStatus(status: MenuStatus): MenuStatus {
   return status === "AVAILABLE" ? "UNAVAILABLE" : "AVAILABLE";
@@ -228,7 +236,13 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
               width={40}
             />
           ) : (
-            <span className="size-10 shrink-0 rounded-md bg-muted" />
+            <span
+              aria-label="Photo non disponible"
+              className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+              role="img"
+            >
+              <ImageOffIcon aria-hidden="true" className="size-5" />
+            </span>
           )}
           <span className="min-w-0">
             <AdminLink
@@ -406,6 +420,7 @@ function MenuManagerView({
         </InputGroup>
 
         <Select
+          items={STATUS_FILTER_OPTIONS}
           onValueChange={(value) =>
             setStatusFilter(value as MenuStatus | "ALL")
           }
@@ -416,10 +431,9 @@ function MenuManagerView({
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="ALL">Tous les statuts</SelectItem>
-              {STATUS_ORDER.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {MENU_STATUS_LABELS[status]}
+              {STATUS_FILTER_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectGroup>

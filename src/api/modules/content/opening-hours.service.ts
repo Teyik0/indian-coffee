@@ -139,11 +139,32 @@ function buildWeek(rows: (typeof openingHours.$inferSelect)[]): ResolvedDay[] {
   });
 }
 
-function applyException(
+function assertExceptionsCompatible(
+  week: WeeklyHoursInput,
+  exceptions: (typeof specialHours.$inferSelect)[]
+) {
+  for (const exception of exceptions) {
+    const weeklyDay = week[isoWeekday(exception.day) - 1];
+    if (exception.kind === "OPENING" && !weeklyDay?.isClosed) {
+      throw new Response(
+        `Supprimez d’abord l’ouverture exceptionnelle du ${exception.day} : ce jour ne sera plus fermé.`,
+        { status: 422 }
+      );
+    }
+    if (exception.kind === "MODIFIED" && weeklyDay?.isClosed) {
+      throw new Response(
+        `Supprimez d’abord les horaires modifiés du ${exception.day} : ce jour sera fermé.`,
+        { status: 422 }
+      );
+    }
+  }
+}
+
+export function applyException(
   base: ResolvedDay,
   exception: typeof specialHours.$inferSelect
 ): ResolvedDay {
-  if (exception.isClosed || !exception.opensAt || !exception.closesAt) {
+  if (exception.kind === "CLOSED") {
     return {
       ...base,
       exception: { label: exception.label },
@@ -155,13 +176,11 @@ function applyException(
     ...base,
     exception: { label: exception.label },
     isClosed: false,
-    ranges: [
-      {
-        closesAt: timeToMinutes(exception.closesAt),
-        label: exception.label,
-        opensAt: timeToMinutes(exception.opensAt),
-      },
-    ],
+    ranges: exception.ranges.map((range) => ({
+      closesAt: timeToMinutes(range.closesAt),
+      label: exception.label,
+      opensAt: timeToMinutes(range.opensAt),
+    })),
   };
 }
 
@@ -306,6 +325,11 @@ export const openingHoursService = {
   /** Remplace la grille hebdomadaire en une transaction. */
   replaceWeek(input: WeeklyHoursInput) {
     return db.transaction(async (tx) => {
+      const upcoming = await tx
+        .select()
+        .from(specialHours)
+        .where(gte(specialHours.day, parisDayKey(new Date())));
+      assertExceptionsCompatible(input, upcoming);
       await tx.delete(openingHours);
       const rows: (typeof openingHours.$inferInsert)[] = [];
       for (const entry of input) {
@@ -385,17 +409,32 @@ export const openingHoursService = {
 
   async upsertException(input: {
     day: string;
-    isClosed: boolean;
-    opensAt?: string | null;
-    closesAt?: string | null;
+    kind: "CLOSED" | "OPENING" | "MODIFIED";
+    ranges: Array<{ opensAt: string; closesAt: string }>;
     label?: string | null;
   }) {
+    const week = await this.getWeek();
+    const normallyClosed = week[isoWeekday(input.day) - 1]?.isClosed ?? true;
+    if (input.kind === "OPENING" && !normallyClosed) {
+      throw new Response(
+        "Une ouverture exceptionnelle exige un jour habituellement fermé.",
+        { status: 422 }
+      );
+    }
+    if (input.kind === "MODIFIED" && normallyClosed) {
+      throw new Response(
+        "Choisissez une ouverture exceptionnelle pour un jour habituellement fermé.",
+        { status: 422 }
+      );
+    }
     const values = {
-      closesAt: input.isClosed ? null : (input.closesAt ?? null),
       day: input.day,
-      isClosed: input.isClosed,
+      kind: input.kind,
       label: input.label ?? null,
-      opensAt: input.isClosed ? null : (input.opensAt ?? null),
+      ranges: input.ranges.map(({ opensAt, closesAt }) => ({
+        opensAt,
+        closesAt,
+      })),
     };
     const [row] = await db
       .insert(specialHours)

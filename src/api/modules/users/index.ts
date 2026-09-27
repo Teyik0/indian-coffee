@@ -8,9 +8,6 @@ import {
   UserParamsSchema,
 } from "./model";
 
-/**
- * La gestion des comptes est réservée aux administrateurs.
- */
 export const adminUsersRouter = new Elysia({
   name: "admin-users",
   prefix: "/api/admin/users",

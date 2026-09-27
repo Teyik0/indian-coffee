@@ -45,6 +45,18 @@ import {
   SPICE_LABELS,
 } from "@/lib/format";
 
+const STATUS_OPTIONS = (
+  ["AVAILABLE", "UNAVAILABLE", "HIDDEN"] as MenuStatus[]
+).map((value) => ({ value, label: MENU_STATUS_LABELS[value] }));
+
+const SPICE_OPTIONS = [
+  { value: "NONE", label: "Non précisé" },
+  ...(["MILD", "MEDIUM", "HOT"] as SpiceLevel[]).map((value) => ({
+    value,
+    label: SPICE_LABELS[value],
+  })),
+];
+
 interface VariantDraft {
   detail: string;
   id?: string;
@@ -458,6 +470,7 @@ function renderMenuItemForm({
               <Field>
                 <FieldLabel htmlFor="item-status">Statut</FieldLabel>
                 <Select
+                  items={STATUS_OPTIONS}
                   onValueChange={(value) => setStatus(value as MenuStatus)}
                   value={status}
                 >
@@ -466,11 +479,9 @@ function renderMenuItemForm({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {(
-                        ["AVAILABLE", "UNAVAILABLE", "HIDDEN"] as MenuStatus[]
-                      ).map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {MENU_STATUS_LABELS[value]}
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -501,6 +512,7 @@ function renderMenuItemForm({
               <Field>
                 <FieldLabel htmlFor="item-spice">Niveau d’épice</FieldLabel>
                 <Select
+                  items={SPICE_OPTIONS}
                   onValueChange={(value) =>
                     setSpiceLevel(value as SpiceLevel | "NONE")
                   }
@@ -511,14 +523,11 @@ function renderMenuItemForm({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="NONE">Non précisé</SelectItem>
-                      {(["MILD", "MEDIUM", "HOT"] as SpiceLevel[]).map(
-                        (value) => (
-                          <SelectItem key={value} value={value}>
-                            {SPICE_LABELS[value]}
-                          </SelectItem>
-                        )
-                      )}
+                      {SPICE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>

@@ -250,15 +250,16 @@ function DashboardPage({
 
           <Card className="admin-dashboard-side-card">
             <CardHeader>
-              <CardTitle>Fermetures à venir</CardTitle>
+              <CardTitle>Horaires exceptionnels à venir</CardTitle>
               <CardDescription>
-                Les réservations sont automatiquement refusées ces jours-là.
+                Ces horaires remplacent la grille hebdomadaire pour la date
+                indiquée.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               {upcomingExceptions.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
-                  Aucune fermeture exceptionnelle programmée.
+                  Aucun horaire exceptionnel programmé.
                 </p>
               ) : (
                 upcomingExceptions.map((exception) => (
@@ -268,9 +269,9 @@ function DashboardPage({
                   >
                     <span>{formatIsoDay(exception.day)}</span>
                     <span className="text-muted-foreground">
-                      {exception.isClosed
+                      {exception.kind === "CLOSED"
                         ? (exception.label ?? "Fermé")
-                        : `${exception.opensAt?.slice(0, 5)} — ${exception.closesAt?.slice(0, 5)}`}
+                        : `${exception.kind === "OPENING" ? "Ouverture · " : "Horaires modifiés · "}${exception.ranges.map((range) => `${range.opensAt.slice(0, 5)} — ${range.closesAt.slice(0, 5)}`).join(" · ")}`}
                     </span>
                   </div>
                 ))

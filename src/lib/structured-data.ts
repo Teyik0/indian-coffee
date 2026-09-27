@@ -1,12 +1,7 @@
 import type { SiteContent } from "@/api/modules/content/model";
 import type { MenuCategoryView } from "@/api/modules/menu/model";
 
-/**
- * Sous-ensemble réellement consommé par les générateurs. Le `head()` d'une page
- * de route racine ne reçoit que le loader de la racine : accepter cette forme
- * évite d'avoir à reconstruire un `SiteContent` complet côté page.
- */
-export type StructuredDataContent = Pick<
+type RestaurantContent = Pick<
   SiteContent,
   | "restaurantName"
   | "tagline"
@@ -37,15 +32,7 @@ function pad(minutes: number) {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-/**
- * Sans données structurées, un restaurant n'apparaît ni dans le panneau local de
- * Google ni dans les résultats enrichis. Les horaires proviennent de la base :
- * ils restent exacts après chaque modification au back-office.
- */
-export function restaurantJsonLd(
-  content: StructuredDataContent,
-  origin: string
-) {
+export function restaurantJsonLd(content: RestaurantContent, origin: string) {
   return {
     "@context": "https://schema.org",
     "@id": `${origin}/#restaurant`,
@@ -83,10 +70,9 @@ export function restaurantJsonLd(
   };
 }
 
-/** Carte complète : chaque plat devient un `MenuItem` avec son offre. */
 export function menuJsonLd(
   categories: MenuCategoryView[],
-  content: Pick<StructuredDataContent, "restaurantName">,
+  content: { restaurantName: string },
   origin: string
 ) {
   return {
@@ -111,7 +97,6 @@ export function menuJsonLd(
             price: (variant.priceCents / 100).toFixed(2),
             priceCurrency: "EUR",
           })),
-          suggestedAge: undefined,
         }))
       ),
       name: category.name,
@@ -135,12 +120,4 @@ export function breadcrumbJsonLd(
       position: index + 1,
     })),
   };
-}
-
-/**
- * Furin sérialise les balises `head` ; le JSON-LD passe donc par un script dont
- * le contenu est échappé pour ne pas pouvoir fermer la balise prématurément.
- */
-export function jsonLdScript(payload: unknown) {
-  return JSON.stringify(payload).replaceAll("<", "\\u003c");
 }

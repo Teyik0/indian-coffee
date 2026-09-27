@@ -62,15 +62,6 @@ export function formatLongDay(value: Date | string) {
   return longDayFormatter.format(new Date(value));
 }
 
-/**
- * Ramène une valeur de jour civil à `YYYY-MM-DD`. La même donnée n'a pas la
- * même forme selon le chemin emprunté : chaîne brute via HTTP, instant étendu
- * ou véritable `Date` via l'appel direct d'Eden côté serveur. Toute comparaison
- * de jours et toute borne de champ `date` doit passer par ici.
- *
- * Une `Date` issue de ce type de valeur porte minuit UTC du jour civil : la
- * découpe de son ISO donne donc bien le bon jour.
- */
 export function toIsoDay(value: string | Date) {
   return (value instanceof Date ? value.toISOString() : String(value)).slice(
     0,
@@ -78,12 +69,6 @@ export function toIsoDay(value: string | Date) {
   );
 }
 
-/**
- * Formate un jour civil. La valeur peut arriver sous deux formes : `2026-07-27`
- * tel qu'écrit en base, ou `2026-07-27T00:00:00.000Z` après passage par la
- * sérialisation de l'API. On ne garde que la partie date, sans quoi la
- * concaténation produit un instant invalide et `Intl` lève une `RangeError`.
- */
 export function formatIsoDay(day: string | Date) {
   return longDayFormatter.format(new Date(`${toIsoDay(day)}T12:00:00Z`));
 }
@@ -92,7 +77,6 @@ const relativeFormatter = new Intl.RelativeTimeFormat("fr-FR", {
   numeric: "auto",
 });
 
-/** « il y a 3 heures » : lisible dans un journal d'activité. */
 export function formatRelative(value: Date | string, now = new Date()) {
   const diffMs = new Date(value).getTime() - now.getTime();
   const diffMinutes = Math.round(diffMs / 60_000);
@@ -106,7 +90,6 @@ export function formatRelative(value: Date | string, now = new Date()) {
   return relativeFormatter.format(Math.round(diffHours / 24), "day");
 }
 
-/** Centimes → `"12,50 €"`, en évitant un import serveur côté client. */
 const priceFormatter = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   style: "currency",
@@ -116,7 +99,6 @@ export function formatPriceCents(priceCents: number) {
   return priceFormatter.format(priceCents / 100);
 }
 
-/** Fourchette de prix d'un plat à variantes multiples. */
 export function formatPriceRange(prices: number[]) {
   if (prices.length === 0) {
     return "—";

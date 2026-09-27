@@ -1,6 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
+import { env } from "@/api/lib/env";
 import type { SiteContent } from "@/api/modules/content/model";
-import { appUrl, headLinks, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "./root";
 
 /**
@@ -20,14 +21,14 @@ export const route = defineRoute()
   })
   .loader(async () => ({}))
   .head(() => ({
-    links: headLinks({ href: `${appUrl}/legal`, rel: "canonical" }),
+    links: headLinks({ href: `${env.APP_URL}/legal`, rel: "canonical" }),
     meta: [
       ...socialMeta({
         description:
           "Informations légales du restaurant Indian Coffee à Savigny-le-Temple.",
-        image: `${appUrl}/public/cover.webp`,
+        image: `${env.APP_URL}/public/cover.webp`,
         title: "Mentions légales · Indian Coffee",
-        url: `${appUrl}/legal`,
+        url: `${env.APP_URL}/legal`,
       }),
       { content: "index, follow", name: "robots" },
     ],

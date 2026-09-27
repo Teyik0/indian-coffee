@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -86,12 +87,13 @@ export const openingHours = pgTable(
 export const specialHours = pgTable(
   "special_hours",
   {
-    closesAt: time("closes_at"),
     day: date("day").notNull().unique(),
     id: uuid("id").defaultRandom().primaryKey(),
-    isClosed: boolean("is_closed").default(false).notNull(),
+    kind: text("kind", { enum: ["CLOSED", "OPENING", "MODIFIED"] }).notNull(),
     label: text("label"),
-    opensAt: time("opens_at"),
+    ranges: jsonb("ranges")
+      .$type<Array<{ opensAt: string; closesAt: string }>>()
+      .notNull(),
   },
   (table) => [index("special_hours_day_idx").on(table.day)]
 );

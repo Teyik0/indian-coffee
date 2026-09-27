@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { ResolvedDay } from "@/api/modules/content/opening-hours.service";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,8 +23,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client";
 import { formatIsoDay, toIsoDay } from "@/lib/format";
+import { firstOverlappingService } from "@/lib/opening-hours-validation";
 
 /** `key` distingue deux services aux mêmes horaires lors du réordonnancement. */
 interface RangeDraft {
@@ -39,12 +42,43 @@ interface DayDraft {
 }
 
 interface SpecialHour {
-  closesAt: string | null;
   day: string;
   id: string;
-  isClosed: boolean;
+  kind: "CLOSED" | "OPENING" | "MODIFIED";
   label: string | null;
-  opensAt: string | null;
+  ranges: Array<{ opensAt: string; closesAt: string }>;
+}
+
+function exceptionKindLabel(kind: SpecialHour["kind"]) {
+  if (kind === "CLOSED") {
+    return "Fermeture";
+  }
+  return kind === "OPENING" ? "Ouverture" : "Horaires modifiés";
+}
+
+function exceptionDescription(exception: SpecialHour) {
+  if (exception.kind === "CLOSED") {
+    return exception.label ?? "Fermé toute la journée";
+  }
+  const services = exception.ranges
+    .map(
+      (range) => `${range.opensAt.slice(0, 5)} — ${range.closesAt.slice(0, 5)}`
+    )
+    .join(" · ");
+  return exception.label ? `${services} · ${exception.label}` : services;
+}
+
+function weeklyDayNote(day: DayDraft | null) {
+  if (!day) {
+    return "Choisissez une date pour voir son horaire habituel.";
+  }
+  if (day.isClosed) {
+    return `${day.dayName} est habituellement fermé. Vous pouvez l’ouvrir exceptionnellement.`;
+  }
+  const services = day.ranges
+    .map((range) => `${range.opensAt}–${range.closesAt}`)
+    .join(" · ");
+  return `${day.dayName} est habituellement ouvert (${services}).`;
 }
 
 function minutesToInput(minutes: number) {
@@ -73,6 +107,28 @@ function toDraft(week: ResolvedDay[]): DayDraft[] {
   }));
 }
 
+function dayRangeError(day: DayDraft) {
+  if (day.isClosed) {
+    return null;
+  }
+  const missingRange = day.ranges.findIndex(
+    (range) => !(range.opensAt && range.closesAt)
+  );
+  if (missingRange !== -1) {
+    return `Service ${missingRange + 1} : renseignez les heures d’ouverture et de fermeture.`;
+  }
+  const invalidRange = day.ranges.findIndex(
+    (range) => range.opensAt >= range.closesAt
+  );
+  if (invalidRange !== -1) {
+    return `Service ${invalidRange + 1} : l’heure de fermeture doit suivre l’heure d’ouverture.`;
+  }
+  const overlappingRange = firstOverlappingService(day.ranges);
+  return overlappingRange === null
+    ? null
+    : `Service ${overlappingRange + 1} : l’ouverture doit suivre la fermeture du service précédent.`;
+}
+
 /**
  * L'écran des horaires était en lecture seule et le schéma ne pouvait même pas
  * exprimer un jour de fermeture. Les valeurs saisies ici gouvernent désormais la
@@ -95,12 +151,27 @@ function useHoursManager({
 
   const [newDay, setNewDay] = useState("");
   const [newLabel, setNewLabel] = useState("");
-  const [newClosed, setNewClosed] = useState(true);
-  const [newOpens, setNewOpens] = useState("11:00");
-  const [newCloses, setNewCloses] = useState("22:30");
+  const [newKind, setNewKind] = useState<SpecialHour["kind"]>("CLOSED");
+  const [newRanges, setNewRanges] = useState<RangeDraft[]>([
+    { closesAt: "", key: "initial", opensAt: "" },
+  ]);
   const [savingException, setSavingException] = useState(false);
 
   const dirty = JSON.stringify(days) !== baseline;
+  const selectedDay = newDay
+    ? days[
+        new Date(`${newDay}T12:00:00Z`).getUTCDay() === 0
+          ? 6
+          : new Date(`${newDay}T12:00:00Z`).getUTCDay() - 1
+      ]
+    : null;
+  const normallyClosed = selectedDay?.isClosed ?? false;
+  const exceptionRangeError = dayRangeError({
+    dayName: "Exception",
+    dayOfWeek: 0,
+    isClosed: newKind === "CLOSED",
+    ranges: newRanges,
+  });
 
   const saveWeek = useSync((input: { days: DayDraft[] }, options) =>
     api().admin.content.hours.put(
@@ -124,11 +195,10 @@ function useHoursManager({
   const saveException = useSync((input: Omit<SpecialHour, "id">, options) =>
     api().admin.content["special-hours"].put(
       {
-        closesAt: input.closesAt ?? "",
         day: input.day,
-        isClosed: input.isClosed,
+        kind: input.kind,
         label: input.label ?? "",
-        opensAt: input.opensAt ?? "",
+        ranges: input.ranges,
       },
       options
     )
@@ -141,6 +211,7 @@ function useHoursManager({
   );
 
   function updateDay(dayOfWeek: number, patch: Partial<DayDraft>) {
+    setError(null);
     setDays((current) =>
       current.map((day) =>
         day.dayOfWeek === dayOfWeek ? { ...day, ...patch } : day
@@ -153,6 +224,7 @@ function useHoursManager({
     index: number,
     patch: Partial<RangeDraft>
   ) {
+    setError(null);
     setDays((current) =>
       current.map((day) =>
         day.dayOfWeek === dayOfWeek
@@ -168,15 +240,9 @@ function useHoursManager({
   }
 
   async function submitWeek() {
-    const invalid = days.find(
-      (day) =>
-        !day.isClosed &&
-        day.ranges.some((range) => range.opensAt >= range.closesAt)
-    );
+    const invalid = days.find((day) => dayRangeError(day));
     if (invalid) {
-      setError(
-        `${invalid.dayName} : l’heure de fermeture doit suivre l’heure d’ouverture.`
-      );
+      setError(`${invalid.dayName} : ${dayRangeError(invalid)}`);
       return;
     }
 
@@ -186,7 +252,7 @@ function useHoursManager({
     setPending(false);
     if (requestError) {
       setError(
-        requestError && requestError.status !== 422
+        "message" in requestError.value
           ? requestError.value.message
           : "Les horaires n’ont pas été enregistrés."
       );
@@ -203,21 +269,36 @@ function useHoursManager({
       toast.error("Choisissez une date");
       return;
     }
+    if (
+      (newKind === "OPENING" && !normallyClosed) ||
+      (newKind === "MODIFIED" && normallyClosed)
+    ) {
+      toast.error(
+        "Ce type d’exception ne correspond pas à la grille hebdomadaire."
+      );
+      return;
+    }
+    if (newKind !== "CLOSED" && exceptionRangeError) {
+      toast.error(exceptionRangeError);
+      return;
+    }
     setSavingException(true);
     const { data, error: requestError } = await saveException({
-      closesAt: newClosed ? null : newCloses,
       day: newDay,
-      isClosed: newClosed,
+      kind: newKind,
       label: newLabel || null,
-      opensAt: newClosed ? null : newOpens,
+      ranges:
+        newKind === "CLOSED"
+          ? []
+          : newRanges.map(({ opensAt, closesAt }) => ({ opensAt, closesAt })),
     });
     setSavingException(false);
     if (requestError || !data) {
       toast.error("Enregistrement impossible", {
         description:
-          requestError && requestError.status !== 422
+          requestError && "message" in requestError.value
             ? requestError.value.message
-            : "La fermeture n’a pas été enregistrée.",
+            : "L’exception n’a pas été enregistrée.",
       });
       return;
     }
@@ -227,6 +308,8 @@ function useHoursManager({
     ]);
     setNewDay("");
     setNewLabel("");
+    setNewKind("CLOSED");
+    setNewRanges([{ closesAt: "", key: crypto.randomUUID(), opensAt: "" }]);
     toast.success("Date exceptionnelle enregistrée");
   }
 
@@ -251,19 +334,20 @@ function useHoursManager({
     dirty,
     error,
     exceptions,
-    newClosed,
-    newCloses,
+    newKind,
+    newRanges,
+    normallyClosed,
+    selectedDay,
+    exceptionRangeError,
     newDay,
     newLabel,
-    newOpens,
     pending,
     savingException,
     setDays,
-    setNewClosed,
-    setNewCloses,
+    setNewKind,
+    setNewRanges,
     setNewDay,
     setNewLabel,
-    setNewOpens,
     submitException,
     submitWeek,
     today,
@@ -286,19 +370,20 @@ function HoursManagerView({
   dirty,
   error,
   exceptions,
-  newClosed,
-  newCloses,
+  newKind,
+  newRanges,
+  normallyClosed,
+  selectedDay,
+  exceptionRangeError,
   newDay,
   newLabel,
-  newOpens,
   pending,
   savingException,
   setDays,
-  setNewClosed,
-  setNewCloses,
+  setNewKind,
+  setNewRanges,
   setNewDay,
   setNewLabel,
-  setNewOpens,
   submitException,
   submitWeek,
   today,
@@ -355,6 +440,11 @@ function HoursManagerView({
                       key={range.key}
                     >
                       <Input
+                        aria-describedby={
+                          dayRangeError(day)
+                            ? `day-ranges-error-${day.dayOfWeek}`
+                            : undefined
+                        }
                         aria-label={`${day.dayName} — ouverture ${index + 1}`}
                         className="w-32"
                         onChange={(event) =>
@@ -368,6 +458,11 @@ function HoursManagerView({
                       />
                       <span className="text-muted-foreground">—</span>
                       <Input
+                        aria-describedby={
+                          dayRangeError(day)
+                            ? `day-ranges-error-${day.dayOfWeek}`
+                            : undefined
+                        }
                         aria-label={`${day.dayName} — fermeture ${index + 1}`}
                         className="w-32"
                         onChange={(event) =>
@@ -397,6 +492,15 @@ function HoursManagerView({
                       ) : null}
                     </div>
                   ))}
+                  {dayRangeError(day) ? (
+                    <p
+                      className="text-destructive text-sm"
+                      id={`day-ranges-error-${day.dayOfWeek}`}
+                      role="alert"
+                    >
+                      {dayRangeError(day)}
+                    </p>
+                  ) : null}
                   {day.ranges.length < 3 ? (
                     <Button
                       className="self-start"
@@ -405,9 +509,9 @@ function HoursManagerView({
                           ranges: [
                             ...day.ranges,
                             {
-                              closesAt: "22:30",
-                              key: `${day.dayOfWeek}-${day.ranges.length}-new`,
-                              opensAt: "19:00",
+                              closesAt: "",
+                              key: crypto.randomUUID(),
+                              opensAt: "",
                             },
                           ],
                         })
@@ -428,7 +532,7 @@ function HoursManagerView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Fermetures exceptionnelles</CardTitle>
+          <CardTitle>Horaires exceptionnels</CardTitle>
           <CardDescription>
             Jours fériés, congés, horaires particuliers. Ces dates prennent le
             pas sur la grille hebdomadaire.
@@ -451,13 +555,16 @@ function HoursManagerView({
                       {formatIsoDay(exception.day)}
                     </span>
                     <span className="block text-muted-foreground text-xs">
-                      {exception.isClosed
-                        ? (exception.label ?? "Fermé toute la journée")
-                        : `${exception.opensAt?.slice(0, 5)} — ${exception.closesAt?.slice(0, 5)}${
-                            exception.label ? ` · ${exception.label}` : ""
-                          }`}
+                      {exceptionDescription(exception)}
                     </span>
                   </span>
+                  <Badge
+                    variant={
+                      exception.kind === "CLOSED" ? "outline" : "secondary"
+                    }
+                  >
+                    {exceptionKindLabel(exception.kind)}
+                  </Badge>
                   <Button
                     aria-label={`Supprimer la date du ${exception.day}`}
                     onClick={() => deleteException(exception.id)}
@@ -472,6 +579,12 @@ function HoursManagerView({
           )}
 
           <FieldGroup>
+            {dirty ? (
+              <p className="text-muted-foreground text-sm">
+                Enregistrez d’abord la grille hebdomadaire pour créer une
+                exception sur la bonne base.
+              </p>
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="exception-day">Date</FieldLabel>
@@ -479,9 +592,29 @@ function HoursManagerView({
                   date={newDay ? new Date(`${newDay}T00:00:00`) : undefined}
                   id="exception-day"
                   minDate={new Date(`${today}T00:00:00`)}
-                  onDateChange={(date) =>
-                    setNewDay(date ? localIsoDay(date) : "")
-                  }
+                  onDateChange={(date) => {
+                    const day = date ? localIsoDay(date) : "";
+                    const existing = exceptions.find(
+                      (entry) => toIsoDay(entry.day) === day
+                    );
+                    setNewDay(day);
+                    setNewKind(existing?.kind ?? "CLOSED");
+                    setNewLabel(existing?.label ?? "");
+                    setNewRanges(
+                      existing?.ranges.length
+                        ? existing.ranges.map((range) => ({
+                            ...range,
+                            key: crypto.randomUUID(),
+                          }))
+                        : [
+                            {
+                              closesAt: "",
+                              key: crypto.randomUUID(),
+                              opensAt: "",
+                            },
+                          ]
+                    );
+                  }}
                   placeholder="Choisir une date"
                 />
               </Field>
@@ -499,42 +632,135 @@ function HoursManagerView({
               </Field>
             </div>
 
-            <Field orientation="horizontal">
-              <Switch
-                checked={newClosed}
-                id="exception-closed"
-                onCheckedChange={(checked) => setNewClosed(Boolean(checked))}
-              />
-              <FieldLabel htmlFor="exception-closed">
-                Fermé toute la journée
-              </FieldLabel>
+            <p className="text-muted-foreground text-sm">
+              {weeklyDayNote(selectedDay ?? null)}
+            </p>
+            <Field>
+              <FieldLabel>Type d’exception</FieldLabel>
+              <Tabs
+                onValueChange={(value) =>
+                  setNewKind(value as SpecialHour["kind"])
+                }
+                value={newKind}
+              >
+                <TabsList>
+                  <TabsTrigger value="CLOSED">Fermeture</TabsTrigger>
+                  {normallyClosed ? (
+                    <TabsTrigger value="OPENING">
+                      Ouverture exceptionnelle
+                    </TabsTrigger>
+                  ) : (
+                    <TabsTrigger value="MODIFIED">
+                      Horaires modifiés
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </Tabs>
             </Field>
 
-            {newClosed ? null : (
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  aria-label="Ouverture exceptionnelle"
-                  className="w-32"
-                  onChange={(event) => setNewOpens(event.currentTarget.value)}
-                  step="900"
-                  type="time"
-                  value={newOpens}
-                />
-                <span className="text-muted-foreground">—</span>
-                <Input
-                  aria-label="Fermeture exceptionnelle"
-                  className="w-32"
-                  onChange={(event) => setNewCloses(event.currentTarget.value)}
-                  step="900"
-                  type="time"
-                  value={newCloses}
-                />
-              </div>
+            {newKind === "CLOSED" ? null : (
+              <Field>
+                <FieldLabel>Services de cette date</FieldLabel>
+                <div className="flex flex-col gap-2">
+                  {newRanges.map((range, index) => (
+                    <div
+                      className="flex flex-wrap items-center gap-2"
+                      key={range.key}
+                    >
+                      <Input
+                        aria-label={`Service ${index + 1} — ouverture`}
+                        className="w-32"
+                        onChange={(event) =>
+                          setNewRanges((current) =>
+                            current.map((entry, entryIndex) =>
+                              entryIndex === index
+                                ? {
+                                    ...entry,
+                                    opensAt: event.currentTarget.value,
+                                  }
+                                : entry
+                            )
+                          )
+                        }
+                        step="900"
+                        type="time"
+                        value={range.opensAt}
+                      />
+                      <span className="text-muted-foreground">—</span>
+                      <Input
+                        aria-label={`Service ${index + 1} — fermeture`}
+                        className="w-32"
+                        onChange={(event) =>
+                          setNewRanges((current) =>
+                            current.map((entry, entryIndex) =>
+                              entryIndex === index
+                                ? {
+                                    ...entry,
+                                    closesAt: event.currentTarget.value,
+                                  }
+                                : entry
+                            )
+                          )
+                        }
+                        step="900"
+                        type="time"
+                        value={range.closesAt}
+                      />
+                      {newRanges.length > 1 ? (
+                        <Button
+                          aria-label={`Retirer le service ${index + 1}`}
+                          onClick={() =>
+                            setNewRanges((current) =>
+                              current.filter(
+                                (_, entryIndex) => entryIndex !== index
+                              )
+                            )
+                          }
+                          size="icon-sm"
+                          variant="ghost"
+                        >
+                          <TrashIcon className="text-destructive" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))}
+                  {exceptionRangeError ? (
+                    <p className="text-destructive text-sm" role="alert">
+                      {exceptionRangeError}
+                    </p>
+                  ) : null}
+                  {newRanges.length < 3 ? (
+                    <Button
+                      className="self-start"
+                      onClick={() =>
+                        setNewRanges((current) => [
+                          ...current,
+                          {
+                            closesAt: "",
+                            key: crypto.randomUUID(),
+                            opensAt: "",
+                          },
+                        ])
+                      }
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      Ajouter un service
+                    </Button>
+                  ) : null}
+                </div>
+              </Field>
             )}
 
             <Button
               className="self-start"
-              disabled={savingException}
+              disabled={
+                savingException ||
+                dirty ||
+                !newDay ||
+                (newKind !== "CLOSED" && Boolean(exceptionRangeError))
+              }
               onClick={submitException}
               variant="outline"
             >

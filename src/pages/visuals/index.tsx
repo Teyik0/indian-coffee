@@ -1,8 +1,9 @@
 import { defineRoute } from "@teyik0/furin";
 import { ArrowDownIcon, ArrowRightIcon, SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { env } from "@/api/lib/env";
 import { publicImageSources } from "@/components/public/responsive-image";
-import { appUrl, headLinks, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "../root";
 
 const concepts = [
@@ -30,14 +31,14 @@ export const route = defineRoute()
   .config({ layout: rootRoute, mode: "isr", revalidate: 300 })
   .loader(() => ({}))
   .head(() => ({
-    links: headLinks({ href: `${appUrl}/visuals`, rel: "canonical" }),
+    links: headLinks({ href: `${env.APP_URL}/visuals`, rel: "canonical" }),
     meta: [
       ...socialMeta({
         description:
           "Trois directions artistiques proposées pour le site Indian Coffee.",
-        image: `${appUrl}/public/cover1.webp`,
+        image: `${env.APP_URL}/public/cover1.webp`,
         title: "Pistes visuelles · Indian Coffee",
-        url: `${appUrl}/visuals`,
+        url: `${env.APP_URL}/visuals`,
       }),
       { content: "noindex, nofollow", name: "robots" },
     ],

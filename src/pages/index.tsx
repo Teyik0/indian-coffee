@@ -8,6 +8,7 @@ import {
   UtensilsIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { env } from "@/api/lib/env";
 import type { OpenState, SiteContent } from "@/api/modules/content/model";
 import type { GalleryImage } from "@/api/modules/gallery/model";
 import type { MenuCategoryView } from "@/api/modules/menu/model";
@@ -20,7 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/client";
 import { formatPriceRange, SPICE_LABELS } from "@/lib/format";
-import { appUrl, headLinks, headScripts, socialMeta } from "@/lib/head";
+import { headLinks, socialMeta } from "@/lib/head";
+import { restaurantJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import { route as rootRoute } from "./root";
 
@@ -153,23 +155,27 @@ export const route = defineRoute()
       signatures: collectSignatures(menuResult.data),
     };
   })
-  .head(({ jsonLd }) => ({
+  .head((content) => ({
     links: headLinks(
       { href: "/public/favicon.webp", rel: "icon", type: "image/webp" },
-      { href: appUrl, rel: "canonical" }
+      { href: env.APP_URL, rel: "canonical" }
     ),
     meta: socialMeta({
       description:
         "Cuisine indienne et sri-lankaise faite maison à Savigny-le-Temple. Carte, horaires et demande de réservation en ligne.",
-      image: `${appUrl}/public/cover.webp`,
+      image: `${env.APP_URL}/public/cover.webp`,
       title: "Indian Coffee · Restaurant indien à Savigny-le-Temple",
       type: "restaurant",
-      url: appUrl,
+      url: env.APP_URL,
     }),
-    scripts: headScripts({
-      children: jsonLd,
-      type: "application/ld+json",
-    }),
+    scripts: [
+      {
+        children: JSON.stringify(
+          restaurantJsonLd(content, env.APP_URL)
+        ).replaceAll("<", "\\u003c"),
+        type: "application/ld+json",
+      },
+    ],
   }))
   .page(
     ({

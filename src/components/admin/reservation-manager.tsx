@@ -97,11 +97,13 @@ function useReservationManager(initialResult: ListResult) {
   const [loading, setLoading] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
       activeRequest.current?.abort();
       clearTimeout(loadingTimer.current ?? undefined);
+      clearTimeout(searchTimer.current ?? undefined);
     },
     []
   );
@@ -188,8 +190,19 @@ function useReservationManager(initialResult: ListResult) {
 
   async function changeView(next: string) {
     const key = next as ViewKey;
+    clearTimeout(searchTimer.current ?? undefined);
     setView(key);
     await fetchPage(key, 1, search);
+  }
+
+  function changeSearch(term: string) {
+    setSearch(term);
+    activeRequest.current?.abort();
+    clearTimeout(searchTimer.current ?? undefined);
+    searchTimer.current = setTimeout(() => {
+      searchTimer.current = null;
+      fetchPage(view, 1, term);
+    }, 350);
   }
 
   function changeStatus(
@@ -217,11 +230,8 @@ function useReservationManager(initialResult: ListResult) {
     });
   }
 
-  async function submitSearch() {
-    await fetchPage(view, 1, search);
-  }
-
   async function changePage(page: number) {
+    clearTimeout(searchTimer.current ?? undefined);
     await fetchPage(view, page, search);
   }
 
@@ -354,13 +364,12 @@ function useReservationManager(initialResult: ListResult) {
 
   return {
     changePage,
+    changeSearch,
     changeView,
     columns,
     loading,
     result,
     search,
-    setSearch,
-    submitSearch,
     view,
   };
 }
@@ -375,13 +384,12 @@ export function ReservationManager({
 
 function ReservationManagerView({
   changePage,
+  changeSearch,
   changeView,
   columns,
   loading,
   result,
   search,
-  setSearch,
-  submitSearch,
   view,
 }: ReturnType<typeof useReservationManager>) {
   return (
@@ -407,28 +415,17 @@ function ReservationManagerView({
         </TabsList>
       </Tabs>
 
-      <form
-        className="flex flex-wrap items-center gap-3"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          await submitSearch();
-        }}
-      >
-        <InputGroup className="w-full sm:max-w-sm">
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label="Rechercher par nom, téléphone, email ou référence"
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder="Nom, téléphone, email, référence…"
-            value={search}
-          />
-        </InputGroup>
-        <Button size="sm" type="submit" variant="outline">
-          Rechercher
-        </Button>
-      </form>
+      <InputGroup className="w-full sm:max-w-sm">
+        <InputGroupAddon>
+          <SearchIcon />
+        </InputGroupAddon>
+        <InputGroupInput
+          aria-label="Rechercher par nom, téléphone, email ou référence"
+          onChange={(event) => changeSearch(event.currentTarget.value)}
+          placeholder="Nom, téléphone, email, référence…"
+          value={search}
+        />
+      </InputGroup>
 
       <DataTable
         columns={columns}

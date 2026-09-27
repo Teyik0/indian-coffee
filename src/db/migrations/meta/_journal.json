@@ -36,6 +36,13 @@
       "when": 1790512430404,
       "tag": "0004_jazzy_living_tribunal",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790518510368,
+      "tag": "0005_wandering_blazing_skull",
+      "breakpoints": true
     }
   ]
 }

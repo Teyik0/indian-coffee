@@ -1,6 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
+import { env } from "@/api/lib/env";
 import type { SiteContent } from "@/api/modules/content/model";
-import { appUrl, headLinks } from "@/lib/head";
+import { headLinks } from "@/lib/head";
 import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
@@ -12,7 +13,7 @@ export const route = defineRoute()
   })
   .loader(() => ({}))
   .head(() => ({
-    links: headLinks({ href: `${appUrl}/privacy`, rel: "canonical" }),
+    links: headLinks({ href: `${env.APP_URL}/privacy`, rel: "canonical" }),
     meta: [
       { title: "Politique de confidentialité · Indian Coffee" },
       {
@@ -170,11 +171,11 @@ function PrivacyPage({
         <h2 className="font-display text-heading">Cookies et traceurs</h2>
         <p className="mt-3 text-muted-foreground">
           Le site public ne dépose aucun cookie publicitaire ni de mesure
-          d’audience, et n’intègre aucune carte ni vidéo tierce : le lien vers
-          l’itinéraire ouvre Google Maps dans un nouvel onglet. Seul l’espace
-          d’administration utilise un cookie de session et un cookie de
-          préférence d’affichage, strictement nécessaires à son fonctionnement.
-          Aucun bandeau de consentement n’est donc requis.
+          d’audience. Sur la page de réservation, la carte Google Maps se charge
+          automatiquement. Google peut alors recevoir des données de navigation
+          et utiliser ses propres traceurs. Seul l’espace d’administration
+          utilise un cookie de session et un cookie de préférence d’affichage,
+          strictement nécessaires à son fonctionnement.
         </p>
       </section>
 

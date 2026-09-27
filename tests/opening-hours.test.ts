@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import * as v from "valibot";
 import {
   addDays,
   formatFrenchTime,
@@ -9,6 +10,11 @@ import {
   timeToMinutes,
 } from "@/api/lib/paris-time";
 import {
+  SpecialHoursSchema,
+  WeeklyHoursSchema,
+} from "@/api/modules/content/model";
+import {
+  applyException,
   groupWeekForDisplay,
   initialWeeklyHours,
   type ResolvedDay,
@@ -68,6 +74,57 @@ describe("conversions horaires parisiennes", () => {
     expect(minutesToTime(690)).toBe("11:30");
     expect(formatFrenchTime(690)).toBe("11h30");
     expect(timeToMinutes("22:30:00")).toBe(1350);
+  });
+});
+
+describe("validation des horaires exceptionnels", () => {
+  const base = { day: "2026-10-04", kind: "OPENING" as const };
+
+  test("accepte une ouverture en deux services séparés", () => {
+    expect(
+      v.safeParse(SpecialHoursSchema, {
+        ...base,
+        ranges: [
+          { opensAt: "12:00", closesAt: "14:30" },
+          { opensAt: "19:00", closesAt: "22:30" },
+        ],
+      }).success
+    ).toBe(true);
+  });
+
+  test("refuse des services chevauchants et une ouverture sans service", () => {
+    expect(
+      v.safeParse(SpecialHoursSchema, {
+        ...base,
+        ranges: [
+          { opensAt: "12:00", closesAt: "19:00" },
+          { opensAt: "18:00", closesAt: "22:30" },
+        ],
+      }).success
+    ).toBe(false);
+    expect(
+      v.safeParse(SpecialHoursSchema, { ...base, ranges: [] }).success
+    ).toBe(false);
+  });
+
+  test("une ouverture exceptionnelle remplace le jour fermé par deux plages", () => {
+    const resolved = applyException(day(7, [], "Dimanche"), {
+      id: crypto.randomUUID(),
+      day: "2026-10-04",
+      kind: "OPENING",
+      label: "Service spécial",
+      ranges: [
+        { opensAt: "12:00", closesAt: "14:30" },
+        { opensAt: "19:00", closesAt: "22:30" },
+      ],
+    });
+    expect(resolved.isClosed).toBe(false);
+    expect(
+      resolved.ranges.map((range) => [range.opensAt, range.closesAt])
+    ).toEqual([
+      [720, 870],
+      [1140, 1350],
+    ]);
   });
 });
 
@@ -140,5 +197,50 @@ describe("grille de départ du seed", () => {
       1, 2, 3, 4, 5, 6, 7,
     ]);
     expect(initialWeeklyHours.every((slot) => !slot.isClosed)).toBe(true);
+  });
+});
+
+describe("validation des services hebdomadaires", () => {
+  function parseMonday(ranges: Array<{ opensAt: string; closesAt: string }>) {
+    return v.safeParse(WeeklyHoursSchema, {
+      days: Array.from({ length: 7 }, (_, index) => ({
+        dayOfWeek: index + 1,
+        isClosed: index !== 0,
+        ranges: index === 0 ? ranges : [],
+      })),
+    });
+  }
+
+  test("refuse deux services qui se chevauchent", () => {
+    expect(
+      parseMonday([
+        { opensAt: "11:00", closesAt: "22:30" },
+        { opensAt: "19:00", closesAt: "22:30" },
+      ]).success
+    ).toBe(false);
+  });
+
+  test("accepte une coupure et deux services qui se touchent", () => {
+    expect(
+      parseMonday([
+        { opensAt: "11:00", closesAt: "14:30" },
+        { opensAt: "19:00", closesAt: "22:30" },
+      ]).success
+    ).toBe(true);
+    expect(
+      parseMonday([
+        { opensAt: "11:00", closesAt: "14:30" },
+        { opensAt: "14:30", closesAt: "22:30" },
+      ]).success
+    ).toBe(true);
+  });
+
+  test("refuse des services saisis hors ordre", () => {
+    expect(
+      parseMonday([
+        { opensAt: "19:00", closesAt: "22:30" },
+        { opensAt: "11:00", closesAt: "14:30" },
+      ]).success
+    ).toBe(false);
   });
 });

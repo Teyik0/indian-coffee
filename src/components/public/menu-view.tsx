@@ -1,7 +1,14 @@
-import { FlameIcon, PrinterIcon, SearchIcon, XIcon } from "lucide-react";
+import { FlameIcon, ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ChangeEvent, MouseEvent, ReactNode } from "react";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import type { MenuCategoryView } from "@/api/modules/menu/model";
+import {
+  Fragment,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useState,
+} from "react";
+import type { MenuCategoryView, MenuItemView } from "@/api/modules/menu/model";
+import { ResponsiveImage } from "@/components/public/responsive-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,10 +102,6 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
     }
   }, []);
 
-  const printMenu = useCallback(() => {
-    window.print();
-  }, []);
-
   const updateSearch = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setSearch(event.currentTarget.value);
   }, []);
@@ -169,16 +172,6 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
               );
             })}
           </div>
-
-          <Button
-            className="mt-4 w-full"
-            onClick={printMenu}
-            size="sm"
-            variant="outline"
-          >
-            <PrinterIcon data-icon="inline-start" />
-            Imprimer la carte
-          </Button>
         </aside>
 
         <div className="min-w-0">
@@ -284,64 +277,107 @@ function MenuSections({
           </div>
           <div className="grid gap-x-10 md:grid-cols-2">
             {section.items.map((item) => (
-              <article
-                className={cn(
-                  "madras-menu-item print-break-avoid border-border border-t py-5",
-                  item.status === "UNAVAILABLE" && "opacity-70"
-                )}
-                key={item.id}
-              >
-                <div className="flex items-start justify-between gap-5">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h5 className="font-semibold text-lg">{item.name}</h5>
-                      {item.status === "UNAVAILABLE" ? (
-                        // `destructive` plutôt qu'`outline` : le contraste du
-                        // badge sortant était trop faible pour être lu.
-                        <Badge variant="destructive">
-                          Indisponible aujourd’hui
-                        </Badge>
-                      ) : null}
-                    </div>
-                    {item.description ? (
-                      <p className="mt-1 text-muted-foreground text-sm">
-                        {item.description}
-                      </p>
-                    ) : null}
-                    {item.spiceLevel || item.dietaryFlags.length > 0 ? (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {item.spiceLevel ? (
-                          <Badge className="gap-1" variant="secondary">
-                            <FlameIcon className="size-3" />
-                            {SPICE_LABELS[item.spiceLevel]}
-                          </Badge>
-                        ) : null}
-                        {item.dietaryFlags.map((flag) => (
-                          <Badge key={flag} variant="outline">
-                            {flag}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="numeric shrink-0 text-right font-semibold">
-                    {item.variants.map((variant) => (
-                      <div className="flex justify-end gap-2" key={variant.id}>
-                        {variant.label ? (
-                          <span className="font-normal text-muted-foreground text-xs">
-                            {variant.label}
-                          </span>
-                        ) : null}
-                        <span>{formatPriceCents(variant.priceCents)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </article>
+              <MenuItemCard item={item} key={item.id} />
             ))}
           </div>
         </section>
       ))}
     </>
+  );
+}
+
+function MenuItemCard({ item }: { item: MenuItemView }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  return (
+    <article
+      className={cn(
+        "madras-menu-item print-break-avoid relative border-border border-t py-5",
+        item.status === "UNAVAILABLE" && "opacity-70"
+      )}
+      data-preview-open={previewOpen}
+    >
+      <div className="flex items-start justify-between gap-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h5 className="font-semibold text-lg">{item.name}</h5>
+            {item.media ? (
+              <Badge
+                className="gap-1 border-primary/25 text-primary"
+                variant="outline"
+              >
+                <ImageIcon aria-hidden="true" className="size-3" />
+                Photo
+              </Badge>
+            ) : null}
+            {item.status === "UNAVAILABLE" ? (
+              <Badge variant="destructive">Indisponible aujourd’hui</Badge>
+            ) : null}
+          </div>
+          {item.description ? (
+            <p className="mt-1 text-muted-foreground text-sm">
+              {item.description}
+            </p>
+          ) : null}
+          {item.spiceLevel || item.dietaryFlags.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {item.spiceLevel ? (
+                <Badge className="gap-1" variant="secondary">
+                  <FlameIcon className="size-3" />
+                  {SPICE_LABELS[item.spiceLevel]}
+                </Badge>
+              ) : null}
+              {item.dietaryFlags.map((flag) => (
+                <Badge key={flag} variant="outline">
+                  {flag}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="numeric grid shrink-0 grid-cols-[max-content_max-content] items-baseline justify-end gap-x-3 gap-y-1 font-semibold">
+          {item.variants.map((variant) => (
+            <Fragment key={variant.id}>
+              <span className="text-left font-normal text-muted-foreground text-xs">
+                {variant.label}
+              </span>
+              <span className="whitespace-nowrap text-right">
+                {formatPriceCents(variant.priceCents)}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+      </div>
+      {item.media ? (
+        <>
+          <button
+            aria-label={`Afficher la photo de ${item.name}`}
+            className="madras-menu-item-image-trigger print-hidden absolute inset-0 cursor-pointer"
+            onBlur={() => setPreviewOpen(false)}
+            onPointerUp={(event) => {
+              if (event.pointerType !== "mouse") {
+                setPreviewOpen((open) => !open);
+              }
+            }}
+            type="button"
+          />
+          <figure
+            aria-hidden="true"
+            className="madras-menu-item-preview print-hidden"
+          >
+            <ResponsiveImage
+              alt=""
+              className="size-full"
+              height={item.media.mediumHeight}
+              placeholder={item.media.placeholder}
+              sizes="(max-width: 640px) 90vw, 20rem"
+              src={item.media.mediumUrl}
+              srcSet={`${item.media.thumbUrl} ${item.media.thumbWidth}w, ${item.media.mediumUrl} ${item.media.mediumWidth}w`}
+              width={item.media.mediumWidth}
+            />
+          </figure>
+        </>
+      ) : null}
+    </article>
   );
 }

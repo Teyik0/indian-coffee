@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { boundedInt, boundedString, IsoDate } from "@/api/lib/validation";
+import { firstOverlappingService } from "@/lib/opening-hours-validation";
 import { UuidSchema, VersionSchema } from "../shared";
 import type { ResolvedDay } from "./opening-hours.service";
 
@@ -56,14 +57,20 @@ const HoursRangeSchema = v.pipe(
     "L’heure de fermeture doit suivre l’heure d’ouverture."
   )
 );
-const WeeklyDaySchema = v.object({
-  dayOfWeek: boundedInt(1, 7),
-  isClosed: v.boolean(),
-  ranges: v.pipe(
-    v.array(HoursRangeSchema),
-    v.maxLength(3, "Trois services par jour au maximum.")
-  ),
-});
+const WeeklyDaySchema = v.pipe(
+  v.object({
+    dayOfWeek: boundedInt(1, 7),
+    isClosed: v.boolean(),
+    ranges: v.pipe(
+      v.array(HoursRangeSchema),
+      v.maxLength(3, "Trois services par jour au maximum.")
+    ),
+  }),
+  v.check(
+    (day) => firstOverlappingService(day.ranges) === null,
+    "Les services doivent être dans l’ordre, sans chevauchement."
+  )
+);
 export const WeeklyHoursSchema = v.object({
   days: v.pipe(
     v.array(WeeklyDaySchema),
@@ -72,15 +79,24 @@ export const WeeklyHoursSchema = v.object({
 });
 export const SpecialHoursSchema = v.pipe(
   v.object({
-    closesAt: v.optional(v.union([TimeSchema, v.literal("")])),
     day: IsoDate,
-    isClosed: v.boolean(),
+    kind: v.picklist(["CLOSED", "OPENING", "MODIFIED"]),
     label: v.optional(boundedString(0, 120)),
-    opensAt: v.optional(v.union([TimeSchema, v.literal("")])),
+    ranges: v.pipe(
+      v.array(HoursRangeSchema),
+      v.maxLength(3, "Trois services par jour au maximum.")
+    ),
   }),
   v.check(
-    (input) => input.isClosed || Boolean(input.opensAt && input.closesAt),
-    "Renseignez les horaires exceptionnels ou cochez « fermé »."
+    (input) =>
+      input.kind === "CLOSED"
+        ? input.ranges.length === 0
+        : input.ranges.length > 0,
+    "Une fermeture ne comporte aucun service ; une ouverture en exige au moins un."
+  ),
+  v.check(
+    (input) => firstOverlappingService(input.ranges) === null,
+    "Les services doivent être dans l’ordre, sans chevauchement."
   )
 );
 export const SpecialHoursParamsSchema = v.object({ id: UuidSchema });

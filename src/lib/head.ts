@@ -9,11 +9,6 @@
  * homogène.
  */
 
-export const appUrl =
-  typeof window === "undefined"
-    ? (process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`)
-    : window.location.origin;
-
 export interface HeadLink {
   href: string;
   rel: string;
@@ -21,17 +16,6 @@ export interface HeadLink {
 }
 
 export function headLinks(...entries: HeadLink[]): HeadLink[] {
-  return entries;
-}
-
-export interface HeadScript {
-  children?: string;
-  src?: string;
-  type?: string;
-  [key: string]: string | undefined;
-}
-
-export function headScripts(...entries: HeadScript[]): HeadScript[] {
   return entries;
 }
 
