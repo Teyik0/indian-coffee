@@ -1,0 +1,304 @@
+tests/isomorphic-api.test.ts
+  s_eb4334a35ae091::t_b5ad018cd9c0aa 2-3,39,55-56,58-59,61-73,77,79
+  s_eb4334a35ae091::t_ceca6392c45b80 7-8
+  s_eb4334a35ae091::t_0c169dcdcabad6 9-11,15-17,19-23,80
+  s_eb4334a35ae091::t_073cd275879404 12,18,29,60
+  s_eb4334a35ae091::t_9b6ca9bc618241 13-14
+  s_eb4334a35ae091::t_fed388cedd03a0 57,74-76,78
+  s_08f1791a2eba07::t_2c3f843dca40aa 5-6
+src/api/modules/menu/service.ts
+  s_eb4334a35ae091::t_4d86982b7ad6ac 186-187,195-196,205-206,223-224,226,250-251,253-282,285-287,300-301,314,318,324-325,431,438-443,447-452,473-492,494-504,507-512,527-532
+  s_08f1791a2eba07::t_5a02c0a6ab2b06 3
+src/admin/reservations/[id].tsx
+  s_eb4334a35ae091::t_073cd275879404 22-23,26,28-33
+  s_eb4334a35ae091::t_f2e3458f068e6e 2,24-25,27
+  s_7b3aa322286683::t_aa3a05c2f97dbf 4,8,35,37,41-65
+.vercelignore
+  s_eb4334a35ae091::t_d100d87121d53b 1-11
+src/api/modules/reservations/service.ts
+  s_eb4334a35ae091::t_4d86982b7ad6ac 255,459-460
+  s_08f1791a2eba07::t_30529b0e107469 16,25,38,44,68-69,72,105,133-136,149-153,220-224,229,257,270,282,286-296,298-307,310-326,465-469,471-474,476-490,492,494-500,502-515
+src/pages/menu/index.tsx
+  s_722be10dd9d16b::t_c5e2b8183d0e14 20
+  s_eb4334a35ae091::t_073cd275879404 18
+src/db/schema/content.ts
+  s_08f1791a2eba07::t_c6463595878251 34
+src/admin/menu/[id].tsx
+  s_eb4334a35ae091::t_073cd275879404 22-23,26-32
+  s_eb4334a35ae091::t_f2e3458f068e6e 2,24-25
+  s_7b3aa322286683::t_aa3a05c2f97dbf 4,9,34,36,40-68
+src/api/modules/content/opening-hours.service.ts
+  s_08f1791a2eba07::t_c6463595878251 25,123,298
+  s_eb4334a35ae091::t_4d86982b7ad6ac 177-178,307-328,330-338,340-348,351-352,358-359,365-369,391-393,425
+  s_08f1791a2eba07::t_6e7ee126b1e9d2 299-300
+  s_eb4334a35ae091::t_8bd179b967e53d 394-396
+tests/sync.e2e.test.ts
+  s_eb4334a35ae091::t_c1914f79fd9b97 141,146-151,153-161,174
+  s_eb4334a35ae091::t_313bdbb7de706c 1-8,53-55,59-74,77-132
+  s_eb4334a35ae091::t_a6a8f80f63c79a 75-76
+  s_eb4334a35ae091::t_073cd275879404 145,152,162,188,195
+  s_08f1791a2eba07::t_31383b3d6dea00 133
+tests/admin-session.e2e.test.ts
+  s_08f1791a2eba07::t_c6463595878251 83
+  s_7b3aa322286683::t_b078f8c2028f66 227-255,257-266,268-269,295-301
+  s_7b3aa322286683::t_4bdb4b8c571f39 267
+  s_7b3aa322286683::t_a7105de27b0ef0 270-271
+  s_eb4334a35ae091::t_bfd158e3044b83 164,362
+  s_7b3aa322286683::t_2feaad27e7cc4b 272-281,283-294
+  s_7b3aa322286683::t_c00f0b34ea44a5 256,282
+src/components/admin/theme-toggle.tsx
+  s_08f1791a2eba07::t_c6463595878251 11
+src/admin/root.tsx
+  s_7b3aa322286683::t_22e3a62c6fb45d 32-36
+  s_eb4334a35ae091::t_d87e82074d59b4 2,13-20,22-25,27
+  s_eb4334a35ae091::t_9f2694b4cca873 42
+  s_7b3aa322286683::t_9210132d259df6 26,29-30,43-45
+src/admin/login.tsx
+  s_eb4334a35ae091::t_073cd275879404 16
+tests/opening-hours.test.ts
+  s_08f1791a2eba07::t_49273ddb62403b 62-63
+  s_08f1791a2eba07::t_c6463595878251 46,163
+biome.json
+  s_08f1791a2eba07::t_ebbba43e35616c 27,43-51,58-66,71-88
+  s_08f1791a2eba07::t_446a55f3080357 28-37
+  s_08f1791a2eba07::t_49273ddb62403b 38-42,52-57,67-70
+src/admin/users/index.tsx
+  s_7b3aa322286683::t_aa3a05c2f97dbf 3,5,51-67
+  s_eb4334a35ae091::t_073cd275879404 12-37,42-43
+  s_eb4334a35ae091::t_f2e3458f068e6e 2,38-41
+tsconfig.json
+  s_eb4334a35ae091::t_ceca6392c45b80 23
+src/components/admin/admin-shell.tsx
+  s_7b3aa322286683::t_6a7f91ea4d4ea6 138-141,207-208,213,229-230,286-287,301-303,322-323
+  s_eb4334a35ae091::t_d87e82074d59b4 1
+  s_6e8e04d813d0fd::t_cfa07371b4bb4b 15,205-206,209-212,214-217,294-300,305-321,324-325
+  s_eb4334a35ae091::t_69dc559b0efc1c 145,231-285,304
+  s_08f1791a2eba07::t_06e63fa8d0ff5c 136,143-144
+src/api/index.ts
+  s_eb4334a35ae091::t_924ec4dd812d07 63
+  s_08f1791a2eba07::t_de7bdac8b01b7a 23-24
+  s_eb4334a35ae091::t_c1f1c7d5ad07fb 20,25-62
+src/components/public/menu-view.tsx
+  s_08f1791a2eba07::t_c6463595878251 156
+src/components/public/responsive-image.tsx
+  s_08f1791a2eba07::t_c6463595878251 7
+src/components/ui/sidebar.tsx
+  s_08f1791a2eba07::t_c6463595878251 225
+tests/reservation-hours.e2e.test.ts
+  s_eb4334a35ae091::t_f35d9707b0cbdf 1-8
+  s_08f1791a2eba07::t_c6463595878251 135-144,160-168,172-179,185,255
+  s_eb4334a35ae091::t_25c031250210ce 77-80,235
+  s_08f1791a2eba07::t_3b338d87447d7c 50-54,107-118,193-204,208-218,228-234,240-248,270-281
+README.md
+  s_eb4334a35ae091::t_8cda5bdd2114aa 21,72,99-100,110-111
+  s_eb4334a35ae091::t_4a574727c862ac 109
+  s_eb4334a35ae091::t_27c4cd0542bd9a 20
+src/components/admin/content-form.tsx
+  s_08f1791a2eba07::t_7e697aeb720e67 220,222,224-225
+  s_08f1791a2eba07::t_3f5d5629fc7c3b 11,158-165,171,173-182,188,190-191
+  s_08f1791a2eba07::t_92680ab8b7b790 1-2,5-10,15-18,20,33,43-48,50-52,57-58,65-66,72,75-77,81,84-86,94-95,101-102,107,111-113,116,120-122,128-130,142-146,152-153,192-202,205-215,217-218,221,223,226-233,237-238,241,262-263,270-307,336-340,343-350,353-355,357-362,365-367,369-371,374-384,387-389,392-396,399-406,409-411,413-418,421-423,441-446,449-456,459-466,469-476,479-484,487-492,539-541,544-552,555-560,562-567,570-572,584-588,600-601
+  s_08f1791a2eba07::t_9b644229054003 3-4,19,324,341-342,351-352,363-364,372-373,385-386,397-398,407-408,419-420,429,447-448,457-458,467-468,477-478,485-486,527,542-543,553-554,568-569
+src/api/plugins/better-auth.plugin.ts
+  s_eb4334a35ae091::t_8473ae8f023d9f 68-70
+  s_08f1791a2eba07::t_6cb6f3da8667c1 66-67,71
+src/api/modules/gallery/service.ts
+  s_08f1791a2eba07::t_c6463595878251 141
+  s_eb4334a35ae091::t_4d86982b7ad6ac 55-59,64,85-86,97,104,116-117,290-298,302-306,318
+  s_08f1791a2eba07::t_8cf7e5755b4df5 3,136-140,142-144,147,307-317,319-331
+src/pages/root.tsx
+  s_722be10dd9d16b::t_c5e2b8183d0e14 19
+  s_eb4334a35ae091::t_6a569715af0889 23-39
+  s_eb4334a35ae091::t_0a2ca97ec94a87 2-3
+src/sync.ts
+  s_eb4334a35ae091::t_4d86982b7ad6ac 3-4,6,13,15
+src/pages/gallery/index.tsx
+  s_722be10dd9d16b::t_c5e2b8183d0e14 22,41
+  s_eb4334a35ae091::t_073cd275879404 18,31
+  s_08f1791a2eba07::t_cd241b358c5d33 93,96
+src/lib/client.ts
+  s_eb4334a35ae091::t_ba398541c972be 2
+  s_eb4334a35ae091::t_122d1dc512db35 14,21
+  s_eb4334a35ae091::t_25c031250210ce 19
+  s_eb4334a35ae091::t_8cda5bdd2114aa 17
+src/components/admin/media-upload-form.tsx
+  s_eb4334a35ae091::t_073cd275879404 52,62
+src/api/modules/content/model.ts
+  s_08f1791a2eba07::t_c6463595878251 118,133,135,137
+src/components/admin/reservation-manager.tsx
+  s_eb4334a35ae091::t_073cd275879404 99,156
+  s_eb4334a35ae091::t_ba398541c972be 1,86-96,98,100,107,109-112,114-116,118-120,122-125,128,132,151-155,157-169,183,185
+  s_eb4334a35ae091::t_f2e3458f068e6e 149-150
+src/admin/hours/index.tsx
+  s_eb4334a35ae091::t_073cd275879404 13-30,35-36,54
+  s_eb4334a35ae091::t_f2e3458f068e6e 2,31-34
+  s_7b3aa322286683::t_b29b5bff82492b 3,6,44-48
+src/styles/admin.css
+  s_7b3aa322286683::t_9210132d259df6 57
+src/pages/index.tsx
+  s_eb4334a35ae091::t_073cd275879404 38-39
+  s_722be10dd9d16b::t_c5e2b8183d0e14 42,45
+src/api/modules/content/service.ts
+  s_eb4334a35ae091::t_4d86982b7ad6ac 106-107,137-141,155-156
+  s_08f1791a2eba07::t_e679b8d0bdf228 3
+src/admin/menu/index.tsx
+  s_eb4334a35ae091::t_073cd275879404 12-16,18-32
+  s_eb4334a35ae091::t_f2e3458f068e6e 2
+  s_7b3aa322286683::t_d913140418c140 3,6,40-52
+scripts/seed.ts
+  s_08f1791a2eba07::t_3252535e315357 42-59,61-71,73-86,88-98,102-121,123-125,128-130,132-139,141-143,145-154,158,160-177,179-180,182-217,219-224,226
+  s_08f1791a2eba07::t_c6463595878251 181
+src/api/modules/gallery/model.ts
+  s_08f1791a2eba07::t_c6463595878251 59
+src/pages/contact/index.tsx
+  s_eb4334a35ae091::t_073cd275879404 29
+  s_722be10dd9d16b::t_c5e2b8183d0e14 33
+src/components/admin/reservation-detail.tsx
+  s_eb4334a35ae091::t_ba398541c972be 134-137
+  s_eb4334a35ae091::t_073cd275879404 138
+src/components/public/reservation-form.tsx
+  s_eb4334a35ae091::t_f2e3458f068e6e 174-175
+  s_eb4334a35ae091::t_073cd275879404 164
+  s_eb4334a35ae091::t_ba398541c972be 153-163
+src/db/migrations/0001_greedy_scarlet_spider.sql
+  s_08f1791a2eba07::t_446a55f3080357 47
+package.json
+  s_eb4334a35ae091::t_acc09eef05d0c2 21
+  s_eb4334a35ae091::t_c5d003d43b9dc5 33
+  s_eb4334a35ae091::t_3e03632ffd2b27 40
+src/admin/index.tsx
+  s_7b3aa322286683::t_7a549f1f7f3909 15,77-90,240
+  s_eb4334a35ae091::t_073cd275879404 46-64,68-69
+  s_eb4334a35ae091::t_f2e3458f068e6e 2,65-67,92-94
+  s_08f1791a2eba07::t_3640f7a554fe72 12
+src/components/admin/menu-item-form.tsx
+  s_eb4334a35ae091::t_073cd275879404 250
+  s_eb4334a35ae091::t_ba398541c972be 249
+  s_08f1791a2eba07::t_c6463595878251 64,306
+  s_eb4334a35ae091::t_f2e3458f068e6e 699-700
+src/admin/gallery/index.tsx
+  s_7b3aa322286683::t_b29b5bff82492b 3,7,40-48
+  s_eb4334a35ae091::t_073cd275879404 20-21,23-29,31-32,53
+  s_eb4334a35ae091::t_f2e3458f068e6e 2
+  s_eb4334a35ae091::t_cc19e3d3a74cef 22,30
+src/admin/content/index.tsx
+  s_eb4334a35ae091::t_073cd275879404 12-20
+  s_7b3aa322286683::t_d913140418c140 3,6,29-40
+  s_eb4334a35ae091::t_f2e3458f068e6e 2
+src/components/admin/menu-manager.tsx
+  s_eb4334a35ae091::t_f2e3458f068e6e 94-95,136-137
+  s_eb4334a35ae091::t_91177d2350913d 101,141
+  s_eb4334a35ae091::t_f73e671f5e03b7 1,82,96-99,102-115,138-139,142-150
+  s_eb4334a35ae091::t_073cd275879404 81,100,140
+  s_08f1791a2eba07::t_4f0967c9e82a27 153
+furin-env.d.ts
+  s_eb4334a35ae091::t_91177d2350913d 17-28
+src/admin/forbidden.tsx
+  s_eb4334a35ae091::t_073cd275879404 18
+scripts/smoke.ts
+  s_eb4334a35ae091::t_acc09eef05d0c2 1,6-8,11-36,38-63,68-83,88-89,127-129,134-137
+  s_eb4334a35ae091::t_ddbc50d5ca7382 2-5,9-10,90-105,131
+  s_08f1791a2eba07::t_49273ddb62403b 37
+  s_eb4334a35ae091::t_cc19e3d3a74cef 84-87
+  s_eb4334a35ae091::t_0d8bc72be0b676 64-67,124-126
+  s_eb4334a35ae091::t_fab5ddedbeb6a0 106-123
+  s_08f1791a2eba07::t_bb35356f4bf956 130,132-133,138
+src/api/modules/media/service.ts
+  s_08f1791a2eba07::t_c6463595878251 40
+  s_eb4334a35ae091::t_4d86982b7ad6ac 27-31,35
+  s_08f1791a2eba07::t_192bc18337d48b 2
+src/components/admin/users-manager.tsx
+  s_eb4334a35ae091::t_073cd275879404 183,185,187,189
+  s_eb4334a35ae091::t_ba398541c972be 179-182,184,186,188
+src/api/modules/menu/index.ts
+  s_08f1791a2eba07::t_c6463595878251 38
+  s_08f1791a2eba07::t_6064ae44a5b47e 1,5,36,54-55,65-66,75-76,86-87,97-98,107-108,118,128-129,139-140,149-153,163
+src/pages/menu/[slug].tsx
+  s_eb4334a35ae091::t_073cd275879404 21
+  s_722be10dd9d16b::t_c5e2b8183d0e14 25
+src/components/admin/hours-manager.tsx
+  s_eb4334a35ae091::t_ba398541c972be 169,171-173,175-184,186-192
+  s_08f1791a2eba07::t_c6463595878251 174
+  s_eb4334a35ae091::t_0817ce1873ad84 170
+  s_eb4334a35ae091::t_1cbe4875230d16 185
+  s_eb4334a35ae091::t_5d3052747e6ef0 193
+src/server.ts
+  s_08f1791a2eba07::t_c6463595878251 16
+  s_eb4334a35ae091::t_2f7d1a5b666bd4 17-28
+  s_59440143abd2e6::t_2504a91fb32972 29
+src/api/lib/db.ts
+  s_eb4334a35ae091::t_4d86982b7ad6ac 30-33
+src/components/admin/data-table.tsx
+  s_08f1791a2eba07::t_c6463595878251 27
+src/admin/reservations/index.tsx
+  s_eb4334a35ae091::t_f2e3458f068e6e 2
+  s_eb4334a35ae091::t_073cd275879404 12-13,15-26,28-29
+  s_eb4334a35ae091::t_cc19e3d3a74cef 14,27
+  s_7b3aa322286683::t_b29b5bff82492b 3,5,38-49
+src/components/admin/gallery-manager.tsx
+  s_eb4334a35ae091::t_073cd275879404 227,234,237,241
+  s_eb4334a35ae091::t_ba398541c972be 221-226,228-231,233,236
+src/components/ui/drawer.tsx
+  s_08f1791a2eba07::t_c6463595878251 122,124,126,128,130,132,134,136,138,140,142
+bun.lock
+  s_eb4334a35ae091::t_adbcc5e09340d9 14,21,488,798
+src/api/modules/gallery/index.ts
+  s_08f1791a2eba07::t_08fabcaa7a479d 1,5,29,49-50,59-60,69-70,80-81,90-91
+src/api/modules/reservations/index.ts
+  s_08f1791a2eba07::t_e0eaa3f5ecbe2b 1,5,19,32,40-44,53,80-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fe4c554b5683ec3f677e1fd94b5a410ffa8fd22",
+  "prompts": {},
+  "sessions": {
+    "s_08f1791a2eba07": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a11cd8-c81c-7451-8b5d-dfd2497e1325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_59440143abd2e6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ef82d0385ffecjU4irLjILScE1",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_6e8e04d813d0fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e46f-4d9c-7070-9c3e-42d43614f431",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_722be10dd9d16b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e497-63cb-7d82-89ad-3ba9eda91971",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_7b3aa322286683": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e495-9493-7340-8871-c7a99d6accff",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_eb4334a35ae091": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1056c-31df-7681-a2ed-9da20a8f938c",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
