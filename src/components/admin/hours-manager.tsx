@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import { PlusIcon, SaveIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -28,7 +27,6 @@ import { api } from "@/lib/client";
 import { formatIsoDay, toIsoDay } from "@/lib/format";
 import { firstOverlappingService } from "@/lib/opening-hours-validation";
 
-/** `key` distingue deux services aux mêmes horaires lors du réordonnancement. */
 interface RangeDraft {
   closesAt: string;
   key: string;
@@ -129,11 +127,6 @@ function dayRangeError(day: DayDraft) {
     : `Service ${overlappingRange + 1} : l’ouverture doit suivre la fermeture du service précédent.`;
 }
 
-/**
- * L'écran des horaires était en lecture seule et le schéma ne pouvait même pas
- * exprimer un jour de fermeture. Les valeurs saisies ici gouvernent désormais la
- * validation des réservations, le badge « ouvert maintenant » et le JSON-LD.
- */
 function useHoursManager({
   initialWeek,
   initialExceptions,
@@ -173,42 +166,31 @@ function useHoursManager({
     ranges: newRanges,
   });
 
-  const saveWeek = useSync((input: { days: DayDraft[] }, options) =>
-    api().admin.content.hours.put(
-      {
-        days: input.days.map((day) => ({
-          dayOfWeek: day.dayOfWeek,
-          isClosed: day.isClosed,
-          // `key` est un identifiant de rendu : il ne part pas au serveur.
-          ranges: day.isClosed
-            ? []
-            : day.ranges.map(({ opensAt, closesAt }) => ({
-                closesAt,
-                opensAt,
-              })),
-        })),
-      },
-      options
-    )
-  );
+  const saveWeek = (input: { days: DayDraft[] }) =>
+    api.content.hours.put({
+      days: input.days.map((day) => ({
+        dayOfWeek: day.dayOfWeek,
+        isClosed: day.isClosed,
 
-  const saveException = useSync((input: Omit<SpecialHour, "id">, options) =>
-    api().admin.content["special-hours"].put(
-      {
-        day: input.day,
-        kind: input.kind,
-        label: input.label ?? "",
-        ranges: input.ranges,
-      },
-      options
-    )
-  );
+        ranges: day.isClosed
+          ? []
+          : day.ranges.map(({ opensAt, closesAt }) => ({
+              closesAt,
+              opensAt,
+            })),
+      })),
+    });
 
-  const removeException = useSync((input: { id: string }, options) =>
-    api()
-      .admin.content["special-hours"]({ id: input.id })
-      .delete(undefined, options)
-  );
+  const saveException = (input: Omit<SpecialHour, "id">) =>
+    api.content["special-hours"].put({
+      day: input.day,
+      kind: input.kind,
+      label: input.label ?? "",
+      ranges: input.ranges,
+    });
+
+  const removeException = (input: { id: string }) =>
+    api.content["special-hours"]({ id: input.id }).delete(undefined);
 
   function updateDay(dayOfWeek: number, patch: Partial<DayDraft>) {
     setError(null);

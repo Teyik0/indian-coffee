@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { ElysiaStatus, problem } from "elysia";
-import { db } from "@/api/lib/db";
+import { type DatabaseTransaction, db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import {
   addDays,
@@ -22,11 +22,7 @@ import {
   parisDayKey,
 } from "@/api/lib/paris-time";
 import { reservationEvents, reservations } from "@/db/schema/reservations";
-import {
-  mutationRequests,
-  outboxJobs,
-  requestRateLimits,
-} from "@/db/schema/system";
+import { outboxJobs, requestRateLimits } from "@/db/schema/system";
 import { openingHoursService } from "../content/opening-hours.service";
 import { sha256 } from "../shared";
 import type {
@@ -37,21 +33,15 @@ import type {
   ReservationStatusUpdate,
 } from "./model";
 
-/** Statuts qui consomment réellement des couverts. */
 const BLOCKING_STATUSES = ["PENDING", "CONFIRMED"] as const;
 
-/**
- * Couverts déjà engagés par créneau pour une journée donnée. Un créneau est
- * identifié par son instant de début : les créneaux étant générés sur une
- * grille régulière, les `requestedAt` s'alignent exactement.
- */
-async function coversBySlot(day: string) {
+async function coversBySlot(day: string, tx?: DatabaseTransaction) {
   const from = parisDateTimeToUtc(day, "00:00");
   const to = parisDateTimeToUtc(addDays(day, 1), "00:00");
   if (!(from && to)) {
     return new Map<number, number>();
   }
-  const rows = await db
+  const rows = await (tx ?? db)
     .select({
       covers: sql<number>`sum(${reservations.partySize})`,
       requestedAt: reservations.requestedAt,
@@ -73,16 +63,13 @@ async function coversBySlot(day: string) {
   );
 }
 
-/**
- * Créneaux réservables d'une journée avec les places restantes. Alimente à la
- * fois le formulaire public et l'écran de réservation du back-office.
- */
 async function getAvailability(
   day: string,
-  now = new Date()
+  now = new Date(),
+  tx?: DatabaseTransaction
 ): Promise<ReservationAvailability> {
   const { isClosed, slots, resolved, settings } =
-    await openingHoursService.getSlots(day);
+    await openingHoursService.getSlots(day, tx);
   const today = parisDayKey(now);
   const horizonDay = addDays(today, settings.bookingHorizonDays);
   const services =
@@ -115,7 +102,7 @@ async function getAvailability(
     };
   }
 
-  const covers = await coversBySlot(day);
+  const covers = await coversBySlot(day, tx);
   const earliest = now.getTime() + settings.leadTimeMinutes * 60_000;
 
   return {
@@ -143,13 +130,10 @@ async function getAvailability(
   };
 }
 
-/**
- * Valide le créneau demandé contre les horaires réellement enregistrés, les
- * fermetures exceptionnelles et la capacité. Ces règles étaient auparavant
- * codées en dur ici, ce qui rendait les horaires du back-office décoratifs et
- * laissait passer des réservations un jour de fermeture.
- */
-async function validateRequestedSlot(input: ReservationCreateInput) {
+async function validateRequestedSlot(
+  tx: DatabaseTransaction,
+  input: ReservationCreateInput
+) {
   const requestedAt = parisDateTimeToUtc(
     input.requestedDate,
     input.requestedTime
@@ -162,7 +146,11 @@ async function validateRequestedSlot(input: ReservationCreateInput) {
     });
   }
 
-  const availability = await getAvailability(input.requestedDate);
+  const availability = await getAvailability(
+    input.requestedDate,
+    new Date(),
+    tx
+  );
   if (availability.isClosed) {
     const label = availability.exception?.label;
     let message = "Nous sommes fermés ce jour-là.";
@@ -229,12 +217,16 @@ function createReference(requestedDate: string) {
   return `IC-${requestedDate.replaceAll("-", "")}-${suffix}`;
 }
 
-async function enforceRateLimit(ip: string, email: string) {
+async function enforceRateLimit(
+  tx: DatabaseTransaction,
+  ip: string,
+  email: string
+) {
   const bucket = new Date().toISOString().slice(0, 13);
   const key = await sha256(`${ip}|${email.toLocaleLowerCase()}|${bucket}`);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 60 * 60 * 1000);
-  const rows = await db
+  const rows = await tx
     .insert(requestRateLimits)
     .values({ count: 1, expiresAt, key, windowStartedAt: now })
     .onConflictDoUpdate({
@@ -260,8 +252,9 @@ export const reservationService = {
   },
 
   async create(
+    tx: DatabaseTransaction,
     input: ReservationCreateInput,
-    context: { idempotencyKey: string; ip: string }
+    context: { ip: string }
   ) {
     if (input.website) {
       return {
@@ -274,7 +267,7 @@ export const reservationService = {
       };
     }
 
-    const requestedAt = await validateRequestedSlot(input);
+    const requestedAt = await validateRequestedSlot(tx, input);
     if (requestedAt instanceof ElysiaStatus) {
       return requestedAt;
     }
@@ -286,95 +279,51 @@ export const reservationService = {
       reservation: { id, reference, status: "PENDING" },
     };
 
-    const rateLimitError = await enforceRateLimit(context.ip, input.email);
+    const rateLimitError = await enforceRateLimit(tx, context.ip, input.email);
     if (rateLimitError) {
       return rateLimitError;
     }
-    const [requestHash, existingRows] = await Promise.all([
-      sha256(JSON.stringify(input)),
-      db
-        .select()
-        .from(mutationRequests)
-        .where(eq(mutationRequests.key, context.idempotencyKey))
-        .limit(1),
-    ]);
-    const [existing] = existingRows;
-    if (existing) {
-      if (existing.requestHash !== requestHash) {
-        return problem(409, {
-          code: "IDEMPOTENCY_CONFLICT",
-          detail: "Cette clé a déjà servi à une autre demande.",
-        });
-      }
-      if (existing.state === "COMPLETED" && existing.response) {
-        return existing.response as ReservationPublicResult;
-      }
-      return problem(409, {
-        code: "MUTATION_IN_PROGRESS",
-        detail: "Cette demande est déjà en cours.",
-      });
-    }
-
-    await db.insert(mutationRequests).values({
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      key: context.idempotencyKey,
-      requestHash,
+    await tx.insert(reservations).values({
+      consentAt: new Date(),
+      email: input.email,
+      fullName: input.fullName,
+      id,
+      message: input.message || null,
+      occasion: input.occasion || null,
+      partySize: input.partySize,
+      phone: input.phone,
+      reference,
+      requestedAt,
     });
-
-    try {
-      await db.transaction(async (tx) => {
-        await tx.insert(reservations).values({
-          consentAt: new Date(),
-          email: input.email,
-          fullName: input.fullName,
-          id,
-          message: input.message || null,
-          occasion: input.occasion || null,
-          partySize: input.partySize,
-          phone: input.phone,
+    await tx.insert(reservationEvents).values({
+      note: "Demande reçue depuis le site.",
+      reservationId: id,
+      toStatus: "PENDING",
+    });
+    await tx.insert(outboxJobs).values([
+      {
+        dedupeKey: `reservation:${id}:customer:received`,
+        kind: "EMAIL_SEND",
+        payload: {
           reference,
-          requestedAt,
-        });
-        await tx.insert(reservationEvents).values({
-          note: "Demande reçue depuis le site.",
           reservationId: id,
-          toStatus: "PENDING",
-        });
-        await tx.insert(outboxJobs).values([
-          {
-            dedupeKey: `reservation:${id}:customer:received`,
-            kind: "EMAIL_SEND",
-            payload: {
-              reference,
-              reservationId: id,
-              template: "reservation-received",
-              to: input.email,
-            },
-          },
-          {
-            dedupeKey: `reservation:${id}:restaurant:new`,
-            kind: "EMAIL_SEND",
-            payload: {
-              reference,
-              reservationId: id,
-              template: "reservation-restaurant",
-              to: env.RESTAURANT_NOTIFICATION_EMAIL,
-            },
-          },
-        ]);
-        await tx
-          .update(mutationRequests)
-          .set({ response: result, state: "COMPLETED", statusCode: 201 })
-          .where(eq(mutationRequests.key, context.idempotencyKey));
-      });
-      return result;
-    } catch (error) {
-      await db
-        .update(mutationRequests)
-        .set({ state: "FAILED" })
-        .where(eq(mutationRequests.key, context.idempotencyKey));
-      throw error;
-    }
+          template: "reservation-received",
+          to: input.email,
+        },
+      },
+      {
+        dedupeKey: `reservation:${id}:restaurant:new`,
+        kind: "EMAIL_SEND",
+        payload: {
+          reference,
+          reservationId: id,
+          template: "reservation-restaurant",
+          to: env.RESTAURANT_NOTIFICATION_EMAIL,
+        },
+      },
+    ]);
+
+    return result;
   },
   getAvailability,
 
@@ -398,10 +347,6 @@ export const reservationService = {
     return { events, reservation };
   },
 
-  /**
-   * Disponibilité d'un intervalle de jours : le calendrier public grise les
-   * jours fermés au lieu de laisser le client découvrir le refus après envoi.
-   */
   async getCalendar(fromDay = parisDayKey(new Date()), days = 60) {
     const settings = await openingHoursService.getReservationSettings();
     const span = Math.min(days, settings.bookingHorizonDays);
@@ -425,11 +370,6 @@ export const reservationService = {
     };
   },
 
-  /**
-   * Liste filtrée et paginée. Le tri place les demandes à traiter en tête puis
-   * les échéances les plus récentes : l'ancien tri croissant enfouissait le
-   * service du jour sous des mois de réservations passées.
-   */
   async list(query: ReservationListQuery = {}) {
     const page = query.page ?? 1;
     const size = Math.min(query.pageSize ?? 25, 100);
@@ -497,7 +437,6 @@ export const reservationService = {
     };
   },
 
-  /** Réservations engagées d'une journée, pour le tableau de bord. */
   listForDay(day = parisDayKey(new Date())) {
     const from = parisDateTimeToUtc(day, "00:00");
     const to = parisDateTimeToUtc(addDays(day, 1), "00:00");
@@ -517,67 +456,62 @@ export const reservationService = {
       .orderBy(asc(reservations.requestedAt));
   },
 
-  updateStatus(
+  async updateStatus(
+    tx: DatabaseTransaction,
     id: string,
     input: ReservationStatusUpdate,
     actor?: { id: string; name: string }
   ) {
-    return db.transaction(async (tx) => {
-      const [previous] = await tx
-        .select({ status: reservations.status })
-        .from(reservations)
-        .where(eq(reservations.id, id))
-        .limit(1);
+    const [previous] = await tx
+      .select({ status: reservations.status })
+      .from(reservations)
+      .where(eq(reservations.id, id))
+      .limit(1);
 
-      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
-      const rows = await tx
-        .update(reservations)
-        .set({
-          status: input.status,
-          // La note n'est touchée que si l'appelant en fournit une : elle était
-          // jusqu'ici écrasée par une chaîne vide à chaque décision.
-          ...(input.adminNote === undefined
-            ? {}
-            : { adminNote: input.adminNote || null }),
-          updatedAt: new Date(),
-          version: input.version + 1,
-        })
-        .where(
-          and(eq(reservations.id, id), eq(reservations.version, input.version))
-        )
-        .returning();
-      const [reservation] = rows;
-      if (!reservation) {
-        return problem(409, {
-          code: "VERSION_CONFLICT",
-          detail: "La réservation a été modifiée ailleurs. Rechargez la liste.",
-        });
-      }
+    const rows = await tx
+      .update(reservations)
+      .set({
+        status: input.status,
 
-      await tx.insert(reservationEvents).values({
-        actorId: actor ? actor.id : null,
-        actorName: actor ? actor.name : null,
-        fromStatus: previous?.status ?? null,
-        note: input.adminNote || null,
-        reservationId: id,
-        toStatus: input.status,
+        ...(input.adminNote === undefined
+          ? {}
+          : { adminNote: input.adminNote || null }),
+        updatedAt: new Date(),
+        version: input.version + 1,
+      })
+      .where(
+        and(eq(reservations.id, id), eq(reservations.version, input.version))
+      )
+      .returning();
+    const [reservation] = rows;
+    if (!reservation) {
+      return problem(409, {
+        code: "VERSION_CONFLICT",
+        detail: "La réservation a été modifiée ailleurs. Rechargez la liste.",
       });
+    }
 
-      // `CANCELLED` traduit une annulation côté client : inutile de lui envoyer
-      // une notification pour une décision qu'il vient de prendre.
-      if (input.status !== "CANCELLED") {
-        await tx.insert(outboxJobs).values({
-          dedupeKey: `reservation:${id}:status:${input.status}:${reservation.version}`,
-          kind: "EMAIL_SEND",
-          payload: {
-            reference: reservation.reference,
-            reservationId: id,
-            template: `reservation-${input.status.toLocaleLowerCase()}`,
-            to: reservation.email,
-          },
-        });
-      }
-      return reservation;
+    await tx.insert(reservationEvents).values({
+      actorId: actor ? actor.id : null,
+      actorName: actor ? actor.name : null,
+      fromStatus: previous?.status ?? null,
+      note: input.adminNote || null,
+      reservationId: id,
+      toStatus: input.status,
     });
+
+    if (input.status !== "CANCELLED") {
+      await tx.insert(outboxJobs).values({
+        dedupeKey: `reservation:${id}:status:${input.status}:${reservation.version}`,
+        kind: "EMAIL_SEND",
+        payload: {
+          reference: reservation.reference,
+          reservationId: id,
+          template: `reservation-${input.status.toLocaleLowerCase()}`,
+          to: reservation.email,
+        },
+      });
+    }
+    return reservation;
   },
 };

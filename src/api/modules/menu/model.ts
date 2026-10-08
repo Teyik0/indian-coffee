@@ -9,7 +9,6 @@ export const MenuStatusSchema = v.picklist([
 ]);
 export const SpiceLevelSchema = v.picklist(["MILD", "MEDIUM", "HOT"]);
 
-/** Régimes proposés au back-office, repris dans la légende publique. */
 export const DIETARY_FLAGS = [
   "Végétarien",
   "Végétalien",
@@ -125,7 +124,6 @@ export interface MenuVariantView {
   priceCents: number;
 }
 
-/** Visuel décliné, pour `srcSet` et le flou de chargement. */
 export interface MenuMediaView {
   alt: string;
   id: string;

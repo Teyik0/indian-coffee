@@ -35,18 +35,14 @@ export const route = defineRoute()
   })
   .loader(async () => {
     const [menuResult, galleryResult] = await Promise.all([
-      api().menu.get(),
-      api().gallery.get({ query: { page: 1 } }),
+      api.menu.get(),
+      api.gallery.get({ query: { page: 1 } }),
     ]);
     if (menuResult.error) {
-      throw new Response("La requête a échoué.", {
-        status: menuResult.error.status,
-      });
+      throw menuResult.error;
     }
     if (galleryResult.error) {
-      throw new Response("La requête a échoué.", {
-        status: galleryResult.error.status,
-      });
+      throw galleryResult.error;
     }
     return {
       gallery: galleryResult.data.images.slice(0, 5),
@@ -172,8 +168,6 @@ function HomeShell({
     <>
       <HomeHero hero={hero} link={link} openState={openState} />
 
-      {/* Bandeau de repères : trois faits concrets, sans surtitre ni gros titre
-          supplémentaires — le rythme change au lieu de répéter le même bloc. */}
       <Section className="border-b" rhythm="tight">
         <ul className="grid gap-6 sm:grid-cols-3">
           <li className="flex items-center gap-3">
@@ -206,8 +200,6 @@ function HomeShell({
         </ul>
       </Section>
 
-      {/* Histoire : photo en chevauchement, pour rompre l'alignement
-          systématique des sections. */}
       <Section rhythm="loose">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div className="madras-story-photo reveal relative">
@@ -311,8 +303,6 @@ function HomeShell({
             eyebrow="En images"
             title="Un aperçu de notre table"
           />
-          {/* Ratios volontairement inégaux : la grille régulière précédente
-              donnait une planche-contact. */}
           <div className="madras-gallery-grid grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-2">
             {gallery.map((image, index) => (
               <MediaImage
@@ -328,8 +318,6 @@ function HomeShell({
         </Section>
       ) : null}
 
-      {/* Panneau pratique : la ligne du jour est mise en évidence, ce qui rend
-          le bloc utile plutôt que décoratif. */}
       <Section rhythm="normal">
         <div className="grain grid gap-10 overflow-hidden bg-tamarind p-8 text-paper shadow-panel md:grid-cols-2 md:p-12">
           <div className="flex flex-col gap-5">

@@ -25,6 +25,68 @@
   },
   "overrides": [
     {
+      "includes": ["scripts/smoke.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noEmptyBlockStatements": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/seed.ts",
+        "src/api/modules/media/service.ts",
+        "src/components/admin/content-form.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/seed.ts",
+        "scripts/smoke.ts",
+        "src/api/modules/jobs/service.ts",
+        "tests/admin-session.e2e.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/components/ui/sidebar.tsx",
+        "src/components/admin/theme-toggle.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noDocumentCookie": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/ui/label.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noLabelWithoutControl": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/components/ui/calendar.tsx"],
       "linter": {
         "rules": {

@@ -1,5 +1,4 @@
 import { defineRoute } from "@teyik0/furin";
-import type { ReactNode } from "react";
 import { env } from "@/api/lib/env";
 import { GalleryView } from "@/components/public/gallery-view";
 import { publicImageSources } from "@/components/public/responsive-image";
@@ -16,13 +15,11 @@ export const route = defineRoute()
     tags: ["content", "gallery"],
   })
   .loader(async () => {
-    const { data: first, error } = await api().gallery.get({
+    const { data: first, error } = await api.gallery.get({
       query: { page: 1, pageSize: 96 },
     });
     if (error) {
-      throw new Response("La requête a échoué.", {
-        status: error.status,
-      });
+      throw error;
     }
     if (!first.hasMore) {
       return { images: first.images };
@@ -31,7 +28,7 @@ export const route = defineRoute()
       Array.from(
         { length: Math.ceil(first.total / first.pageSize) - 1 },
         (_, index) =>
-          api().gallery.get({
+          api.gallery.get({
             query: { page: index + 2, pageSize: 96 },
           })
       )
@@ -41,9 +38,7 @@ export const route = defineRoute()
         first.images,
         ...remaining.map((result) => {
           if (result.error) {
-            throw new Response("La requête a échoué.", {
-              status: result.error.status,
-            });
+            throw result.error;
           }
           return result.data.images;
         }),
@@ -61,13 +56,6 @@ export const route = defineRoute()
     }),
   }))
   .page(({ images }) => (
-    <GalleryShell>
-      <GalleryView images={images} />
-    </GalleryShell>
-  ));
-
-function GalleryShell({ children }: { children: ReactNode }) {
-  return (
     <>
       <section className="madras-page-hero grain">
         <div className="madras-page-hero-inner">
@@ -102,8 +90,7 @@ function GalleryShell({ children }: { children: ReactNode }) {
           eyebrow="La maison"
           title="Un regard sur Indian Coffee"
         />
-        {children}
+        <GalleryView images={images} />
       </Section>
     </>
-  );
-}
+  ));

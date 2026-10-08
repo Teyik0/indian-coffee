@@ -1,14 +1,3 @@
-/**
- * `HeadOptions.links` attend des entrées portant une signature d'index
- * `string`. Un tableau littéral mêlant des objets de formes différentes — l'un
- * avec `type`, l'autre sans — est inféré comme une union où TypeScript ajoute
- * `type?: undefined`, ce qui viole cette signature et fait échouer en silence la
- * signature de `head`, jusqu'à faire perdre le typage du loader.
- *
- * Ces helpers vérifient chaque entrée séparément et renvoient un tableau
- * homogène.
- */
-
 export interface HeadLink {
   href: string;
   rel: string;
@@ -19,7 +8,6 @@ export function headLinks(...entries: HeadLink[]): HeadLink[] {
   return entries;
 }
 
-/** Balises de partage : un oubli casse l'aperçu des liens envoyés en message. */
 export function socialMeta({
   title,
   description,

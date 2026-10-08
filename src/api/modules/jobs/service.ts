@@ -75,11 +75,6 @@ async function processJob(job: typeof outboxJobs.$inferSelect) {
 const JOB_CLAIM_LIMIT = 10;
 const JOB_LEASE_MS = 10 * 60_000;
 
-/**
- * Réserve les jobs dans une transaction. Le verrou de ligne empêche deux
- * drains concurrents d'envoyer le même effet, tandis que le bail remet en
- * circulation un job abandonné par une fonction interrompue.
- */
 export function claimOutboxJobs(now = new Date(), limit = JOB_CLAIM_LIMIT) {
   const staleBefore = new Date(now.getTime() - JOB_LEASE_MS);
 
@@ -128,7 +123,6 @@ export const jobService = {
     let failed = 0;
     for (const job of jobs) {
       try {
-        // biome-ignore lint/performance/noAwaitInLoops: le drain traite les tâches dans l'ordre et met à jour ses compteurs.
         await processJob(job);
         await db
           .update(outboxJobs)

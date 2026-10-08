@@ -49,7 +49,7 @@ export function MediaUploadForm() {
   ) => {
     setPending(true);
     try {
-      const { data, error } = await api().admin.media.post(output);
+      const { data, error } = await api.admin.media.post(output);
       if (error || !data) {
         toast.error("Upload impossible", {
           description:
@@ -59,7 +59,7 @@ export function MediaUploadForm() {
         });
         return;
       }
-      const entry = await api().admin.gallery.post({
+      const entry = await api.admin.gallery.post({
         caption: "",
         collectionSlug: "restaurant",
         mediaId: data.id,

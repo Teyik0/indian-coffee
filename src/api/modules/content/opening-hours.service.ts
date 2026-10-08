@@ -1,6 +1,6 @@
 import { asc, eq, gte, inArray } from "drizzle-orm";
 import { problem } from "elysia";
-import { db } from "@/api/lib/db";
+import { type DatabaseTransaction, db } from "@/api/lib/db";
 import {
   addDays,
   formatFrenchTime,
@@ -20,10 +20,9 @@ export interface ServiceRange {
 }
 
 export interface ResolvedDay {
-  /** Jour civil parisien `YYYY-MM-DD`, absent pour la grille hebdomadaire. */
   day?: string;
   dayName: string;
-  /** Renseigné lorsqu'une fermeture ou une plage exceptionnelle s'applique. */
+
   exception: { label: string | null } | null;
   isClosed: boolean;
   isoDay: number;
@@ -36,10 +35,6 @@ export type WeeklyHoursInput = Array<{
   ranges: Array<{ opensAt: string; closesAt: string; label?: string | null }>;
 }>;
 
-/**
- * Source de vérité du seed : service continu sept jours sur sept, plus tard le
- * midi le dimanche. Le back-office écrit ensuite dans la même table.
- */
 export const initialWeeklyHours = [
   { closesAt: "22:30", dayOfWeek: 1, isClosed: false, opensAt: "11:00" },
   { closesAt: "22:30", dayOfWeek: 2, isClosed: false, opensAt: "11:00" },
@@ -70,12 +65,6 @@ function formatRanges(ranges: ServiceRange[]) {
     .join(" · ");
 }
 
-/**
- * Regroupe les journées consécutives aux horaires identiques : le public lit
- * « Lundi — Jeudi · 11h00 — 22h30 » plutôt que quatre lignes redondantes. Ce
- * regroupement était auparavant figé dans le libellé stocké en base, ce qui
- * rendait les horaires inéditables.
- */
 export function groupWeekForDisplay(week: ResolvedDay[]) {
   const groups: Array<{
     day: string;
@@ -131,8 +120,7 @@ function buildWeek(rows: (typeof openingHours.$inferSelect)[]): ResolvedDay[] {
     return {
       dayName: weekdayName(isoDay),
       exception: null,
-      // Une journée sans plage exploitable est fermée : cela couvre aussi bien
-      // `isClosed = true` que l'absence de configuration.
+
       isClosed: ranges.length === 0,
       isoDay,
       ranges,
@@ -186,18 +174,14 @@ export function applyException(
 }
 
 export const openingHoursService = {
-  async deleteException(id: string) {
-    const [row] = await db
+  async deleteException(tx: DatabaseTransaction, id: string) {
+    const [row] = await tx
       .delete(specialHours)
       .where(eq(specialHours.id, id))
       .returning({ id: specialHours.id });
     return row ?? null;
   },
 
-  /**
-   * État d'ouverture à un instant donné, avec la prochaine bascule. Alimente la
-   * pilule « Ouvert · ferme à 22h30 » du site public.
-   */
   async getOpenState(now = new Date(), weekPromise?: Promise<ResolvedDay[]>) {
     const today = parisDayKey(now);
     const [currentDay, nextDay] = await this.resolveDays(
@@ -257,8 +241,8 @@ export const openingHoursService = {
     };
   },
 
-  async getReservationSettings() {
-    const [row] = await db
+  async getReservationSettings(tx?: DatabaseTransaction) {
+    const [row] = await (tx ?? db)
       .select({
         bookingHorizonDays: siteSettings.bookingHorizonDays,
         lastServiceMinutes: siteSettings.lastServiceMinutes,
@@ -282,15 +266,10 @@ export const openingHoursService = {
     );
   },
 
-  /**
-   * Créneaux réservables d'une journée, cadencés selon `slotMinutes` et arrêtés
-   * `lastServiceMinutes` avant la fermeture. Remplace le champ heure libre qui
-   * acceptait des horaires comme 11h07.
-   */
-  async getSlots(day: string) {
+  async getSlots(day: string, tx?: DatabaseTransaction) {
     const [resolved, settings] = await Promise.all([
-      this.resolveDay(day),
-      this.getReservationSettings(),
+      this.resolveDay(day, tx),
+      this.getReservationSettings(tx),
     ]);
     if (!resolved || resolved.isClosed) {
       return { day, isClosed: true, resolved, settings, slots: [] as string[] };
@@ -309,7 +288,6 @@ export const openingHoursService = {
     return { day, isClosed: false, resolved, settings, slots };
   },
 
-  /** Fermetures et horaires exceptionnels à venir. */
   getUpcomingExceptions(fromDay = parisDayKey(new Date())) {
     return db
       .select()
@@ -317,82 +295,78 @@ export const openingHoursService = {
       .where(gte(specialHours.day, fromDay))
       .orderBy(asc(specialHours.day));
   },
-  /** Grille hebdomadaire brute, sans les exceptions. */
-  async getWeek(): Promise<ResolvedDay[]> {
-    const rows = await db
+
+  async getWeek(tx?: DatabaseTransaction): Promise<ResolvedDay[]> {
+    const rows = await (tx ?? db)
       .select()
       .from(openingHours)
       .orderBy(asc(openingHours.dayOfWeek), asc(openingHours.sortOrder));
     return buildWeek(rows);
   },
 
-  /** Remplace la grille hebdomadaire en une transaction. */
-  replaceWeek(input: WeeklyHoursInput) {
-    return db.transaction(async (tx) => {
-      const upcoming = await tx
-        .select()
-        .from(specialHours)
-        .where(gte(specialHours.day, parisDayKey(new Date())));
-      const incompatibility = exceptionsCompatibilityError(input, upcoming);
-      if (incompatibility) {
-        return incompatibility;
+  async replaceWeek(tx: DatabaseTransaction, input: WeeklyHoursInput) {
+    const upcoming = await tx
+      .select()
+      .from(specialHours)
+      .where(gte(specialHours.day, parisDayKey(new Date())));
+    const incompatibility = exceptionsCompatibilityError(input, upcoming);
+    if (incompatibility) {
+      return incompatibility;
+    }
+    await tx.delete(openingHours);
+    const rows: (typeof openingHours.$inferInsert)[] = [];
+    for (const entry of input) {
+      if (entry.isClosed || entry.ranges.length === 0) {
+        rows.push({
+          closesAt: null,
+          dayOfWeek: entry.dayOfWeek,
+          isClosed: true,
+          label: null,
+          opensAt: null,
+          sortOrder: 0,
+        });
+        continue;
       }
-      await tx.delete(openingHours);
-      const rows: (typeof openingHours.$inferInsert)[] = [];
-      for (const entry of input) {
-        if (entry.isClosed || entry.ranges.length === 0) {
-          rows.push({
-            closesAt: null,
-            dayOfWeek: entry.dayOfWeek,
-            isClosed: true,
-            label: null,
-            opensAt: null,
-            sortOrder: 0,
-          });
-          continue;
-        }
-        for (const [index, range] of entry.ranges.entries()) {
-          rows.push({
-            closesAt: range.closesAt,
-            dayOfWeek: entry.dayOfWeek,
-            isClosed: false,
-            label: range.label ?? null,
-            opensAt: range.opensAt,
-            sortOrder: index,
-          });
-        }
+      for (const [index, range] of entry.ranges.entries()) {
+        rows.push({
+          closesAt: range.closesAt,
+          dayOfWeek: entry.dayOfWeek,
+          isClosed: false,
+          label: range.label ?? null,
+          opensAt: range.opensAt,
+          sortOrder: index,
+        });
       }
-      if (rows.length > 0) {
-        await tx.insert(openingHours).values(rows);
-      }
-      const refreshed = await tx
-        .select()
-        .from(openingHours)
-        .orderBy(asc(openingHours.dayOfWeek), asc(openingHours.sortOrder));
-      return buildWeek(refreshed);
-    });
+    }
+    if (rows.length > 0) {
+      await tx.insert(openingHours).values(rows);
+    }
+    const refreshed = await tx
+      .select()
+      .from(openingHours)
+      .orderBy(asc(openingHours.dayOfWeek), asc(openingHours.sortOrder));
+    return buildWeek(refreshed);
   },
 
-  async resolveDay(day: string) {
-    const [resolved] = await this.resolveDays([day]);
+  async resolveDay(day: string, tx?: DatabaseTransaction) {
+    const [resolved] = await this.resolveDays([day], undefined, tx);
     return resolved ?? null;
   },
 
-  /**
-   * Résout un ou plusieurs jours civils en croisant la grille hebdomadaire et
-   * les exceptions. Une seule requête pour tout un intervalle : le formulaire
-   * de réservation en demande plusieurs semaines d'un coup.
-   */
   async resolveDays(
     days: string[],
-    weekPromise?: Promise<ResolvedDay[]>
+    weekPromise?: Promise<ResolvedDay[]>,
+    tx?: DatabaseTransaction
   ): Promise<ResolvedDay[]> {
     if (days.length === 0) {
       return [];
     }
     const [week, exceptions] = await Promise.all([
-      weekPromise ?? this.getWeek(),
-      db.select().from(specialHours).where(inArray(specialHours.day, days)),
+      weekPromise ?? this.getWeek(tx),
+      (tx ?? db)
+        .select()
+        .from(specialHours)
+        .where(inArray(specialHours.day, days)),
     ]);
     const exceptionByDay = new Map(
       exceptions.map((entry) => [entry.day, entry])
@@ -414,13 +388,16 @@ export const openingHoursService = {
     });
   },
 
-  async upsertException(input: {
-    day: string;
-    kind: "CLOSED" | "OPENING" | "MODIFIED";
-    ranges: Array<{ opensAt: string; closesAt: string }>;
-    label?: string | null;
-  }) {
-    const week = await this.getWeek();
+  async upsertException(
+    tx: DatabaseTransaction,
+    input: {
+      day: string;
+      kind: "CLOSED" | "OPENING" | "MODIFIED";
+      ranges: Array<{ opensAt: string; closesAt: string }>;
+      label?: string | null;
+    }
+  ) {
+    const week = await this.getWeek(tx);
     const normallyClosed = week[isoWeekday(input.day) - 1]?.isClosed ?? true;
     if (input.kind === "OPENING" && !normallyClosed) {
       return problem(422, {
@@ -445,7 +422,7 @@ export const openingHoursService = {
         closesAt,
       })),
     };
-    const [row] = await db
+    const [row] = await tx
       .insert(specialHours)
       .values(values)
       .onConflictDoUpdate({ set: values, target: specialHours.day })

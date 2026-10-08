@@ -56,7 +56,7 @@ export interface GalleryImage {
   caption: string;
   height: number;
   id: string;
-  /** Data-URI de flou, déjà calculée à l'upload mais jamais servie jusqu'ici. */
+
   placeholder: string | null;
   src: string;
   srcSet: string;

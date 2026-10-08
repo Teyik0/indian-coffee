@@ -1,5 +1,5 @@
 import { problem } from "elysia";
-import { db } from "@/api/lib/db";
+import { type DatabaseTransaction, db } from "@/api/lib/db";
 import { getUploadThing } from "@/api/lib/uploadthing";
 import { mediaAssets } from "@/db/schema/media";
 import { outboxJobs } from "@/db/schema/system";
@@ -24,16 +24,20 @@ function safeName(name: string) {
 }
 
 export const mediaService = {
-  async enqueueDelete(keys: string[], dedupeKey: string) {
+  async enqueueDelete(
+    tx: DatabaseTransaction,
+    keys: string[],
+    dedupeKey: string
+  ) {
     if (keys.length === 0) {
       return;
     }
-    await db
+    await tx
       .insert(outboxJobs)
       .values({ dedupeKey, kind: "MEDIA_DELETE", payload: { keys } })
       .onConflictDoNothing({ target: outboxJobs.dedupeKey });
   },
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: le pipeline conserve ensemble validation, variantes, upload et compensation.
+
   async upload(file: File, alt: string) {
     if (file.size > 15 * 1024 * 1024) {
       return problem(422, {

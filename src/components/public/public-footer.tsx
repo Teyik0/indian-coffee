@@ -1,34 +1,5 @@
 import type { SiteContent } from "@/api/modules/content/model";
 
-function InstagramIcon() {
-  return (
-    <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
-      <rect
-        height="17"
-        rx="5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        width="17"
-        x="3.5"
-        y="3.5"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="3.75"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <circle cx="17.4" cy="6.8" fill="currentColor" r="1.1" />
-    </svg>
-  );
-}
-
-/**
- * Le pied de page exposait un lien « Administration » aux clients, n'affichait
- * aucun réseau social alors qu'ils sont en base, et ne renvoyait vers aucune
- * mention légale — obligatoire pour un site commercial français.
- */
 export function PublicFooter({ content }: { content: SiteContent }) {
   const socials = [
     { href: content.instagramUrl, label: "Instagram" },
@@ -142,8 +113,32 @@ export function PublicFooter({ content }: { content: SiteContent }) {
         <span>
           © {new Date().getFullYear()} {content.restaurantName}
         </span>
-        <span>Savigny-le-Temple · Inde du Sud × Sri Lanka</span>
+        <span>Savigny-le-Temple · Sri Lanka</span>
       </div>
     </footer>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
+      <rect
+        height="17"
+        rx="5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        width="17"
+        x="3.5"
+        y="3.5"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="3.75"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <circle cx="17.4" cy="6.8" fill="currentColor" r="1.1" />
+    </svg>
   );
 }

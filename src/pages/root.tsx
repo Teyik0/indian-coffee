@@ -1,4 +1,6 @@
 import { defineRootRoute, HeadContent, Scripts } from "@teyik0/furin";
+import type { ReactNode } from "react";
+import type { SiteContent } from "@/api/modules/content/model";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicHeader } from "@/components/public/public-header";
 import { PortalScope } from "@/components/ui/portal-scope";
@@ -12,24 +14,26 @@ export const route = defineRootRoute()
     tags: ["content"],
   })
   .loader(async () => {
-    const { data: content, error } = await api().content.get();
+    const { data: content, error } = await api.content.get();
     if (error) {
-      throw new Response(error.value.detail, { status: error.status });
+      throw error;
     }
     return { content };
   })
-  .layout(({ children, content }) => (
-    <html lang="fr">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <PortalScope className="maison-madras isolate min-h-screen">
-          <PublicHeader phone={content.phone} />
-          <main id="contenu">{children}</main>
-          <PublicFooter content={content} />
-        </PortalScope>
-        <Scripts />
-      </body>
-    </html>
-  ));
+  .layout(
+    ({ children, content }: { children: ReactNode; content?: SiteContent }) => (
+      <html lang="fr">
+        <head>
+          <HeadContent />
+        </head>
+        <body>
+          <PortalScope className="maison-madras isolate min-h-screen">
+            {content ? <PublicHeader phone={content.phone} /> : null}
+            <main id="contenu">{children}</main>
+            {content ? <PublicFooter content={content} /> : null}
+          </PortalScope>
+          <Scripts />
+        </body>
+      </html>
+    )
+  );

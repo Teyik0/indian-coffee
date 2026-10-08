@@ -1,8 +1,3 @@
-/**
- * Visuels historiques servis depuis `public/`. Ils n'ont pas de variantes
- * générées ni de flou de chargement : ce sont des fichiers statiques, pas des
- * médias uploadés, d'où une forme distincte de `GalleryImage`.
- */
 export interface GallerySeedImage {
   alt: string;
   caption: string;

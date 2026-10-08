@@ -115,7 +115,7 @@ export interface OpenState {
   isOpen: boolean;
   nextOpensAt: string | null;
   nextOpensDay: string | null;
-  /** Fermeture du dernier service du jour, exceptions comprises. */
+
   todayClosesAt: string | null;
 }
 
@@ -130,11 +130,11 @@ export type SiteContent = SiteSettingsInput & {
     title: string;
     body: string;
   };
-  /** Version propre à `home_content`, requise par le verrou optimiste. */
+
   homeVersion: number;
-  /** Journées consécutives identiques regroupées pour l'affichage public. */
+
   hours: Array<{ day: string; value: string; isoDays: number[] }>;
-  /** Grille brute des sept jours, pour l'édition et le JSON-LD. */
+
   week: ResolvedDay[];
   openState: OpenState;
   todayIsoDay: number;

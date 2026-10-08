@@ -1,4 +1,4 @@
-import { useSync } from "@teyik0/furin/client";
+import { useQuery } from "@teyik0/furin/client";
 import {
   CheckIcon,
   MailIcon,
@@ -44,7 +44,6 @@ interface ListResult {
   total: number;
 }
 
-/** Onglets métier : ce que l'équipe fait réellement dans la journée. */
 const VIEWS = [
   { key: "pending", label: "À confirmer", statuses: ["PENDING"] as const },
   { key: "confirmed", label: "Confirmées", statuses: ["CONFIRMED"] as const },
@@ -84,120 +83,57 @@ function showLoadError() {
   });
 }
 
-/**
- * L'écran affichait un tableau non paginé trié du plus ancien au plus récent, si
- * bien que le service du jour se retrouvait sous des mois de réservations
- * passées. Ni filtre, ni recherche, ni accès au message laissé par le client.
- */
+function reservationQuery(view: ViewKey, page: number, term: string) {
+  const statuses = VIEWS.find((entry) => entry.key === view)?.statuses;
+  return {
+    status: statuses && statuses.length > 0 ? [...statuses] : undefined,
+    search: term.trim() || undefined,
+    page,
+    pageSize: 25,
+    order: view === "pending" ? ("asc" as const) : ("desc" as const),
+  };
+}
+
 function useReservationManager(initialResult: ListResult) {
-  const [result, setResult] = useState(initialResult);
+  const [query, setQuery] = useState(() => reservationQuery("pending", 1, ""));
+  const reservations = useQuery(api.admin.reservations.get, { query });
+  const result = (reservations.data as ListResult | undefined) ?? initialResult;
   const [view, setView] = useState<ViewKey>("pending");
   const [search, setSearch] = useState("");
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
-  const activeRequest = useRef<AbortController | null>(null);
-  const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
-      activeRequest.current?.abort();
-      clearTimeout(loadingTimer.current ?? undefined);
-      clearTimeout(searchTimer.current ?? undefined);
-    },
-    []
-  );
+  useEffect(() => () => clearTimeout(searchTimer.current ?? undefined), []);
 
-  const mutateStatus = useSync(
-    (
-      input: {
-        reservation: ReservationAdminView;
-        status: "CONFIRMED" | "DECLINED" | "CANCELLED";
-      },
-      options
-    ) =>
-      api()
-        .admin.reservations({ id: input.reservation.id })
-        .status.patch(
-          { status: input.status, version: input.reservation.version },
-          options
-        ),
-    {
-      optimistic: ({ input }) => {
-        setResult((current) => ({
-          ...current,
-          items: current.items.map((item) =>
-            item.id === input.reservation.id
-              ? { ...item, status: input.status }
-              : item
-          ),
-        }));
-        return () =>
-          setResult((current) => ({
-            ...current,
-            items: current.items.map((item) =>
-              item.id === input.reservation.id ? input.reservation : item
-            ),
-          }));
-      },
+  useEffect(() => {
+    if (!reservations.isFetching) {
+      setLoading(false);
+      return;
     }
-  );
+    const timer = setTimeout(() => setLoading(true), 250);
+    return () => clearTimeout(timer);
+  }, [reservations.isFetching]);
 
-  async function fetchPage(nextView: ViewKey, page: number, term: string) {
-    activeRequest.current?.abort();
-    clearTimeout(loadingTimer.current ?? undefined);
-    const controller = new AbortController();
-    activeRequest.current = controller;
-    loadingTimer.current = setTimeout(() => {
-      if (!controller.signal.aborted) {
-        setLoading(true);
-      }
-    }, 250);
-
-    const statuses = VIEWS.find((entry) => entry.key === nextView)?.statuses;
-    try {
-      const { data } = await api().admin.reservations.get({
-        fetch: { signal: controller.signal },
-        query: {
-          status: statuses && statuses.length > 0 ? [...statuses] : undefined,
-          search: term.trim() || undefined,
-          page,
-          pageSize: 25,
-          order: nextView === "pending" ? "asc" : "desc",
-        },
-      });
-      if (controller.signal.aborted) {
-        return;
-      }
-      if (data) {
-        setResult(data as ListResult);
-      } else {
-        showLoadError();
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        showLoadError();
-      }
-    } finally {
-      if (activeRequest.current === controller) {
-        clearTimeout(loadingTimer.current ?? undefined);
-        activeRequest.current = null;
-        loadingTimer.current = null;
-        setLoading(false);
-      }
+  useEffect(() => {
+    if (reservations.error) {
+      showLoadError();
     }
+  }, [reservations.error]);
+
+  function fetchPage(nextView: ViewKey, page: number, term: string) {
+    setQuery(reservationQuery(nextView, page, term));
   }
 
-  async function changeView(next: string) {
+  function changeView(next: string) {
     const key = next as ViewKey;
     clearTimeout(searchTimer.current ?? undefined);
     setView(key);
-    await fetchPage(key, 1, search);
+    fetchPage(key, 1, search);
   }
 
   function changeSearch(term: string) {
     setSearch(term);
-    activeRequest.current?.abort();
     clearTimeout(searchTimer.current ?? undefined);
     searchTimer.current = setTimeout(() => {
       searchTimer.current = null;
@@ -210,7 +146,27 @@ function useReservationManager(initialResult: ListResult) {
     status: "CONFIRMED" | "DECLINED" | "CANCELLED"
   ) {
     startTransition(async () => {
-      const { data, error } = await mutateStatus({ reservation, status });
+      const { data, error } = await api.admin
+        .reservations({ id: reservation.id })
+        .status.patch(
+          { status, version: reservation.version },
+          {
+            optimistic(cache) {
+              cache.update(
+                api.admin.reservations.get,
+                (current) => ({
+                  ...current,
+                  items: current.items.map((item) =>
+                    item.id === reservation.id
+                      ? { ...item, status, version: item.version + 1 }
+                      : item
+                  ),
+                }),
+                { query }
+              );
+            },
+          }
+        );
       if (error || !data || !("id" in data)) {
         toast.error("Mise à jour impossible", {
           description:
@@ -220,19 +176,13 @@ function useReservationManager(initialResult: ListResult) {
         });
         return;
       }
-      setResult((current) => ({
-        ...current,
-        items: current.items.map((item) =>
-          item.id === data.id ? (data as ReservationAdminView) : item
-        ),
-      }));
       toast.success(statusToast(status));
     });
   }
 
-  async function changePage(page: number) {
+  function changePage(page: number) {
     clearTimeout(searchTimer.current ?? undefined);
-    await fetchPage(view, page, search);
+    fetchPage(view, page, search);
   }
 
   const columns: Column<ReservationAdminView>[] = [

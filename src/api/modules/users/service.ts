@@ -72,7 +72,6 @@ export const userService = {
     }));
   },
 
-  /** Comptes connectés récemment mais sans accès : diagnostic de l'écran 403. */
   listPendingAccess() {
     return db
       .select({

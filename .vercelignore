@@ -1,0 +1,11 @@
+.git
+node_modules
+.vercel
+.furin
+.evlog
+.env*
+!.env.example
+.zed
+.date-picker-preview
+coverage
+*.tsbuildinfo

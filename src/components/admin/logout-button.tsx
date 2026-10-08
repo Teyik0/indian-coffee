@@ -16,7 +16,6 @@ async function signOut() {
   }
 }
 
-/** Déconnexion réutilisable, hors du shell : l'écran 403 n'a pas de sidebar. */
 export function LogoutButton({ label = "Se déconnecter" }: { label?: string }) {
   return (
     <Button onClick={signOut} variant="default">

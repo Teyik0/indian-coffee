@@ -102,7 +102,6 @@ export function GalleryView({ images }: { images: GalleryImage[] }) {
     return () => observer.disconnect();
   }, [hasMore]);
 
-  // Flèches gauche/droite dans la visionneuse : attendu de tout diaporama.
   useEffect(() => {
     if (selectedIndex === null) {
       return;

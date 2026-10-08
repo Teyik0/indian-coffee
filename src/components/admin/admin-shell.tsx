@@ -1,3 +1,4 @@
+import { Await } from "@teyik0/furin/client";
 import { useRouter } from "@teyik0/furin/link";
 import {
   CalendarClockIcon,
@@ -11,7 +12,7 @@ import {
   UsersIcon,
   UtensilsCrossedIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   type AdminPath,
@@ -55,11 +56,6 @@ interface NavItem {
   to: AdminPath;
 }
 
-/**
- * Navigation groupée par métier : ce qui concerne le service du jour d'un côté,
- * la carte de l'autre, la configuration en dernier. La liste plate précédente
- * mélangeait « Réservations » et « Utilisateurs » au même niveau.
- */
 const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     items: [
@@ -137,19 +133,16 @@ async function signOut() {
   }
 }
 
-export function AdminShell({
-  children,
-  user,
-  theme,
-  pendingReservations = 0,
-}: {
+interface AdminShellProps {
   children: ReactNode;
-  user: { name: string; email: string };
+  sidebar: Promise<{
+    pendingReservations: number;
+    user: { name: string; email: string };
+  } | null>;
   theme: AdminTheme;
-  pendingReservations?: number;
-}) {
-  // `currentHref` est réactif et ne contient pas le préfixe `/admin` : le menu
-  // reste donc synchronisé après chaque navigation côté client.
+}
+
+export function AdminShell({ children, sidebar, theme }: AdminShellProps) {
   const { currentHref, isNavigating } = useRouter();
   const pathname = currentHref.split(HREF_SUFFIX_PATTERN, 1)[0] || "/";
   const [showNavigationSkeleton, setShowNavigationSkeleton] = useState(false);
@@ -203,22 +196,25 @@ export function AdminShell({
                   {group.items.map((item) => (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton
-                        // `isActive` était supporté mais jamais transmis : on ne
-                        // pouvait pas savoir sur quel écran on se trouvait.
                         isActive={isActiveAdminPath(pathname, item.to)}
                         render={<AdminLink to={item.to} />}
                         tooltip={item.label}
                       >
                         <item.icon />
                         <span>{item.label}</span>
-                        {item.to === adminRoutes.reservations &&
-                        pendingReservations > 0 ? (
-                          <Badge
-                            className="ml-auto group-data-[collapsible=icon]:hidden"
-                            variant="secondary"
-                          >
-                            {pendingReservations}
-                          </Badge>
+                        {item.to === adminRoutes.reservations ? (
+                          <Suspense fallback={null}>
+                            <Await resolve={sidebar}>
+                              {(data) => (
+                                <Badge
+                                  className="ml-auto group-data-[collapsible=icon]:hidden"
+                                  variant="secondary"
+                                >
+                                  {data?.pendingReservations ?? 0}
+                                </Badge>
+                              )}
+                            </Await>
+                          </Suspense>
                         ) : null}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -230,71 +226,103 @@ export function AdminShell({
         </SidebarContent>
 
         <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <SidebarMenuButton size="lg" tooltip={user.name}>
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary font-semibold text-sidebar-primary-foreground text-xs">
-                        {initials(user.name)}
-                      </span>
-                      <span className="flex min-w-0 flex-col text-left">
-                        <span className="truncate font-medium text-sm">
-                          {user.name}
-                        </span>
-                        <span className="truncate text-sidebar-foreground/60 text-xs">
-                          {user.email}
-                        </span>
-                      </span>
-                      <ChevronsUpDownIcon className="ml-auto size-4" />
-                    </SidebarMenuButton>
-                  }
-                />
-                <DropdownMenuContent align="start" className="w-56" side="top">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="font-normal">
-                      <span className="block font-medium">{user.name}</span>
-                      <span className="block text-muted-foreground text-xs">
-                        Administrateur
-                      </span>
-                    </DropdownMenuLabel>
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut} variant="destructive">
-                    <LogOutIcon />
-                    Déconnexion
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <Suspense fallback={null}>
+            <Await resolve={sidebar}>
+              {(data) =>
+                data ? (
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <SidebarMenuButton
+                              size="lg"
+                              tooltip={data.user.name}
+                            >
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary font-semibold text-sidebar-primary-foreground text-xs">
+                                {initials(data.user.name)}
+                              </span>
+                              <span className="flex min-w-0 flex-col text-left">
+                                <span className="truncate font-medium text-sm">
+                                  {data.user.name}
+                                </span>
+                                <span className="truncate text-sidebar-foreground/60 text-xs">
+                                  {data.user.email}
+                                </span>
+                              </span>
+                              <ChevronsUpDownIcon className="ml-auto size-4" />
+                            </SidebarMenuButton>
+                          }
+                        />
+                        <DropdownMenuContent
+                          align="start"
+                          className="w-56"
+                          side="top"
+                        >
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel className="font-normal">
+                              <span className="block font-medium">
+                                {data.user.name}
+                              </span>
+                              <span className="block text-muted-foreground text-xs">
+                                Administrateur
+                              </span>
+                            </DropdownMenuLabel>
+                          </DropdownMenuGroup>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={signOut}
+                            variant="destructive"
+                          >
+                            <LogOutIcon />
+                            Déconnexion
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                ) : null
+              }
+            </Await>
+          </Suspense>
         </SidebarFooter>
       </Sidebar>
 
       <SidebarInset className="admin-inset">
         <header className="admin-topbar sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur-xl">
           <SidebarTrigger />
-          {pendingReservations > 0 ? (
-            <Button
-              nativeButton={false}
-              render={<AdminLink to={adminRoutes.reservations} />}
-              size="sm"
-              variant="secondary"
-            >
-              <span
-                aria-hidden
-                className="admin-status-dot admin-status-dot--attention"
-              />
-              {pendingReservations} demande
-              {pendingReservations > 1 ? "s" : ""} à confirmer
-            </Button>
-          ) : (
-            <span className="admin-service-status text-sm">
-              <span aria-hidden className="admin-status-dot" />
-              Service prêt · aucune demande en attente
-            </span>
-          )}
+          <Suspense
+            fallback={
+              <span className="admin-service-status text-sm" role="status">
+                Chargement des demandes…
+              </span>
+            }
+          >
+            <Await resolve={sidebar}>
+              {(data) => {
+                const count = data?.pendingReservations ?? 0;
+                return count > 0 ? (
+                  <Button
+                    nativeButton={false}
+                    render={<AdminLink to={adminRoutes.reservations} />}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    <span
+                      aria-hidden
+                      className="admin-status-dot admin-status-dot--attention"
+                    />
+                    {count} demande{count > 1 ? "s" : ""} à confirmer
+                  </Button>
+                ) : (
+                  <span className="admin-service-status text-sm">
+                    <span aria-hidden className="admin-status-dot" />
+                    Service prêt · aucune demande en attente
+                  </span>
+                );
+              }}
+            </Await>
+          </Suspense>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle initialTheme={theme} />
             <Button

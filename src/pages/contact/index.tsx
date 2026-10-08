@@ -26,13 +26,11 @@ export const route = defineRoute()
     tags: ["content", "reservations"],
   })
   .loader(async () => {
-    const { data: calendar, error } = await api().reservations.calendar.get({
+    const { data: calendar, error } = await api.reservations.calendar.get({
       query: { days: 60 },
     });
     if (error) {
-      throw new Response("La requête a échoué.", {
-        status: error.status,
-      });
+      throw error;
     }
     return { calendar };
   })

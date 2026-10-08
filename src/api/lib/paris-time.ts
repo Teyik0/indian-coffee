@@ -1,10 +1,3 @@
-/**
- * Le restaurant vit à Paris ; la base et le serveur vivent en UTC. Toutes les
- * conversions passent par ce module afin que la validation des réservations, le
- * badge « ouvert maintenant », le JSON-LD et le back-office partagent
- * exactement la même notion de « jour » et d'« heure ».
- */
-
 export const PARIS_TIME_ZONE = "Europe/Paris";
 
 const parisFormatter = new Intl.DateTimeFormat("fr-CA", {
@@ -38,23 +31,16 @@ export function parisParts(date: Date): ParisParts {
   };
 }
 
-/** Jour civil parisien au format `YYYY-MM-DD`. */
 export function parisDayKey(date: Date) {
   const { year, month, day } = parisParts(date);
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** Minutes écoulées depuis minuit, heure de Paris. */
 export function parisMinutesOfDay(date: Date) {
   const { hour, minute } = parisParts(date);
   return hour * 60 + minute;
 }
 
-/**
- * Convertit une date et une heure locales parisiennes en instant UTC. La
- * double itération absorbe les bascules d'heure d'été : le premier passage
- * corrige le décalage, le second valide la correction.
- */
 export function parisDateTimeToUtc(day: string, time: string) {
   const [year, month, date] = day.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
@@ -84,33 +70,28 @@ export function parisDateTimeToUtc(day: string, time: string) {
   return new Date(candidate);
 }
 
-/** Jour de la semaine ISO (1 = lundi … 7 = dimanche) d'un jour `YYYY-MM-DD`. */
 export function isoWeekday(day: string) {
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
   return weekday === 0 ? 7 : weekday;
 }
 
-/** Décale un jour `YYYY-MM-DD` d'un nombre de jours civils. */
 export function addDays(day: string, amount: number) {
   const base = new Date(`${day}T12:00:00Z`);
   base.setUTCDate(base.getUTCDate() + amount);
   return base.toISOString().slice(0, 10);
 }
 
-/** `"11:00:00"` ou `"11:00"` → 660. */
 export function timeToMinutes(value: string) {
   const [hour, minute] = value.split(":").map(Number);
   return (hour ?? 0) * 60 + (minute ?? 0);
 }
 
-/** 660 → `"11:00"`. */
 export function minutesToTime(value: number) {
   const hour = Math.floor(value / 60);
   const minute = value % 60;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-/** 660 → `"11h00"`, la notation attendue par le public francophone. */
 export function formatFrenchTime(value: number) {
   const hour = Math.floor(value / 60);
   const minute = value % 60;

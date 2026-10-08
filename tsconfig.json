@@ -20,8 +20,7 @@
     "noUnusedParameters": true,
     "types": ["bun"],
     "paths": {
-      "@/*": ["./src/*"],
-      "elysia": ["./node_modules/elysia"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

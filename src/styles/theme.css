@@ -68,8 +68,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
 
-  /* Échelle typographique fluide : une seule source pour les deux applications,
-     au lieu de tailles arbitraires répétées page par page. */
   --text-display: clamp(2.75rem, 1.6rem + 5.2vw, 6rem);
   --text-display--line-height: 0.94;
   --text-display--letter-spacing: -0.02em;
@@ -128,13 +126,6 @@
   --sidebar-ring: oklch(0.77 0.15 75);
 }
 
-/**
- * Maison de Madras — identité du site public.
- *
- * Le thème reste porté par les jetons sémantiques de shadcn : les composants
- * interactifs gardent donc leurs états, leurs contrastes et leur cohérence,
- * tandis que l'administration conserve son propre thème.
- */
 .maison-madras,
 .maison-madras-overlay {
   --radius: 0.35rem;
@@ -171,11 +162,6 @@
   background: var(--background);
 }
 
-/**
- * Le thème déclarait `@custom-variant dark` et tous les variants `dark:` de
- * shadcn sans jamais définir le bloc correspondant : la classe `.dark` était
- * inopérante. Papier tamarind profond, accents saffron conservés.
- */
 .dark {
   --background: oklch(0.185 0.021 48);
   --foreground: oklch(0.945 0.017 84);
@@ -236,11 +222,6 @@
     background: color-mix(in oklch, var(--saffron) 45%, transparent);
   }
 
-  /**
-   * Fraunces expose les axes SOFT et WONK : les titres gagnent des terminaisons
-   * arrondies et un « g » à queue ouverte. C'est ce qui distingue la fonte d'un
-   * serif éditorial générique.
-   */
   .font-display,
   .font-heading {
     font-variation-settings:
@@ -282,7 +263,6 @@
   line-height: var(--text-lead--line-height);
 }
 
-/** Surtitre : la même déclinaison était recopiée sur chaque page. */
 @utility eyebrow {
   font-size: var(--text-eyebrow);
   font-weight: 600;
@@ -290,16 +270,11 @@
   letter-spacing: var(--text-eyebrow--letter-spacing);
 }
 
-/** Prix et compteurs alignés en colonne. */
 @utility numeric {
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
 }
 
-/**
- * Grain partagé par tous les panneaux sombres. La règle vivait uniquement dans
- * `hero-grain`, donc un seul bloc en bénéficiait.
- */
 @utility grain {
   position: relative;
   isolation: isolate;

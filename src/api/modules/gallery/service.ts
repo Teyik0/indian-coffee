@@ -1,6 +1,6 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { problem } from "elysia";
-import { db } from "@/api/lib/db";
+import { type DatabaseTransaction, db } from "@/api/lib/db";
 import { galleryCollections, galleryEntries } from "@/db/schema/gallery";
 import { mediaAssets } from "@/db/schema/media";
 import { mediaService } from "../media/service";
@@ -14,10 +14,6 @@ import type {
 
 const PAGE_SIZE = 12;
 
-/**
- * Les trois variantes WebP sont produites à l'upload puis stockées ; jusqu'ici
- * une seule URL était servie. Le `srcSet` les expose enfin au navigateur.
- */
 function buildSrcSet(row: {
   thumbUrl: string;
   thumbWidth: number;
@@ -56,13 +52,16 @@ const publicColumns = {
 } as const;
 
 export const galleryService = {
-  async createCollection(input: GalleryCollectionInput) {
-    const [orderRow] = await db
+  async createCollection(
+    tx: DatabaseTransaction,
+    input: GalleryCollectionInput
+  ) {
+    const [orderRow] = await tx
       .select({
         next: sql<number>`coalesce(max(${galleryCollections.sortOrder}), -1) + 1`,
       })
       .from(galleryCollections);
-    const [row] = await db
+    const [row] = await tx
       .insert(galleryCollections)
       .values({
         description: input.description ?? "",
@@ -83,8 +82,8 @@ export const galleryService = {
     return row;
   },
 
-  async createEntry(input: GalleryEntryCreate) {
-    const [collection] = await db
+  async createEntry(tx: DatabaseTransaction, input: GalleryEntryCreate) {
+    const [collection] = await tx
       .select()
       .from(galleryCollections)
       .where(eq(galleryCollections.slug, input.collectionSlug))
@@ -95,14 +94,14 @@ export const galleryService = {
         detail: "Cette collection n’existe pas.",
       });
     }
-    const [orderRow] = await db
+    const [orderRow] = await tx
       .select({
         next: sql<number>`coalesce(max(${galleryEntries.sortOrder}), -1) + 1`,
       })
       .from(galleryEntries)
       .where(eq(galleryEntries.collectionId, collection.id));
 
-    const [row] = await db
+    const [row] = await tx
       .insert(galleryEntries)
       .values({
         caption: input.caption ?? "",
@@ -114,12 +113,8 @@ export const galleryService = {
     return row;
   },
 
-  /**
-   * Retire l'entrée et le média, puis délègue la suppression des fichiers à
-   * l'outbox : le stockage distant ne doit pas faire échouer la transaction.
-   */
-  async deleteEntry(id: string) {
-    const [row] = await db
+  async deleteEntry(tx: DatabaseTransaction, id: string) {
+    const [row] = await tx
       .select({
         checksum: mediaAssets.checksum,
         largeKey: mediaAssets.largeKey,
@@ -138,26 +133,24 @@ export const galleryService = {
       });
     }
 
-    await db.transaction(async (tx) => {
-      await tx.delete(galleryEntries).where(eq(galleryEntries.id, id));
-      const [remaining] = await tx
-        .select({ total: count() })
-        .from(galleryEntries)
-        .where(eq(galleryEntries.mediaId, row.mediaId));
-      // Le média n'est supprimé que s'il n'est plus référencé nulle part.
-      if (Number(remaining?.total ?? 0) === 0) {
-        await tx.delete(mediaAssets).where(eq(mediaAssets.id, row.mediaId));
-      }
-    });
+    await tx.delete(galleryEntries).where(eq(galleryEntries.id, id));
+    const [remaining] = await tx
+      .select({ total: count() })
+      .from(galleryEntries)
+      .where(eq(galleryEntries.mediaId, row.mediaId));
+
+    if (Number(remaining?.total ?? 0) === 0) {
+      await tx.delete(mediaAssets).where(eq(mediaAssets.id, row.mediaId));
+    }
 
     await mediaService.enqueueDelete(
+      tx,
       [row.thumbKey, row.mediumKey, row.largeKey].filter(Boolean),
       `gallery-delete:${row.checksum}`
     );
     return { id };
   },
 
-  /** Médiathèque du back-office : paginée, entrées masquées comprises. */
   async getAdminPage(page = 1, pageSize = 24, collection?: string) {
     const where = collection
       ? eq(galleryCollections.slug, collection)
@@ -271,7 +264,6 @@ export const galleryService = {
     };
   },
 
-  /** Médias non encore rattachés à une entrée : sélecteur de visuels. */
   listAvailableMedia(limit = 60) {
     return db
       .select({
@@ -295,48 +287,47 @@ export const galleryService = {
       .orderBy(asc(galleryCollections.sortOrder));
   },
 
-  async reorder(ids: string[]) {
-    await db.transaction(async (tx) => {
-      await Promise.all(
-        ids.map((id, index) =>
-          tx
-            .update(galleryEntries)
-            .set({ sortOrder: index })
-            .where(eq(galleryEntries.id, id))
-        )
-      );
-    });
+  async reorder(tx: DatabaseTransaction, ids: string[]) {
+    await Promise.all(
+      ids.map((id, index) =>
+        tx
+          .update(galleryEntries)
+          .set({ sortOrder: index })
+          .where(eq(galleryEntries.id, id))
+      )
+    );
     return { reordered: ids.length };
   },
 
-  /** Légende et visibilité vivent sur l'entrée, le texte alternatif sur le média. */
-  updateEntry(id: string, input: GalleryEntryUpdate) {
-    return db.transaction(async (tx) => {
-      const [entry] = await tx
-        .select({ mediaId: galleryEntries.mediaId })
-        .from(galleryEntries)
-        .where(eq(galleryEntries.id, id))
-        .limit(1);
-      if (!entry) {
-        return problem(404, {
-          code: "ENTRY_NOT_FOUND",
-          detail: "Cette image n’est plus dans la galerie.",
-        });
-      }
-      const [row] = await tx
-        .update(galleryEntries)
-        .set({
-          caption: input.caption ?? "",
-          isVisible: input.isVisible,
-          ...(input.collectionId ? { collectionId: input.collectionId } : {}),
-        })
-        .where(eq(galleryEntries.id, id))
-        .returning();
-      await tx
-        .update(mediaAssets)
-        .set({ alt: input.alt })
-        .where(eq(mediaAssets.id, entry.mediaId));
-      return row;
-    });
+  async updateEntry(
+    tx: DatabaseTransaction,
+    id: string,
+    input: GalleryEntryUpdate
+  ) {
+    const [entry] = await tx
+      .select({ mediaId: galleryEntries.mediaId })
+      .from(galleryEntries)
+      .where(eq(galleryEntries.id, id))
+      .limit(1);
+    if (!entry) {
+      return problem(404, {
+        code: "ENTRY_NOT_FOUND",
+        detail: "Cette image n’est plus dans la galerie.",
+      });
+    }
+    const [row] = await tx
+      .update(galleryEntries)
+      .set({
+        caption: input.caption ?? "",
+        isVisible: input.isVisible,
+        ...(input.collectionId ? { collectionId: input.collectionId } : {}),
+      })
+      .where(eq(galleryEntries.id, id))
+      .returning();
+    await tx
+      .update(mediaAssets)
+      .set({ alt: input.alt })
+      .where(eq(mediaAssets.id, entry.mediaId));
+    return row;
   },
 };

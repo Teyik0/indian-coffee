@@ -27,11 +27,6 @@ interface Match {
   sections: MenuCategoryView["sections"];
 }
 
-/**
- * La recherche ne filtrait que la catégorie active : chercher « biryani » depuis
- * « Desserts » ne renvoyait rien, alors que le plat existe. Elle balaie
- * désormais toute la carte et indique le nombre de résultats par catégorie.
- */
 export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
   const [firstCategory] = categories;
   const [activeSlug, setActiveSlug] = useState(
@@ -158,8 +153,7 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
                   }
                 >
                   {category.name}
-                  {/* Le compteur montre où se trouvent les résultats, plutôt
-                      que de laisser croire qu'il n'y en a aucun. */}
+
                   {searching ? (
                     <Badge
                       className="ml-auto"
@@ -214,7 +208,6 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
             </InputGroup>
           </div>
 
-          {/* Annonce vocale du nombre de résultats. */}
           <p aria-live="polite" className="sr-only">
             {searching
               ? `${totalMatches} résultat${totalMatches > 1 ? "s" : ""}`

@@ -14,6 +14,18 @@ declare module "@teyik0/furin/routes" {
     [path: `/${string}`]: typeof import("./src/pages/[...rest]").route;
     [path: `/menu/${string}`]: typeof import("./src/pages/menu/[slug]").route;
   }
+
+  interface RoutePatternMap {
+    "/": typeof import("./src/pages/index").route;
+    "/contact": typeof import("./src/pages/contact/index").route;
+    "/gallery": typeof import("./src/pages/gallery/index").route;
+    "/legal": typeof import("./src/pages/legal").route;
+    "/menu": typeof import("./src/pages/menu/index").route;
+    "/privacy": typeof import("./src/pages/privacy").route;
+    "/visuals": typeof import("./src/pages/visuals/index").route;
+    "/*": typeof import("./src/pages/[...rest]").route;
+    "/menu/:slug": typeof import("./src/pages/menu/[slug]").route;
+  }
 }
 
 declare module "@teyik0/furin" {

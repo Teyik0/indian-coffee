@@ -15,11 +15,9 @@ export const route = defineRoute()
     tags: ["content", "menu"],
   })
   .loader(async () => {
-    const { data: categories, error } = await api().menu.get();
+    const { data: categories, error } = await api.menu.get();
     if (error) {
-      throw new Response("La requête a échoué.", {
-        status: error.status,
-      });
+      throw error;
     }
     return {
       categories,

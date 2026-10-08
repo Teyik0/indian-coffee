@@ -18,13 +18,11 @@ export const route = defineRoute()
   })
   .loader(async ({ params }) => {
     const { slug } = params;
-    const { data: categories, error } = await api().menu.get({
+    const { data: categories, error } = await api.menu.get({
       query: { category: slug },
     });
     if (error) {
-      throw new Response("La requête a échoué.", {
-        status: error.status,
-      });
+      throw error;
     }
     const title = categories[0]?.name ?? "La carte";
     const description = categories[0]?.description ?? "";

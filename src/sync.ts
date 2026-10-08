@@ -1,20 +1,18 @@
 import "@teyik0/furin/server-only";
 import type { SyncRuntimeOptions } from "@teyik0/furin/sync";
-import {
-  postgresSyncAdapter,
-  postgresSyncNotifier,
-} from "@teyik0/furin/sync/postgres";
+import { drizzleSyncAdapter } from "@teyik0/furin/sync/drizzle";
+import { postgresSyncNotifier } from "@teyik0/furin/sync/postgres";
 import { SQL } from "bun";
-import { sqlClient } from "@/api/lib/db";
+import { db } from "@/api/lib/db";
 import { env } from "@/api/lib/env";
 import { auth } from "@/api/plugins/better-auth.plugin";
 
 const namespace = "indian-coffee";
 
 export const sync = {
-  adapter: postgresSyncAdapter({
+  adapter: drizzleSyncAdapter({
     namespace,
-    sql: sqlClient,
+    db,
   }),
   notifier: postgresSyncNotifier({
     namespace,

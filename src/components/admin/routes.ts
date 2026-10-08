@@ -23,11 +23,6 @@ export type AdminPath =
 
 const ADMIN_PREFIX_PATTERN = /^\/admin/;
 
-/**
- * Une entrée de navigation est active sur sa propre page et sur ses écrans de
- * détail : `/menu/<id>` doit surligner « Carte ». Le tableau de bord est traité
- * à part, sinon `/` correspondrait à toutes les routes.
- */
 export function isActiveAdminPath(current: string, target: AdminPath) {
   const path = current.replace(ADMIN_PREFIX_PATTERN, "") || "/";
   if (target === adminRoutes.dashboard) {

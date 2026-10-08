@@ -1,8 +1,23 @@
-import { useSync } from "@teyik0/furin/client";
+import {
+  type FieldStore,
+  Form,
+  Field as FormischField,
+  getDeepErrorEntries,
+  getInput,
+  reset,
+  type SubmitHandler,
+  useForm,
+} from "@formisch/react";
+import { useMutation } from "@teyik0/furin/client";
 import { SaveIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { SiteContent } from "@/api/modules/content/model";
+import * as v from "valibot";
+import {
+  HomeContentSchema,
+  type SiteContent,
+  SiteSettingsSchema,
+} from "@/api/modules/content/model";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +30,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
@@ -24,56 +40,50 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client";
 
-interface SettingsDraft {
-  addressLine: string;
-  city: string;
-  email: string;
-  facebookUrl: string;
-  instagramUrl: string;
-  mapUrl: string;
-  phone: string;
-  postalCode: string;
-  reservationNotice: string;
-  restaurantName: string;
-  tagline: string;
-}
+const SettingsFormSchema = v.omit(SiteSettingsSchema, ["version"]);
+const HomeFormSchema = v.omit(HomeContentSchema, [
+  "version",
+  "heroMediaId",
+  "storyMediaId",
+]);
 
-interface HomeDraft {
-  eyebrow: string;
-  heroIntro: string;
-  heroTitle: string;
-  storyBody: string;
-  storyTitle: string;
-}
+type ContentField = Pick<FieldStore, "props" | "errors"> & {
+  input: string | undefined;
+};
 
 function TextField({
   id,
   label,
-  value,
-  onChange,
+  field,
+  form,
   description,
   type = "text",
   placeholder,
 }: {
   id: string;
   label: ReactNode;
-  value: string;
-  onChange: (value: string) => void;
+  field: ContentField;
+  form: string;
   description?: ReactNode;
   type?: string;
   placeholder?: string;
 }) {
   return (
-    <Field>
+    <Field data-invalid={field.errors !== null}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
+        {...field.props}
+        aria-invalid={field.errors !== null}
+        form={form}
         id={id}
-        onChange={(event) => onChange(event.currentTarget.value)}
         placeholder={placeholder}
         type={type}
-        value={value}
+        value={field.input ?? ""}
       />
       {description ? <FieldDescription>{description}</FieldDescription> : null}
+      {field.errors ? (
+        <FieldError errors={field.errors.map((message) => ({ message }))} />
+      ) : null}
     </Field>
   );
 }
@@ -81,63 +91,43 @@ function TextField({
 function AreaField({
   id,
   label,
-  value,
-  onChange,
+  field,
+  form,
   description,
   rows = 3,
 }: {
   id: string;
   label: ReactNode;
-  value: string;
-  onChange: (value: string) => void;
+  field: ContentField;
+  form: string;
   description?: ReactNode;
   rows?: number;
 }) {
   return (
-    <Field>
+    <Field data-invalid={field.errors !== null}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupTextarea
+          {...field.props}
+          aria-invalid={field.errors !== null}
+          form={form}
           id={id}
-          onChange={(event) => onChange(event.currentTarget.value)}
           rows={rows}
-          value={value}
+          value={field.input ?? ""}
         />
       </InputGroup>
       {description ? <FieldDescription>{description}</FieldDescription> : null}
+      {field.errors ? (
+        <FieldError errors={field.errors.map((message) => ({ message }))} />
+      ) : null}
     </Field>
   );
 }
 
-/**
- * Le formulaire n'exposait qu'une partie des réglages : le hero et l'histoire de
- * la page d'accueil vivaient en base sans aucune interface, et les liens sociaux
- * n'étaient éditables nulle part. Trois onglets, deux versions optimistes
- * distinctes (`site_settings` et `home_content` ont chacune la leur).
- */
 function useContentForm(initialContent: SiteContent) {
-  const [settings, setSettings] = useState<SettingsDraft>({
-    addressLine: initialContent.addressLine,
-    city: initialContent.city,
-    email: initialContent.email,
-    facebookUrl: initialContent.facebookUrl ?? "",
-    instagramUrl: initialContent.instagramUrl ?? "",
-    mapUrl: initialContent.mapUrl,
-    phone: initialContent.phone,
-    postalCode: initialContent.postalCode,
-    reservationNotice: initialContent.reservationNotice,
-    restaurantName: initialContent.restaurantName,
-    tagline: initialContent.tagline,
-  });
-  const [home, setHome] = useState<HomeDraft>({
-    eyebrow: initialContent.hero.eyebrow,
-    heroIntro: initialContent.hero.intro,
-    heroTitle: initialContent.hero.title,
-    storyBody: initialContent.story.body,
-    storyTitle: initialContent.story.title,
-  });
-  const [settingsBaseline, setSettingsBaseline] = useState(() =>
-    JSON.stringify({
+  const settingsForm = useForm({
+    schema: SettingsFormSchema,
+    initialInput: {
       addressLine: initialContent.addressLine,
       city: initialContent.city,
       email: initialContent.email,
@@ -149,105 +139,106 @@ function useContentForm(initialContent: SiteContent) {
       reservationNotice: initialContent.reservationNotice,
       restaurantName: initialContent.restaurantName,
       tagline: initialContent.tagline,
-    })
-  );
-  const [homeBaseline, setHomeBaseline] = useState(() =>
-    JSON.stringify({
+    },
+  });
+  const homeForm = useForm({
+    schema: HomeFormSchema,
+    initialInput: {
       eyebrow: initialContent.hero.eyebrow,
       heroIntro: initialContent.hero.intro,
       heroTitle: initialContent.hero.title,
       storyBody: initialContent.story.body,
       storyTitle: initialContent.story.title,
-    })
-  );
+    },
+  });
   const settingsVersion = useRef(initialContent.version);
-  // `home_content` porte sa propre version, distincte de celle des réglages.
   const homeVersion = useRef(initialContent.homeVersion);
-  const [pending, setPending] = useState<"settings" | "home" | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
 
-  const saveSettings = useSync(
-    (input: SettingsDraft & { version: number }, options) =>
-      api().admin.content.settings.patch(input, options)
-  );
-  const saveHome = useSync((input: HomeDraft & { version: number }, options) =>
-    api().admin.content.home.patch(input, options)
-  );
+  const settingsMutation = useMutation(api.content.settings.patch, {
+    onSuccess(data) {
+      if (data && "version" in data) {
+        settingsVersion.current = data.version;
+      }
+      toast.success("Informations enregistrées");
+    },
+    onError(error) {
+      if (error.status === 409) {
+        setConflict(error.value.detail);
+        return;
+      }
+      toast.error("Enregistrement impossible", {
+        description: "Les informations n’ont pas été enregistrées.",
+      });
+    },
+  });
+  const homeMutation = useMutation(api.content.home.patch, {
+    onSuccess(data) {
+      if (data && "version" in data) {
+        homeVersion.current = data.version;
+      }
+      toast.success("Page d’accueil enregistrée");
+    },
+    onError(error) {
+      if (error.status === 409) {
+        setConflict(error.value.detail);
+        return;
+      }
+      toast.error("Enregistrement impossible", {
+        description: "La page d’accueil n’a pas été enregistrée.",
+      });
+    },
+  });
 
-  const settingsDirty = JSON.stringify(settings) !== settingsBaseline;
-  const homeDirty = JSON.stringify(home) !== homeBaseline;
+  const submitSettings: SubmitHandler<typeof SettingsFormSchema> = async (
+    output
+  ) => {
+    setConflict(null);
+    try {
+      await settingsMutation.mutateAsync({
+        ...output,
+        version: settingsVersion.current,
+      });
+    } catch {
+      return;
+    }
+    reset(settingsForm, { initialInput: output, keepInput: true });
+  };
+  const submitHome: SubmitHandler<typeof HomeFormSchema> = async (output) => {
+    setConflict(null);
+    try {
+      await homeMutation.mutateAsync({
+        ...output,
+        version: homeVersion.current,
+      });
+    } catch {
+      return;
+    }
+    reset(homeForm, { initialInput: output, keepInput: true });
+  };
+
+  let pending: "settings" | "home" | null = null;
+  if (settingsForm.isSubmitting || settingsMutation.isPending) {
+    pending = "settings";
+  } else if (homeForm.isSubmitting || homeMutation.isPending) {
+    pending = "home";
+  }
+  const settingsDirty = settingsForm.isDirty;
+  const homeDirty = homeForm.isDirty;
   let dirtyLabel = "Page d’accueil modifiée";
   if (settingsDirty && homeDirty) {
     dirtyLabel = "Informations et page d’accueil modifiées";
   } else if (settingsDirty) {
     dirtyLabel = "Informations modifiées";
   }
-
-  async function submitSettings() {
-    setPending("settings");
-    setConflict(null);
-    const { data, error } = await saveSettings({
-      ...settings,
-      version: settingsVersion.current,
-    });
-    setPending(null);
-    if (error) {
-      if (error.status === 409) {
-        setConflict(error.value.detail);
-        return;
-      }
-      toast.error("Enregistrement impossible", {
-        description:
-          error.status === 422
-            ? "Les informations n’ont pas été enregistrées."
-            : error.value.detail,
-      });
-      return;
-    }
-    if (data && "version" in data) {
-      settingsVersion.current = data.version;
-    }
-    setSettingsBaseline(JSON.stringify(settings));
-    toast.success("Informations enregistrées");
-  }
-
-  async function submitHome() {
-    setPending("home");
-    setConflict(null);
-    const { data, error } = await saveHome({
-      ...home,
-      version: homeVersion.current,
-    });
-    setPending(null);
-    if (error) {
-      if (error.status === 409) {
-        setConflict(error.value.detail);
-        return;
-      }
-      toast.error("Enregistrement impossible", {
-        description:
-          error.status === 422
-            ? "La page d’accueil n’a pas été enregistrée."
-            : error.value.detail,
-      });
-      return;
-    }
-    if (data && "version" in data) {
-      homeVersion.current = data.version;
-    }
-    setHomeBaseline(JSON.stringify(home));
-    toast.success("Page d’accueil enregistrée");
-  }
-
   return {
     conflict,
     dirtyLabel,
-    home,
+    home: getInput(homeForm),
+    homeForm,
     homeDirty,
     pending,
-    setHome,
-    setSettings,
-    settings,
+    settingsForm,
     settingsDirty,
     submitHome,
     submitSettings,
@@ -262,22 +253,58 @@ export function ContentForm({
   return renderContentForm(useContentForm(initialContent));
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: la vue rend deux brouillons indépendants dans des onglets.
 function renderContentForm({
   conflict,
   dirtyLabel,
   home,
   homeDirty,
   pending,
-  setHome,
-  setSettings,
-  settings,
+  homeForm,
+  settingsForm,
   settingsDirty,
   submitHome,
   submitSettings,
 }: ReturnType<typeof useContentForm>) {
   return (
     <div className="flex flex-col gap-6">
+      <Form
+        className="hidden"
+        id="content-settings-form"
+        of={settingsForm}
+        onSubmit={submitSettings}
+      />
+      <Form
+        className="hidden"
+        id="content-home-form"
+        of={homeForm}
+        onSubmit={submitHome}
+      />
+      {getDeepErrorEntries(settingsForm).length > 0 ? (
+        <Alert variant="destructive">
+          <AlertTitle>Informations à vérifier</AlertTitle>
+          <AlertDescription>
+            Consultez les champs des onglets Établissement et Réseaux &
+            réservation.
+            <FieldError
+              errors={getDeepErrorEntries(settingsForm).flatMap((entry) =>
+                entry.errors.map((message) => ({ message }))
+              )}
+            />
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {getDeepErrorEntries(homeForm).length > 0 ? (
+        <Alert variant="destructive">
+          <AlertTitle>Page d’accueil à vérifier</AlertTitle>
+          <AlertDescription>
+            <FieldError
+              errors={getDeepErrorEntries(homeForm).flatMap((entry) =>
+                entry.errors.map((message) => ({ message }))
+              )}
+            />
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {conflict ? (
         <Alert variant="destructive">
           <AlertTitle>Modification concurrente</AlertTitle>
@@ -294,7 +321,7 @@ function renderContentForm({
           <TabsTrigger value="social">Réseaux & réservation</TabsTrigger>
         </TabsList>
 
-        <TabsContent className="pt-6" value="establishment">
+        <TabsContent className="pt-6" keepMounted value="establishment">
           <Card>
             <CardHeader>
               <CardTitle>Informations du restaurant</CardTitle>
@@ -306,93 +333,100 @@ function renderContentForm({
             <CardContent>
               <FieldGroup>
                 <div className="grid gap-5 md:grid-cols-2">
-                  <TextField
-                    id="content-name"
-                    label="Nom"
-                    onChange={(value) =>
-                      setSettings((current) => ({
-                        ...current,
-                        restaurantName: value,
-                      }))
-                    }
-                    value={settings.restaurantName}
-                  />
-                  <TextField
-                    id="content-phone"
-                    label="Téléphone"
-                    onChange={(value) =>
-                      setSettings((current) => ({ ...current, phone: value }))
-                    }
-                    value={settings.phone}
-                  />
+                  <FormischField of={settingsForm} path={["restaurantName"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-name"
+                        label="Nom"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={settingsForm} path={["phone"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-phone"
+                        label="Téléphone"
+                      />
+                    )}
+                  </FormischField>
                 </div>
-                <AreaField
-                  description="Phrase de présentation affichée dans le pied de page."
-                  id="content-tagline"
-                  label="Accroche"
-                  onChange={(value) =>
-                    setSettings((current) => ({ ...current, tagline: value }))
-                  }
-                  value={settings.tagline}
-                />
+                <FormischField of={settingsForm} path={["tagline"]}>
+                  {(field) => (
+                    <AreaField
+                      description="Phrase de présentation affichée dans le pied de page."
+                      field={field}
+                      form="content-settings-form"
+                      id="content-tagline"
+                      label="Accroche"
+                    />
+                  )}
+                </FormischField>
                 <div className="grid gap-5 md:grid-cols-2">
-                  <TextField
-                    id="content-email"
-                    label="Email"
-                    onChange={(value) =>
-                      setSettings((current) => ({ ...current, email: value }))
-                    }
-                    type="email"
-                    value={settings.email}
-                  />
-                  <TextField
-                    id="content-address"
-                    label="Adresse"
-                    onChange={(value) =>
-                      setSettings((current) => ({
-                        ...current,
-                        addressLine: value,
-                      }))
-                    }
-                    value={settings.addressLine}
-                  />
+                  <FormischField of={settingsForm} path={["email"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-email"
+                        label="Email"
+                        type="email"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={settingsForm} path={["addressLine"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-address"
+                        label="Adresse"
+                      />
+                    )}
+                  </FormischField>
                 </div>
                 <div className="grid gap-5 md:grid-cols-[10rem_1fr]">
-                  <TextField
-                    id="content-postal"
-                    label="Code postal"
-                    onChange={(value) =>
-                      setSettings((current) => ({
-                        ...current,
-                        postalCode: value,
-                      }))
-                    }
-                    value={settings.postalCode}
-                  />
-                  <TextField
-                    id="content-city"
-                    label="Ville"
-                    onChange={(value) =>
-                      setSettings((current) => ({ ...current, city: value }))
-                    }
-                    value={settings.city}
-                  />
+                  <FormischField of={settingsForm} path={["postalCode"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-postal"
+                        label="Code postal"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={settingsForm} path={["city"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-city"
+                        label="Ville"
+                      />
+                    )}
+                  </FormischField>
                 </div>
-                <TextField
-                  description="Lien ouvert par le bouton « itinéraire »."
-                  id="content-map"
-                  label="Lien Google Maps"
-                  onChange={(value) =>
-                    setSettings((current) => ({ ...current, mapUrl: value }))
-                  }
-                  value={settings.mapUrl}
-                />
+                <FormischField of={settingsForm} path={["mapUrl"]}>
+                  {(field) => (
+                    <TextField
+                      description="Lien ouvert par le bouton « itinéraire »."
+                      field={field}
+                      form="content-settings-form"
+                      id="content-map"
+                      label="Lien Google Maps"
+                    />
+                  )}
+                </FormischField>
               </FieldGroup>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent className="pt-6" value="home">
+        <TabsContent className="pt-6" keepMounted value="home">
           <div className="grid gap-6 xl:grid-cols-[1fr_22rem] xl:items-start">
             <Card>
               <CardHeader>
@@ -404,54 +438,62 @@ function renderContentForm({
               </CardHeader>
               <CardContent>
                 <FieldGroup>
-                  <TextField
-                    description="Petite ligne au-dessus du titre."
-                    id="home-eyebrow"
-                    label="Surtitre"
-                    onChange={(value) =>
-                      setHome((current) => ({ ...current, eyebrow: value }))
-                    }
-                    value={home.eyebrow}
-                  />
-                  <TextField
-                    id="home-title"
-                    label="Titre principal"
-                    onChange={(value) =>
-                      setHome((current) => ({ ...current, heroTitle: value }))
-                    }
-                    value={home.heroTitle}
-                  />
-                  <AreaField
-                    id="home-intro"
-                    label="Introduction"
-                    onChange={(value) =>
-                      setHome((current) => ({ ...current, heroIntro: value }))
-                    }
-                    value={home.heroIntro}
-                  />
-                  <TextField
-                    id="home-story-title"
-                    label="Titre de l’histoire"
-                    onChange={(value) =>
-                      setHome((current) => ({ ...current, storyTitle: value }))
-                    }
-                    value={home.storyTitle}
-                  />
-                  <AreaField
-                    id="home-story-body"
-                    label="Histoire de la maison"
-                    onChange={(value) =>
-                      setHome((current) => ({ ...current, storyBody: value }))
-                    }
-                    rows={6}
-                    value={home.storyBody}
-                  />
+                  <FormischField of={homeForm} path={["eyebrow"]}>
+                    {(field) => (
+                      <TextField
+                        description="Petite ligne au-dessus du titre."
+                        field={field}
+                        form="content-home-form"
+                        id="home-eyebrow"
+                        label="Surtitre"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={homeForm} path={["heroTitle"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-home-form"
+                        id="home-title"
+                        label="Titre principal"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={homeForm} path={["heroIntro"]}>
+                    {(field) => (
+                      <AreaField
+                        field={field}
+                        form="content-home-form"
+                        id="home-intro"
+                        label="Introduction"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={homeForm} path={["storyTitle"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-home-form"
+                        id="home-story-title"
+                        label="Titre de l’histoire"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={homeForm} path={["storyBody"]}>
+                    {(field) => (
+                      <AreaField
+                        field={field}
+                        form="content-home-form"
+                        id="home-story-body"
+                        label="Histoire de la maison"
+                        rows={6}
+                      />
+                    )}
+                  </FormischField>
                 </FieldGroup>
               </CardContent>
             </Card>
 
-            {/* Aperçu fidèle à la typographie publique : on voit l'effet du
-                texte avant publication. */}
             <Card className="xl:sticky xl:top-20">
               <CardHeader>
                 <CardTitle>Aperçu</CardTitle>
@@ -482,7 +524,7 @@ function renderContentForm({
           </div>
         </TabsContent>
 
-        <TabsContent className="pt-6" value="social">
+        <TabsContent className="pt-6" keepMounted value="social">
           <Card>
             <CardHeader>
               <CardTitle>Réseaux sociaux et réservation</CardTitle>
@@ -494,43 +536,40 @@ function renderContentForm({
             <CardContent>
               <FieldGroup>
                 <div className="grid gap-5 md:grid-cols-2">
-                  <TextField
-                    id="content-instagram"
-                    label="Instagram"
-                    onChange={(value) =>
-                      setSettings((current) => ({
-                        ...current,
-                        instagramUrl: value,
-                      }))
-                    }
-                    placeholder="https://instagram.com/…"
-                    value={settings.instagramUrl}
-                  />
-                  <TextField
-                    id="content-facebook"
-                    label="Facebook"
-                    onChange={(value) =>
-                      setSettings((current) => ({
-                        ...current,
-                        facebookUrl: value,
-                      }))
-                    }
-                    placeholder="https://facebook.com/…"
-                    value={settings.facebookUrl}
-                  />
+                  <FormischField of={settingsForm} path={["instagramUrl"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-instagram"
+                        label="Instagram"
+                        placeholder="https://instagram.com/…"
+                      />
+                    )}
+                  </FormischField>
+                  <FormischField of={settingsForm} path={["facebookUrl"]}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        form="content-settings-form"
+                        id="content-facebook"
+                        label="Facebook"
+                        placeholder="https://facebook.com/…"
+                      />
+                    )}
+                  </FormischField>
                 </div>
-                <AreaField
-                  description="Affiché en haut de la page de réservation."
-                  id="content-notice"
-                  label="Message de réservation"
-                  onChange={(value) =>
-                    setSettings((current) => ({
-                      ...current,
-                      reservationNotice: value,
-                    }))
-                  }
-                  value={settings.reservationNotice}
-                />
+                <FormischField of={settingsForm} path={["reservationNotice"]}>
+                  {(field) => (
+                    <AreaField
+                      description="Affiché en haut de la page de réservation."
+                      field={field}
+                      form="content-settings-form"
+                      id="content-notice"
+                      label="Message de réservation"
+                    />
+                  )}
+                </FormischField>
               </FieldGroup>
             </CardContent>
           </Card>
@@ -542,7 +581,11 @@ function renderContentForm({
           <p className="text-muted-foreground text-sm">{dirtyLabel}</p>
           <div className="flex items-center gap-2">
             {settingsDirty ? (
-              <Button disabled={pending !== null} onClick={submitSettings}>
+              <Button
+                disabled={pending !== null}
+                form="content-settings-form"
+                type="submit"
+              >
                 {pending === "settings" ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
@@ -554,7 +597,8 @@ function renderContentForm({
             {homeDirty ? (
               <Button
                 disabled={pending !== null}
-                onClick={submitHome}
+                form="content-home-form"
+                type="submit"
                 variant={settingsDirty ? "outline" : "default"}
               >
                 {pending === "home" ? (

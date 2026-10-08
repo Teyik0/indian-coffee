@@ -1,6 +1,3 @@
-// One-time migration snapshot from the legacy Next.js menu.
-// Do not edit manually: all 215 original menu item and variant entries are preserved.
-
 export const legacyMenuEntries = [
   {
     category: "starters",

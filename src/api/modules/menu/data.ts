@@ -1,11 +1,6 @@
 import { legacyMenuEntries } from "./legacy.generated";
 import type { MenuStatus, SpiceLevel } from "./model";
 
-/**
- * Formes de départ du seed. Elles restent volontairement distinctes des types
- * de vue (`MenuCategoryView`…) : ces derniers portent l'ordre, la visibilité et
- * les visuels, qui n'existent qu'une fois les lignes créées en base.
- */
 interface SeedVariant {
   detail: string | null;
   id: string;

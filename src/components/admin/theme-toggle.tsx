@@ -6,15 +6,9 @@ export type AdminTheme = "light" | "dark";
 
 export const THEME_COOKIE = "ic-admin-theme";
 
-/**
- * Le thème est écrit dans un cookie *et* dans `localStorage` : le cookie permet
- * au rendu serveur de poser la bonne classe dès la première réponse, ce qui
- * évite le flash clair au chargement.
- */
 async function persist(theme: AdminTheme) {
   const year = 60 * 60 * 24 * 365;
-  // `cookieStore` quand il existe : l'affectation directe de `document.cookie`
-  // écrase silencieusement en cas d'écritures concurrentes.
+
   const store = (
     window as typeof window & {
       cookieStore?: {
@@ -31,7 +25,6 @@ async function persist(theme: AdminTheme) {
       value: theme,
     });
   } else {
-    // biome-ignore lint/suspicious/noDocumentCookie: repli pour les navigateurs sans CookieStore
     document.cookie = `${THEME_COOKIE}=${theme}; path=/admin; max-age=${year}; samesite=lax`;
   }
   window.localStorage.setItem(THEME_COOKIE, theme);
@@ -65,7 +58,6 @@ export function ThemeToggle({ initialTheme }: { initialTheme: AdminTheme }) {
   );
 }
 
-/** Lecture du cookie côté serveur, pour rendre la bonne classe d'emblée. */
 export function readThemeCookie(header: string | null): AdminTheme {
   if (!header) {
     return "light";

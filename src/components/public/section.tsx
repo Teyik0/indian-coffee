@@ -1,17 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * Primitives de rythme éditorial. Chaque page recopiait auparavant
- * `mx-auto max-w-7xl px-5 py-24 lg:px-8`, ce qui donnait huit sections
- * strictement identiques et interdisait toute variation de tempo.
- */
-
 type Tone = "paper" | "warm" | "ink";
 type Rhythm = "tight" | "normal" | "loose" | "none";
 
 const toneClass: Record<Tone, string> = {
-  // Panneau sombre, grain compris : c'est le contrepoint des sections claires.
   ink: "grain bg-tamarind text-paper",
   paper: "",
   warm: "bg-secondary/45",
@@ -91,10 +84,6 @@ export function Eyebrow({
   );
 }
 
-/**
- * En-tête de section. `aside` permet de poser une action ou un paragraphe à
- * l'opposé du titre sans réinventer la grille à chaque fois.
- */
 export function SectionHeader({
   eyebrow,
   eyebrowTone,

@@ -24,11 +24,6 @@ const STATIC_ROUTES: SitemapEntry[] = [
   { changefreq: "yearly", path: "/privacy", priority: "0.2" },
 ];
 
-/**
- * Sitemap et robots manquaient totalement : les moteurs ne découvraient ni les
- * pages de catégories ni la carte, et rien n'empêchait l'exploration du
- * back-office autrement que par un en-tête de réponse.
- */
 export const seoRouter = new Elysia({ name: "seo" })
   .get("/sitemap.xml", async ({ set }) => {
     const categories = await menuService.getPublic({});

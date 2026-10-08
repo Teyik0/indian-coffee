@@ -20,12 +20,11 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface Column<T> {
-  /** Les prix et compteurs s'alignent à droite en chiffres tabulaires. */
   align?: "start" | "end";
   cell: (row: T) => ReactNode;
   className?: string;
   header: ReactNode;
-  /** Masqué en dessous de `md` : garde les listes lisibles sur mobile. */
+
   hideBelowMd?: boolean;
   key: string;
   sortable?: boolean;
@@ -55,11 +54,6 @@ function getSortIcon(
   );
 }
 
-/**
- * Tableau partagé par la carte, les réservations, la galerie et les comptes. Les
- * écrans précédents empilaient des `<Table>` nues : pas d'en-tête collant, pas
- * d'alternance de lignes, pas de tri, aucun état vide ni de chargement.
- */
 export function DataTable<T>({
   rows,
   columns,
@@ -89,8 +83,6 @@ export function DataTable<T>({
   rowClassName?: (row: T) => string | undefined;
   caption?: ReactNode;
 }) {
-  // Clés stables pour les lignes de chargement : elles n'ont pas d'identité
-  // métier, mais l'index nu comme clé est un piège de réconciliation.
   const skeletonKeys = Array.from(
     { length: loadingRows },
     (_, index) => `skeleton-${index}`
@@ -186,7 +178,6 @@ export function DataTable<T>({
   );
 }
 
-/** Pagination compacte, avec le décompte réel plutôt qu'une liste de numéros. */
 export function TablePagination({
   page,
   pageCount,

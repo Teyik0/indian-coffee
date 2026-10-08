@@ -12,14 +12,10 @@ import {
 import { api } from "@/lib/client";
 import { route as rootRoute } from "./root";
 
-/**
- * Un compte sans droits recevait jusqu'ici « Accès refusé. » en texte brut, sans
- * aucune issue. C'est le cas après une connexion Google sans accès admin.
- */
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
   .loader(async ({ request }) => {
-    const { data } = await api().admin.session.get({
+    const { data } = await api.admin.session.get({
       headers: request.headers,
     });
     return { email: data?.user.email ?? null };

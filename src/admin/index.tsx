@@ -1,4 +1,5 @@
 import { defineRoute } from "@teyik0/furin";
+import { Await, defer } from "@teyik0/furin/client";
 import {
   AlertTriangleIcon,
   CalendarCheckIcon,
@@ -8,8 +9,10 @@ import {
   SoupIcon,
   UsersIcon,
 } from "lucide-react";
+import { Suspense } from "react";
 import { AdminLink } from "@/components/admin/admin-link";
 import { AdminPage, StatTile } from "@/components/admin/page-shell";
+import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { adminRoutes } from "@/components/admin/routes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -40,38 +43,30 @@ import { route as rootRoute } from "./root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .loader(async ({ request: { headers, signal }, redirect }) => {
-    const [dashboardResult, unavailableResult] = await Promise.all([
-      api().admin.dashboard.get({
-        fetch: { signal },
-        headers,
-      }),
-      api().admin.dashboard.unavailable.get({
-        fetch: { signal },
-        headers,
-      }),
-    ]);
-    if (
-      [dashboardResult.error, unavailableResult.error].some(
-        (error) => error?.status === 401 || error?.status === 403
-      )
-    ) {
-      throw redirect("/admin/login", 302);
-    }
-    if (dashboardResult.error) {
-      throw new Response(dashboardResult.error.value.detail, {
-        status: dashboardResult.error.status,
-      });
-    }
-    if (unavailableResult.error) {
-      throw new Response(unavailableResult.error.value.detail, {
-        status: unavailableResult.error.status,
-      });
-    }
-    return {
-      dashboard: dashboardResult.data,
-      unavailable: unavailableResult.data,
-    };
+  .loader(({ request: { headers, signal } }) => {
+    const dashboardData = (async () => {
+      const [dashboardResult, unavailableResult] = await Promise.all([
+        api.admin.dashboard.get({
+          fetch: { signal },
+          headers,
+        }),
+        api.admin.dashboard.unavailable.get({
+          fetch: { signal },
+          headers,
+        }),
+      ]);
+      if (dashboardResult.error) {
+        throw dashboardResult.error;
+      }
+      if (unavailableResult.error) {
+        throw unavailableResult.error;
+      }
+      return {
+        dashboard: dashboardResult.data,
+        unavailable: unavailableResult.data,
+      };
+    })();
+    return defer({ dashboardData });
   })
   .head(() => ({
     meta: [
@@ -79,9 +74,24 @@ export const route = defineRoute()
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page((data) => <DashboardPage {...data} />);
+  .page(({ dashboardData }) => (
+    <Suspense
+      fallback={
+        <AdminPageSkeleton
+          title="Le service, en un coup d’œil."
+          variant="dashboard"
+        />
+      }
+    >
+      <Await resolve={dashboardData}>
+        {(data) => <DashboardPage {...data} />}
+      </Await>
+    </Suspense>
+  ));
 
-type DashboardData = Awaited<ReturnType<NonNullable<typeof route.loader>>>;
+type DashboardData = Awaited<
+  Awaited<ReturnType<typeof route.loader>>["dashboardData"]
+>;
 
 function DashboardServiceGrid({
   today,
@@ -227,10 +237,7 @@ function DashboardServiceGrid({
   );
 }
 
-function DashboardPage({
-  dashboard,
-  unavailable,
-}: Awaited<ReturnType<NonNullable<typeof route.loader>>>) {
+function DashboardPage({ dashboard, unavailable }: DashboardData) {
   const { stats, today, openState, upcomingExceptions, recentEvents } =
     dashboard;
   let openStateDescription = "Fermé aujourd’hui";

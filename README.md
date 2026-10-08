@@ -17,8 +17,8 @@
 
 ## Stack
 
-- Bun 1.4, `@teyik0/furin@0.5.0-alpha.1`, and Elysia 2;
-- React 19.2, Tailwind CSS 4, and shadcn `base-nova` on Base UI;
+- Bun 1.4, `@teyik0/furin@0.7.0-alpha.3`, and Elysia 2;
+- React 19.3, Tailwind CSS 4, and shadcn `base-nova` on Base UI;
 - Valibot for Elysia validation and Formisch for React forms;
 - Drizzle and Neon for persistence;
 - Better Auth for administration authentication;
@@ -69,7 +69,7 @@ Routes validate input with Valibot Standard Schema and call their domain service
 
 Tests use `bun:test` and exercise the same Valibot schemas and Promise boundaries as production.
 
-Furin `0.5.0-alpha.1` still inspects a `properties` key when checking dynamic route names, so [the route parameter adapter](./src/lib/route-params.ts) exposes Valibot object entries under that key. Validation itself remains Valibot.
+Furin still inspects a `properties` key when checking dynamic route names, so [the route parameter adapter](./src/lib/route-params.ts) exposes Valibot object entries under that key. Validation itself remains Valibot.
 
 ## Database
 
@@ -96,8 +96,8 @@ Migration `0001` normalises the legacy opening hours. Earlier rows only existed 
 ## Quality and delivery
 
 ```bash
-bun run check
-bun run typecheck
+bunx ultracite check
+bun run tscheck
 bun test
 bun run doctor
 bun run build
@@ -106,7 +106,9 @@ bun run smoke
 
 The `furin build --target bun --compile server` command validates the configured environment while producing a compiled Bun binary with separate `client/`, `client-admin/`, and `public/` asset directories. Deploy the complete `.furin/build/bun` directory. The smoke test runs against the configured database and verifies public rendering, the administration login, unauthenticated redirects, the public not-found boundary, English route paths, bundle isolation, the legal pages, the sitemap and robots files, the `Restaurant` structured data, the absence of any administration link on public pages, and that `/api/auth/*` reaches Better Auth rather than the page catch-all.
 
-Public pages use tagged ISR with a five-minute TTL. Administration pages remain uncached SSR, and replayable mutations use Furin's durable PostgreSQL sync runtime.
+Public pages use tagged ISR with a five-minute TTL. Administration pages remain uncached SSR, and replayable mutations use Furin's Drizzle sync adapter. Handlers return `mutation(tx => …)` and pass that transaction to their services, so business writes, outbox jobs, replay responses, and sync changes commit together.
+
+The isomorphic API uses Furin’s `createClient()` in both environments: server reads stay in-process, and mutations receive idempotency keys automatically. Optimistic updates use per-call `optimistic(cache)` projections on shared queries.
 
 Sync notifications use `DATABASE_URL_UNPOOLED` for a direct PostgreSQL `LISTEN/NOTIFY` connection. Set it in every environment where the server runs; `DATABASE_URL` remains the connection for regular queries and mutations.
 

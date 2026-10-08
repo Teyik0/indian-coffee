@@ -1,34 +1,35 @@
 import { defineRoute } from "@teyik0/furin";
+import { Await, defer } from "@teyik0/furin/client";
+import { Suspense } from "react";
 import { MenuManager } from "@/components/admin/menu-manager";
 import { AdminPage } from "@/components/admin/page-shell";
+import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { api } from "@/lib/client";
 import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .loader(async ({ request, redirect }) => {
-    const { data: categories, error } = await api().admin.menu.get({
-      fetch: { signal: request.signal },
-      headers: request.headers,
-    });
-    if ([401, 403].includes(error?.status ?? 0)) {
-      throw redirect("/admin/login", 302);
-    }
-    if (error) {
-      throw new Response(error.value.detail, {
-        status: error.status,
+  .loader(({ request }) => {
+    const menuData = (async () => {
+      const { data: categories, error } = await api.admin.menu.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
       });
-    }
-    const total = categories.reduce(
-      (sum, category) =>
-        sum +
-        category.sections.reduce(
-          (sectionSum, section) => sectionSum + section.items.length,
-          0
-        ),
-      0
-    );
-    return { categories, total };
+      if (error) {
+        throw error;
+      }
+      const total = categories.reduce(
+        (sum, category) =>
+          sum +
+          category.sections.reduce(
+            (sectionSum, section) => sectionSum + section.items.length,
+            0
+          ),
+        0
+      );
+      return { categories, total };
+    })();
+    return defer({ menuData });
   })
   .head(() => ({
     meta: [
@@ -36,11 +37,17 @@ export const route = defineRoute()
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ categories, total }) => (
-    <AdminPage
-      description={`${total} plats répartis dans ${categories.length} catégories. Toute modification est publiée immédiatement sur le site.`}
-      title="La carte"
-    >
-      <MenuManager initialCategories={categories} />
-    </AdminPage>
+  .page(({ menuData }) => (
+    <Suspense fallback={<AdminPageSkeleton title="La carte" variant="menu" />}>
+      <Await resolve={menuData}>
+        {({ categories, total }) => (
+          <AdminPage
+            description={`${total} plats répartis dans ${categories.length} catégories. Toute modification est publiée immédiatement sur le site.`}
+            title="La carte"
+          >
+            <MenuManager initialCategories={categories} />
+          </AdminPage>
+        )}
+      </Await>
+    </Suspense>
   ));

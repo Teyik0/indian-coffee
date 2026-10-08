@@ -4,14 +4,6 @@ import type { SiteContent } from "@/api/modules/content/model";
 import { headLinks, socialMeta } from "@/lib/head";
 import { route as rootRoute } from "./root";
 
-/**
- * Les mentions légales sont obligatoires pour tout site professionnel français
- * (articles 6-III de la LCEN et L.111-1 du code de la consommation). Le site n'en
- * comportait aucune.
- *
- * Les champs entre crochets relèvent de l'état civil de la société : ils doivent
- * être complétés par l'exploitant, ils ne peuvent pas être devinés depuis le code.
- */
 export const route = defineRoute()
   .config({
     layout: rootRoute,

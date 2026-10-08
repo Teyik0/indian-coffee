@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * Remplace l'ancien `createAdminPageShell`, qui imposait le même couple
- * surtitre / grand titre à chaque écran : toutes les pages se ressemblaient et
- * aucune n'avait de place pour ses actions ou ses filtres.
- */
 export function AdminPage({
   title,
   description,
@@ -58,7 +53,6 @@ export function AdminPage({
   );
 }
 
-/** Tuile de statistique : une valeur, sa tendance, et un accès à l'action. */
 export function StatTile({
   label,
   value,

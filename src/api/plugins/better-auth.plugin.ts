@@ -63,7 +63,12 @@ export const betterAuthPlugin = new Elysia({ name: "better-auth" })
   .macro({
     onlyAdmin: {
       session: true,
-      derive({ session, user }) {
+      derive({ session, user, request }) {
+        const { pathname } = new URL(request.url);
+        if (pathname === "/admin/login" || pathname === "/admin/forbidden") {
+          return;
+        }
+
         if (!(session && user)) {
           return problem(401, {
             code: "UNAUTHORIZED",

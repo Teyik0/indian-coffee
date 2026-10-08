@@ -7,12 +7,6 @@
 @source "../components/public";
 @source "../components/ui";
 
-/**
- * L'ancien fond superposait une photo `background-attachment: fixed` masquée à
- * 96 % par un dégradé : le fichier était téléchargé pour un effet invisible, et
- * l'attachement fixe provoque des saccades au défilement sur mobile. Le papier
- * est désormais entièrement en CSS.
- */
 body {
   background-color: var(--paper);
   background-image:
@@ -34,7 +28,6 @@ body {
     200px 200px;
 }
 
-/** Filet éditorial : dégradé tamarind → saffron qui s'efface. */
 .editorial-rule {
   height: 1px;
   background: linear-gradient(
@@ -45,10 +38,6 @@ body {
   );
 }
 
-/**
- * Traitement duotone des visuels sur fond sombre : réchauffe la photo et la
- * raccorde à la palette au lieu de la laisser flotter.
- */
 .duotone-tamarind {
   position: relative;
 
@@ -72,7 +61,6 @@ body {
   }
 }
 
-/** Débord contrôlé de la grille, pour les photos du hero et de l'histoire. */
 .bleed-end {
   margin-inline-end: calc(50% - 50vw);
 }
@@ -81,11 +69,6 @@ body {
   margin-inline-start: calc(50% - 50vw);
 }
 
-/*
- * Maison de Madras — direction artistique retenue pour le site public.
- * La géométrie est volontairement plus franche que l'ancien système de cartes
- * arrondies : filets fins, aplats bleu nuit et paprika utilisé comme ponctuation.
- */
 .maison-madras {
   min-height: 100vh;
   background-color: var(--background);
@@ -142,10 +125,6 @@ body {
   border-color: rgb(244 234 215 / 18%);
 }
 
-/**
- * Le menu mobile ne peut pas compter sur `hover` : sur un écran tactile,
- * `active` donne le retour immédiat au toucher et l'état courant reste visible.
- */
 .madras-mobile-nav-link {
   position: relative;
   justify-content: flex-start;
@@ -653,13 +632,6 @@ body {
   }
 }
 
-/*
- * Laboratoire d'identité — `/visuals`.
- *
- * Ces trois scènes ont chacune leur propre système visuel. Elles restent
- * volontairement isolées du thème public afin de pouvoir les comparer sans
- * modifier l'interface actuelle avant qu'une direction soit choisie.
- */
 .visual-lab {
   --lab-ink: #171713;
   color: var(--lab-ink);
@@ -1436,11 +1408,6 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /**
-   * Révélation au défilement en CSS pur : `animation-timeline: view()` évite un
-   * observateur JavaScript. L'ancienne version ne jouait qu'au chargement, donc
-   * tout le bas de page apparaissait déjà animé et figé.
-   */
   .reveal {
     animation: reveal 700ms var(--ease-editorial) both;
   }
@@ -1456,7 +1423,6 @@ body {
     animation-delay: 140ms;
   }
 
-  /** Décalage en cascade des enfants d'une même grille. */
   .reveal-stagger > * {
     animation: reveal 700ms var(--ease-editorial) both;
   }
@@ -1493,18 +1459,12 @@ body {
   }
 }
 
-/**
- * La carte doit s'imprimer proprement : les clients la demandent, et un menu
- * papier reste le repli quand le réseau manque en salle.
- */
 @media print {
   body {
     color: #000;
     background: none;
   }
 
-  /* `!important` assumé : il faut l'emporter sur les utilitaires Tailwind
-     appliqués en ligne, qui ont la même spécificité. */
   header,
   footer,
   .print-hidden {

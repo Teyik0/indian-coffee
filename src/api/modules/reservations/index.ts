@@ -1,6 +1,8 @@
+import { furinSync } from "@teyik0/furin";
 import { Elysia, ElysiaStatus, problem } from "elysia";
 import { reservationService } from "@/api/modules/reservations/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { sync } from "@/sync";
 import {
   AvailabilityQuerySchema,
   CalendarQuerySchema,
@@ -14,6 +16,7 @@ export const publicReservationRouter = new Elysia({
   name: "public-reservations",
   prefix: "/reservations",
 })
+  .use(furinSync(sync))
   .get("/calendar", { query: CalendarQuerySchema }, ({ query }) =>
     reservationService.getCalendar(query.from, query.days)
   )
@@ -26,7 +29,7 @@ export const publicReservationRouter = new Elysia({
       body: ReservationCreateSchema,
       sync: { invalidate: { tags: ["reservations"] } },
     },
-    async ({ body, headers, request, status }) => {
+    ({ body, headers, request, status, mutation }) => {
       const { origin } = headers;
       if (origin && URL.parse(origin)?.origin !== new URL(request.url).origin) {
         return problem(403, {
@@ -34,11 +37,12 @@ export const publicReservationRouter = new Elysia({
           detail: "Origine de la requête refusée.",
         });
       }
-      const result = await reservationService.create(body, {
-        idempotencyKey: headers["idempotency-key"] ?? crypto.randomUUID(),
-        ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
+      return mutation(async (tx) => {
+        const result = await reservationService.create(tx, body, {
+          ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
+        });
+        return result instanceof ElysiaStatus ? result : status(201, result);
       });
-      return result instanceof ElysiaStatus ? result : status(201, result);
     }
   );
 
@@ -46,6 +50,7 @@ export const adminReservationRouter = new Elysia({
   name: "admin-reservations",
   prefix: "/admin/reservations",
 })
+  .use(furinSync(sync))
   .use(betterAuthPlugin)
   .get(
     "/",
@@ -72,9 +77,11 @@ export const adminReservationRouter = new Elysia({
       params: ReservationParamsSchema,
       sync: { invalidate: { tags: ["reservations"] } },
     },
-    ({ params, body, user }) =>
-      reservationService.updateStatus(params.id, body, {
-        id: user.id,
-        name: user.name,
-      })
+    ({ params, body, user, mutation }) =>
+      mutation((tx) =>
+        reservationService.updateStatus(tx, params.id, body, {
+          id: user.id,
+          name: user.name,
+        })
+      )
   );

@@ -1,6 +1,8 @@
+import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { menuService } from "@/api/modules/menu/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { sync } from "@/sync";
 import {
   MenuCategoryCreateSchema,
   MenuCategoryUpdateSchema,
@@ -25,15 +27,15 @@ export const publicMenuRouter = new Elysia({
   ({ query }) => menuService.getPublic(query)
 );
 
-/** Toute mutation de la carte invalide le tag `menu` consommé par l'ISR public. */
 const invalidateMenu = { invalidate: { tags: ["menu"] } } as const;
 
 export const adminMenuRouter = new Elysia({
   name: "admin-menu",
   prefix: "/admin/menu",
 })
+  .use(furinSync(sync))
   .use(betterAuthPlugin)
-  // `getAdmin` et non `getPublic` : le back-office doit voir les plats masqués.
+
   .get("/", { onlyAdmin: true }, () => menuService.getAdmin())
 
   .get(
@@ -49,7 +51,8 @@ export const adminMenuRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateMenu,
     },
-    ({ body }) => menuService.createCategory(body)
+    ({ body, mutation }) =>
+      mutation((tx) => menuService.createCategory(tx, body))
   )
   .patch(
     "/categories/:id",
@@ -59,7 +62,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params, body }) => menuService.updateCategory(params.id, body)
+    ({ params, body, mutation }) =>
+      mutation((tx) => menuService.updateCategory(tx, params.id, body))
   )
   .delete(
     "/categories/:id",
@@ -68,7 +72,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params }) => menuService.deleteCategory(params.id)
+    ({ params, mutation }) =>
+      mutation((tx) => menuService.deleteCategory(tx, params.id))
   )
 
   .post(
@@ -78,7 +83,8 @@ export const adminMenuRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateMenu,
     },
-    ({ body }) => menuService.createSection(body)
+    ({ body, mutation }) =>
+      mutation((tx) => menuService.createSection(tx, body))
   )
   .patch(
     "/sections/:id",
@@ -88,7 +94,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params, body }) => menuService.updateSection(params.id, body)
+    ({ params, body, mutation }) =>
+      mutation((tx) => menuService.updateSection(tx, params.id, body))
   )
   .delete(
     "/sections/:id",
@@ -97,7 +104,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params }) => menuService.deleteSection(params.id)
+    ({ params, mutation }) =>
+      mutation((tx) => menuService.deleteSection(tx, params.id))
   )
 
   .post(
@@ -107,7 +115,7 @@ export const adminMenuRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateMenu,
     },
-    ({ body }) => menuService.createItem(body)
+    ({ body, mutation }) => mutation((tx) => menuService.createItem(tx, body))
   )
   .patch(
     "/items/:id",
@@ -117,7 +125,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params, body }) => menuService.updateItem(params.id, body)
+    ({ params, body, mutation }) =>
+      mutation((tx) => menuService.updateItem(tx, params.id, body))
   )
   .patch(
     "/items/:id/status",
@@ -127,7 +136,8 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    ({ params, body }) => menuService.updateStatus(params.id, body)
+    ({ params, body, mutation }) =>
+      mutation((tx) => menuService.updateStatus(tx, params.id, body))
   )
   .delete(
     "/items/:id",
@@ -136,10 +146,11 @@ export const adminMenuRouter = new Elysia({
       params: MenuParamsSchema,
       sync: invalidateMenu,
     },
-    async ({ params }) => {
-      const [row] = await menuService.deleteItems([params.id]);
-      return row ?? { id: params.id };
-    }
+    ({ params, mutation }) =>
+      mutation(async (tx) => {
+        const [row] = await menuService.deleteItems(tx, [params.id]);
+        return row ?? { id: params.id };
+      })
   )
 
   .patch(
@@ -149,5 +160,5 @@ export const adminMenuRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateMenu,
     },
-    ({ body }) => menuService.reorder(body)
+    ({ body, mutation }) => mutation((tx) => menuService.reorder(tx, body))
   );

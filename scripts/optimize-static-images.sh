@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run locally after changing a root-level public WebP. Requires ImageMagick.
 root_dir="$(cd "$(dirname "$0")/.." && pwd)"
 output_dir="$root_dir/public/optimized"
 mkdir -p "$output_dir"

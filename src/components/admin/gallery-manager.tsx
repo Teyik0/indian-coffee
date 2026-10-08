@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -167,12 +166,6 @@ function galleryManagerReducer(
   }
 }
 
-/**
- * La galerie n'offrait qu'un formulaire d'upload : aucune liste, donc aucun
- * moyen de corriger une légende, de masquer une photo, de la réordonner ni de
- * la supprimer. La route d'API forçait par ailleurs la page 1, rendant 28 des
- * 40 images inatteignables.
- */
 function useGalleryManager({
   initialEntries,
   initialPage,
@@ -225,37 +218,27 @@ function useGalleryManager({
   const setPendingDelete = (entry: GalleryAdminEntry | null) =>
     dispatch({ entry, type: "pendingDeleteChanged" });
 
-  const updateEntry = useSync(
-    (
-      input: {
-        id: string;
-        alt: string;
-        caption: string;
-        isVisible: boolean;
-      },
-      options
-    ) =>
-      api().admin.gallery({ id: input.id }).patch(
-        {
-          alt: input.alt,
-          caption: input.caption,
-          isVisible: input.isVisible,
-        },
-        options
-      )
-  );
+  const updateEntry = (input: {
+    id: string;
+    alt: string;
+    caption: string;
+    isVisible: boolean;
+  }) =>
+    api.admin.gallery({ id: input.id }).patch({
+      alt: input.alt,
+      caption: input.caption,
+      isVisible: input.isVisible,
+    });
 
-  const removeEntry = useSync((input: { id: string }, options) =>
-    api().admin.gallery({ id: input.id }).delete(undefined, options)
-  );
+  const removeEntry = (input: { id: string }) =>
+    api.admin.gallery({ id: input.id }).delete(undefined);
 
-  const reorder = useSync((input: { ids: string[] }, options) =>
-    api().admin.gallery.reorder.patch({ ids: input.ids }, options)
-  );
+  const reorder = (input: { ids: string[] }) =>
+    api.admin.gallery.reorder.patch({ ids: input.ids });
 
   async function loadPage(next: number) {
     dispatch({ loading: true, type: "loadingChanged" });
-    const { data, error } = await api().admin.gallery.get({
+    const { data, error } = await api.admin.gallery.get({
       query: { page: next, pageSize: 24 },
     });
     dispatch({ loading: false, type: "loadingChanged" });

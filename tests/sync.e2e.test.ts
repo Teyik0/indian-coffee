@@ -1,5 +1,11 @@
-import { expect, test } from "bun:test";
-import { sqlClient } from "@/api/lib/db";
+import { afterAll, expect, test } from "bun:test";
+import { furinSync } from "@teyik0/furin";
+import { drizzleSyncAdapter } from "@teyik0/furin/sync/drizzle";
+import { eq } from "drizzle-orm";
+import { Elysia, problem } from "elysia";
+import { db, sqlClient } from "@/api/lib/db";
+import { menuService } from "@/api/modules/menu/service";
+import { menuCategories } from "@/db/schema/menu";
 import { api } from "@/lib/client";
 
 const idempotencyKey = `sync-e2e-${crypto.randomUUID()}`;
@@ -44,10 +50,86 @@ async function cleanup() {
     await sqlClient`DELETE FROM reservations WHERE id = ${reservationId}`;
   }
   await sqlClient`
-    DELETE FROM mutation_requests WHERE key = ${idempotencyKey}
+    DELETE FROM furin_sync.mutations
+    WHERE namespace = 'indian-coffee'
+      AND mutation_key = ${`POST:/api/reservations:${idempotencyKey}`}
   `;
-  await sqlClient.close({ timeout: 0 });
 }
+
+afterAll(() => sqlClient.close({ timeout: 0 }));
+
+test("Drizzle rolls back business writes and sync together, then replays a committed retry", async () => {
+  const namespace = `atomic-e2e-${crypto.randomUUID()}`;
+  const slug = namespace;
+  let reject = true;
+  let executions = 0;
+  const adapter = drizzleSyncAdapter({ db, namespace });
+  const app = new Elysia()
+    .use(furinSync({ adapter, principal: () => "atomic-e2e" }))
+    .post(
+      "/atomic",
+      { sync: { invalidate: { tags: ["menu"] } } },
+      ({ mutation }) =>
+        mutation(async (tx) => {
+          executions += 1;
+          const category = await menuService.createCategory(tx, {
+            description: "",
+            name: "Atomic sync test",
+            slug,
+            isVisible: false,
+          });
+          return reject
+            ? problem(409, { detail: "Reject after the write" })
+            : category;
+        })
+    );
+  const request = () =>
+    new Request("http://localhost/atomic", {
+      method: "POST",
+      headers: { "Idempotency-Key": namespace },
+    });
+  try {
+    const cursor = await adapter.currentCursor();
+    const rejected = await app.handle(request());
+    expect(rejected.status).toBe(409);
+    expect(
+      await db
+        .select()
+        .from(menuCategories)
+        .where(eq(menuCategories.slug, slug))
+    ).toHaveLength(0);
+    expect(await adapter.currentCursor()).toBe(cursor);
+    const mutations =
+      await sqlClient`SELECT state FROM furin_sync.mutations WHERE namespace = ${namespace}`;
+    expect(mutations).toHaveLength(0);
+
+    reject = false;
+    const committed = await app.handle(request());
+    expect(committed.status).toBe(200);
+    const body = await committed.json();
+    const committedCursor = await adapter.currentCursor();
+    expect(committedCursor).not.toBe(cursor);
+    expect(
+      (await adapter.readChanges({ after: cursor, limit: 10 })).changes
+    ).toHaveLength(1);
+    const replay = await app.handle(request());
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(body);
+    expect(executions).toBe(2);
+    expect(await adapter.currentCursor()).toBe(committedCursor);
+    expect(
+      await db
+        .select()
+        .from(menuCategories)
+        .where(eq(menuCategories.slug, slug))
+    ).toHaveLength(1);
+  } finally {
+    await db.delete(menuCategories).where(eq(menuCategories.slug, slug));
+    await sqlClient`DELETE FROM furin_sync.mutations WHERE namespace = ${namespace}`;
+    await sqlClient`DELETE FROM furin_sync.changes WHERE namespace = ${namespace}`;
+    await sqlClient`DELETE FROM furin_sync.streams WHERE namespace = ${namespace}`;
+  }
+});
 
 test("PostgreSQL sync replays one mutation and rejects a different payload", async () => {
   try {
@@ -56,11 +138,28 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
     >`
     SELECT current_cursor
     FROM furin_sync.streams
-    WHERE namespace = 'indian-coffee-v1'
+    WHERE namespace = 'indian-coffee'
   `;
     const previousCursor = cursorRows[0]?.current_cursor ?? 0;
 
-    const first = await api().reservations.post(reservation, requestOptions);
+    const calendar = await api.reservations.calendar.get({
+      query: { from: futureReservationDate(), days: 14 },
+    });
+    const day = calendar.data?.days.find((entry) => !entry.isClosed)?.day;
+    if (!day) {
+      throw new Error("No open day available for the sync replay test");
+    }
+    const availability = await api.reservations.availability.get({
+      query: { date: day },
+    });
+    const slot = availability.data?.slots[0]?.time;
+    if (!slot) {
+      throw new Error("No bookable slot available for the sync replay test");
+    }
+    reservation.requestedDate = day;
+    reservation.requestedTime = slot;
+
+    const first = await api.reservations.post(reservation, requestOptions);
     expect(first.status).toBe(201);
     if (first.error) {
       throw first.response;
@@ -72,7 +171,7 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
     >`
     SELECT invalidations
     FROM furin_sync.changes
-    WHERE namespace = 'indian-coffee-v1'
+    WHERE namespace = 'indian-coffee'
       AND cursor > ${previousCursor}
     ORDER BY cursor
   `;
@@ -86,14 +185,14 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
       )
     ).toBe(true);
 
-    const replay = await api().reservations.post(reservation, requestOptions);
+    const replay = await api.reservations.post(reservation, requestOptions);
     expect(replay.status).toBe(201);
     if (replay.error) {
       throw replay.response;
     }
     expect(replay.data.reservation.id).toBe(reservationId);
 
-    const conflict = await api().reservations.post(
+    const conflict = await api.reservations.post(
       { ...reservation, partySize: 3 },
       requestOptions
     );

@@ -7,10 +7,6 @@
 @source "../components/admin";
 @source "../components/ui";
 
-/**
- * Le back-office est un outil de service, pas une brochure : surface neutre,
- * densité maîtrisée, tableaux lisibles à distance de comptoir.
- */
 body {
   background: var(--background);
 }
@@ -58,7 +54,7 @@ body {
   isolation: isolate;
 }
 
-.admin-shell.dark {
+.dark .admin-shell {
   --background: #101816;
   --foreground: #f2efe7;
   --card: #18221f;
@@ -339,11 +335,6 @@ body {
   }
 }
 
-/**
- * En-tête de tableau collant. Les listes de la carte comptent plus de deux
- * cents lignes : sans cela on perd les intitulés de colonnes dès le premier
- * défilement.
- */
 .table-sticky thead th {
   position: sticky;
   top: 0;
@@ -353,7 +344,6 @@ body {
   backdrop-filter: blur(8px);
 }
 
-/** Alternance de lignes : suivre une ligne à l'œil sur toute sa largeur. */
 .table-zebra tbody tr:nth-child(even) {
   background: color-mix(in oklch, var(--muted) 42%, transparent);
 }
@@ -362,16 +352,11 @@ body {
   background: color-mix(in oklch, var(--accent) 22%, transparent);
 }
 
-/** Deux densités : confortable par défaut, compacte pour les longues listes. */
 [data-density="compact"] :is(td, th) {
   padding-block: 0.375rem;
   font-size: 0.8125rem;
 }
 
-/**
- * Barre d'enregistrement qui n'apparaît qu'une fois le formulaire modifié :
- * elle remplace le bouton toujours actif qui ne disait rien de l'état réel.
- */
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -399,7 +384,6 @@ body {
   }
 }
 
-/** Poignée de réordonnancement, visible au survol et au focus clavier. */
 .drag-handle {
   opacity: 0;
   transition: opacity 150ms ease;
@@ -411,10 +395,6 @@ tr:hover .drag-handle,
   opacity: 1;
 }
 
-/**
- * Laboratoire du back-office. Les couleurs sont volontairement locales aux
- * maquettes : elles ne modifient aucun jeton de l'administration existante.
- */
 .admin-design-page {
   max-width: 96rem;
   margin-inline: auto;
@@ -570,7 +550,6 @@ tr:hover .drag-handle,
   border-radius: 0.55rem;
 }
 
-/* Piste 1 — outil de service calme, chaud et très lisible. */
 .admin-preview-service {
   --service-ink: #152322;
   --service-muted: #6f7670;
@@ -993,7 +972,6 @@ tr:hover .drag-handle,
   border-radius: 50%;
 }
 
-/* Piste 2 — carnet de service éditorial, lumineux et asymétrique. */
 .admin-preview-editorial {
   --editorial-ink: #132b3a;
   --editorial-blue: #102b3e;
@@ -1317,7 +1295,6 @@ tr:hover .drag-handle,
   width: 0.8rem;
 }
 
-/* Piste 3 — cockpit nocturne, dense et immédiatement scannable. */
 .admin-preview-signal {
   --signal-bg: #101313;
   --signal-panel: #181c1c;

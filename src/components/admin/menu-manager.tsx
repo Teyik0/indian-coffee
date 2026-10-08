@@ -1,4 +1,4 @@
-import { useSync } from "@teyik0/furin/client";
+import { useQuery } from "@teyik0/furin/client";
 import {
   CheckCircle2Icon,
   CircleOffIcon,
@@ -77,13 +77,9 @@ function getStatusVariant(
   return status === "HIDDEN" ? "outline" : "destructive";
 }
 
-/**
- * Le gestionnaire ne savait que basculer la disponibilité d'un plat : ni prix,
- * ni suppression, ni recherche, dans un tableau non paginé de plus de deux
- * cents lignes. Il devient un plan de travail sur la carte.
- */
 function useMenuManager(initialCategories: MenuCategoryView[]) {
-  const [categories, setCategories] = useState(initialCategories);
+  const menu = useQuery(api.admin.menu.get);
+  const categories = menu.data ?? initialCategories;
   const [firstCategory] = initialCategories;
   const [activeCategory, setActiveCategory] = useState<string>(
     firstCategory ? firstCategory.id : ""
@@ -93,55 +89,30 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
   const [pendingDelete, setPendingDelete] = useState<FlatItem | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function replaceItem(updated: MenuItemView) {
-    setCategories((existingCategories) =>
-      existingCategories.map((category) => ({
-        ...category,
-        sections: category.sections.map((section) => ({
-          ...section,
-          items: section.items.map((item) =>
-            item.id === updated.id ? updated : item
-          ),
-        })),
-      }))
-    );
-  }
-
-  function removeItem(id: string) {
-    setCategories((existingCategories) =>
-      existingCategories.map((category) => ({
-        ...category,
-        sections: category.sections.map((section) => ({
-          ...section,
-          items: section.items.filter((item) => item.id !== id),
-        })),
-      }))
-    );
-  }
-
-  const mutateStatus = useSync(
-    (input: { item: MenuItemView; status: MenuStatus }, options) =>
-      api()
-        .admin.menu.items({ id: input.item.id })
-        .status.patch(
-          { status: input.status, version: input.item.version },
-          options
-        ),
-    {
-      optimistic: ({ input }) => {
-        replaceItem({ ...input.item, status: input.status });
-        return () => replaceItem(input.item);
-      },
-    }
-  );
-
-  const deleteItem = useSync((input: { id: string }, options) =>
-    api().admin.menu.items({ id: input.id }).delete(undefined, options)
-  );
-
   function updateStatus(item: MenuItemView, status = nextStatus(item.status)) {
     startTransition(async () => {
-      const { data, error } = await mutateStatus({ item, status });
+      const { data, error } = await api.admin.menu
+        .items({ id: item.id })
+        .status.patch(
+          { status, version: item.version },
+          {
+            optimistic(cache) {
+              cache.update(api.admin.menu.get, (cachedCategories) =>
+                cachedCategories.map((category) => ({
+                  ...category,
+                  sections: category.sections.map((section) => ({
+                    ...section,
+                    items: section.items.map((entry) =>
+                      entry.id === item.id
+                        ? { ...entry, status, version: entry.version + 1 }
+                        : entry
+                    ),
+                  })),
+                }))
+              );
+            },
+          }
+        );
       if (error || !data) {
         toast.error("Modification impossible", {
           description:
@@ -151,11 +122,6 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
         });
         return;
       }
-      replaceItem({
-        ...item,
-        status,
-        version: "version" in data ? data.version : item.version + 1,
-      });
       toast.success(getStatusToast(status));
     });
   }
@@ -167,14 +133,27 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
     }
     setPendingDelete(null);
     startTransition(async () => {
-      const { error } = await deleteItem({ id: target.id });
+      const { error } = await api.admin.menu
+        .items({ id: target.id })
+        .delete(undefined, {
+          optimistic(cache) {
+            cache.update(api.admin.menu.get, (cachedCategories) =>
+              cachedCategories.map((category) => ({
+                ...category,
+                sections: category.sections.map((section) => ({
+                  ...section,
+                  items: section.items.filter((item) => item.id !== target.id),
+                })),
+              }))
+            );
+          },
+        });
       if (error) {
         toast.error("Suppression impossible", {
-          description: error.value.detail,
+          description: "Le plat n’a pas pu être supprimé.",
         });
         return;
       }
-      removeItem(target.id);
       toast.success(`« ${target.name} » supprimé de la carte`);
     });
   }

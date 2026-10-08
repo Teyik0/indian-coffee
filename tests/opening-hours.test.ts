@@ -40,11 +40,10 @@ function day(
 
 describe("conversions horaires parisiennes", () => {
   test("convertit une heure locale en UTC en tenant compte de l'heure d'été", () => {
-    // Fin juillet : Paris est à UTC+2.
     expect(parisDateTimeToUtc("2026-07-27", "19:30")?.toISOString()).toBe(
       "2026-07-27T17:30:00.000Z"
     );
-    // Mi-janvier : Paris est à UTC+1.
+
     expect(parisDateTimeToUtc("2026-01-15", "19:30")?.toISOString()).toBe(
       "2026-01-15T18:30:00.000Z"
     );
@@ -56,13 +55,12 @@ describe("conversions horaires parisiennes", () => {
   });
 
   test("donne le jour civil parisien, pas le jour UTC", () => {
-    // 23h30 UTC un 27 juillet, c'est déjà le 28 à Paris.
     expect(parisDayKey(new Date("2026-07-27T23:30:00Z"))).toBe("2026-07-28");
   });
 
   test("numérote les jours en ISO, dimanche compris", () => {
-    expect(isoWeekday("2026-07-27")).toBe(1); // lundi
-    expect(isoWeekday("2026-08-02")).toBe(7); // dimanche
+    expect(isoWeekday("2026-07-27")).toBe(1);
+    expect(isoWeekday("2026-08-02")).toBe(7);
   });
 
   test("décale un jour civil sans dériver au changement de mois", () => {
@@ -162,7 +160,7 @@ describe("regroupement d'affichage des horaires", () => {
       isoDays: [1],
       value: "Fermé",
     });
-    // Mardi ne doit pas fusionner avec jeudi : mercredi les sépare.
+
     expect(groups[1]).toEqual({
       day: "Mardi",
       isoDays: [2],

@@ -7,11 +7,6 @@ import { reservationEvents, reservations } from "@/db/schema/reservations";
 import { outboxJobs } from "@/db/schema/system";
 import { openingHoursService } from "../content/opening-hours.service";
 
-/**
- * Le tableau de bord chargeait auparavant toute la carte et toutes les
- * réservations en mémoire pour en déduire quatre compteurs. Tout est désormais
- * agrégé côté base.
- */
 export const dashboardService = {
   async get(now = new Date()) {
     const today = parisDayKey(now);
@@ -112,7 +107,6 @@ export const dashboardService = {
     };
   },
 
-  /** Plats indisponibles, pour la liste d'actions du tableau de bord. */
   getUnavailableItems(limit = 8) {
     return db
       .select({

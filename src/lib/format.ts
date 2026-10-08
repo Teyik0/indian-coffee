@@ -1,8 +1,3 @@
-/**
- * Formatage partagé par les deux applications. Chaque écran construisait son
- * propre `Intl.DateTimeFormat`, avec des fuseaux et des styles divergents.
- */
-
 const PARIS = "Europe/Paris";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("fr-FR", {

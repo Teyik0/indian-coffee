@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { problem } from "elysia";
-import { db } from "@/api/lib/db";
+import { type DatabaseTransaction, db } from "@/api/lib/db";
 import { isoWeekday, parisDayKey } from "@/api/lib/paris-time";
 import { homeContent, siteSettings } from "@/db/schema/content";
 import type {
@@ -94,8 +94,6 @@ export const contentService = {
         title: home.heroTitle,
       },
       homeVersion: home.version,
-      // Le regroupement est calculé ici, plus stocké dans le libellé : les
-      // horaires redeviennent éditables jour par jour.
       hours: groupWeekForDisplay(week),
       instagramUrl: settings.instagramUrl ?? "",
       openState,
@@ -105,8 +103,8 @@ export const contentService = {
     } satisfies SiteContent;
   },
 
-  async updateHome(input: HomeContentInput) {
-    const rows = await db
+  async updateHome(tx: DatabaseTransaction, input: HomeContentInput) {
+    const rows = await tx
       .update(homeContent)
       .set({
         eyebrow: input.eyebrow,
@@ -136,9 +134,11 @@ export const contentService = {
     return rows[0];
   },
 
-  /** Réglages de réservation : ils gouvernent créneaux, capacité et horizon. */
-  async updateReservationSettings(input: ReservationSettingsInput) {
-    const [row] = await db
+  async updateReservationSettings(
+    tx: DatabaseTransaction,
+    input: ReservationSettingsInput
+  ) {
+    const [row] = await tx
       .update(siteSettings)
       .set({ ...input, updatedAt: new Date() })
       .where(eq(siteSettings.id, "default"))
@@ -152,8 +152,8 @@ export const contentService = {
     return row;
   },
 
-  async updateSettings(input: SiteSettingsInput) {
-    const rows = await db
+  async updateSettings(tx: DatabaseTransaction, input: SiteSettingsInput) {
+    const rows = await tx
       .update(siteSettings)
       .set({
         ...input,

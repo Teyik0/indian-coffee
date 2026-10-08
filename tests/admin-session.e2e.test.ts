@@ -6,9 +6,6 @@ import { createAdminAccount } from "@/api/modules/users/service";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { user } from "@/db/schema/auth";
 
-// Cycle de vie complet de la session du back-office, exercé de bout en bout contre
-// un serveur réel : anonyme -> connexion -> session -> accès protégé -> déconnexion.
-
 const TEST_EMAIL = "e2e-session@indiancoffee.test";
 const TEST_PASSWORD = "e2e-Session-Password-123456";
 const SECOND_ADMIN_EMAIL = "e2e-editor@indiancoffee.test";
@@ -18,9 +15,6 @@ const CUSTOMER_PASSWORD = "e2e-Customer-Password-123456";
 const MANAGED_EMAIL = "e2e-managed@indiancoffee.test";
 const MANAGED_PASSWORD = "e2e-Managed-Password-123456";
 
-// Furin 0.4 compile les surfaces à la demande en développement. Sur un cache
-// froid, le premier rendu public ou admin peut donc dépasser le délai Bun par
-// défaut sans que le serveur soit en échec.
 setDefaultTimeout(120_000);
 
 const port = 33_000 + Math.floor(Math.random() * 1000);
@@ -51,7 +45,6 @@ async function fetchWhenReady(path: string, init?: RequestInit) {
   let lastError: unknown;
   for (let attempt = 0; attempt < 600; attempt += 1) {
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: cette boucle attend volontairement le démarrage du serveur.
       return await fetch(`${baseUrl}${path}`, init);
     } catch (error) {
       lastError = error;
@@ -87,7 +80,7 @@ beforeAll(async () => {
     stderr: "pipe",
     stdout: "pipe",
   });
-  // Attend que le serveur réponde.
+
   const health = await fetchWhenReady("/api/health");
   if (health.status !== 200) {
     const stderr = await new Response(server.stderr).text();
@@ -150,7 +143,6 @@ test("signing in issues a session cookie and the session is retrievable", async 
 test("the session cookie unlocks the protected admin surface", async () => {
   const cookieHeader = await signInCookie();
 
-  // Sans session, l'espace admin (HTML) renvoie vers la page de connexion.
   const anonymousHtml = await fetchWhenReady("/admin", {
     headers: { accept: "text/html" },
     redirect: "manual",
@@ -169,7 +161,7 @@ test("the session cookie unlocks the protected admin surface", async () => {
     JSON.parse(await anonymousNavigation.text()),
     {}
   ) as { __furinRedirect?: string };
-  expect(anonymousNavigationData.__furinRedirect).toBe("/admin/login");
+  expect(anonymousNavigationData.__furinRedirect).toBe("/login");
 
   const loginNavigation = await fetchWhenReady(
     "/admin/_furin/data?path=%2Flogin"
@@ -186,7 +178,6 @@ test("the session cookie unlocks the protected admin surface", async () => {
   expect(loginLogo.status).toBe(200);
   expect(loginLogo.headers.get("content-type")).toContain("image/webp");
 
-  // Avec session, l'espace admin (HTML) se charge.
   const authedHtml = await fetchWhenReady("/admin", {
     headers: { accept: "text/html", Cookie: cookieHeader },
     redirect: "manual",
@@ -196,7 +187,6 @@ test("the session cookie unlocks the protected admin surface", async () => {
   expect(dashboardHtml).toContain("Vue d’ensemble");
   expect(dashboardHtml).toContain("Réservations aujourd’hui");
 
-  // L'API admin est protégée par la macro onlyAdmin.
   const anonymousApi = await fetchWhenReady("/api/admin/menu");
   expect(anonymousApi.status).toBe(401);
   const authedApi = await fetchWhenReady("/api/admin/menu", {
@@ -233,6 +223,81 @@ test("the session cookie unlocks the protected admin surface", async () => {
   );
   expect(missingItem.status).toBe(404);
 });
+
+test.skipIf(process.env.ADMIN_WEBVIEW_TESTS !== "1")(
+  "the dashboard hydrates and its theme toggle remains interactive",
+  async () => {
+    const cookie = await signInCookie();
+    const errors: string[] = [];
+    const view = new Bun.WebView({
+      backend: { type: "chrome", url: false },
+      console: (level, ...args) => {
+        if (level === "error") {
+          errors.push(JSON.stringify(args));
+        }
+      },
+    });
+    try {
+      await view.navigate("about:blank");
+      await view.cdp("Network.setCookies", {
+        cookies: cookie.split("; ").map((entry) => {
+          const separator = entry.indexOf("=");
+          return {
+            name: entry.slice(0, separator),
+            url: baseUrl,
+            value: entry.slice(separator + 1),
+          };
+        }),
+      });
+      await view.navigate(`${baseUrl}/admin/`);
+      await view.evaluate(`new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          clearInterval(interval);
+          reject(new Error(document.body.innerText));
+        }, 10000);
+        const interval = setInterval(() => {
+          document.querySelector('[aria-label="Passer en thème sombre"]')?.click();
+          if (document.documentElement.classList.contains("dark")) {
+            clearInterval(interval);
+            clearTimeout(timeout);
+            resolve(true);
+          }
+        }, 100);
+      })`);
+      expect(await view.evaluate<string>("document.body.innerText")).toContain(
+        "Réservations aujourd’hui"
+      );
+      const shellStayedVisible =
+        await view.evaluate<boolean>(`new Promise((resolve, reject) => {
+        let hidden = false;
+        const observer = new MutationObserver(() => {
+          hidden ||= !document.querySelector('.admin-sidebar') ||
+            document.body.innerText.includes('Chargement de l’administration…');
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        document.querySelector('a[href="/admin/hours"]')?.click();
+        const timeout = setTimeout(() => {
+          observer.disconnect();
+          clearInterval(interval);
+          reject(new Error(document.body.innerText));
+        }, 10000);
+        const interval = setInterval(() => {
+          if (location.pathname === '/admin/hours' &&
+            document.querySelector('.admin-main h1')?.textContent === 'Horaires') {
+            observer.disconnect();
+            clearInterval(interval);
+            clearTimeout(timeout);
+            resolve(!hidden);
+          }
+        }, 50);
+      })`);
+      expect(shellStayedVisible).toBe(true);
+      expect(errors).toEqual([]);
+    } finally {
+      view.close();
+    }
+  }
+);
 
 test("another admin reaches account management", async () => {
   const cookieHeader = await signInCookie(
@@ -294,7 +359,7 @@ test("an account without admin access returns to the login page", async () => {
     JSON.parse(await customerNavigation.text()),
     {}
   ) as { __furinRedirect?: string };
-  expect(customerNavigationData.__furinRedirect).toBe("/admin/login");
+  expect(customerNavigationData.__furinRedirect).toBe("/login");
 
   const forbidden = await fetchWhenReady(
     "/admin/_furin/data?path=%2Fforbidden"

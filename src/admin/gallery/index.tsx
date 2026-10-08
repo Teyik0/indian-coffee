@@ -1,7 +1,10 @@
 import { defineRoute } from "@teyik0/furin";
+import { Await, defer } from "@teyik0/furin/client";
+import { Suspense } from "react";
 import { GalleryManager } from "@/components/admin/gallery-manager";
 import { MediaUploadForm } from "@/components/admin/media-upload-form";
 import { AdminPage } from "@/components/admin/page-shell";
+import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import {
   Card,
   CardContent,
@@ -14,24 +17,19 @@ import { route as rootRoute } from "../root";
 
 export const route = defineRoute()
   .config({ layout: rootRoute, mode: "ssr" })
-  .loader(async ({ request, redirect }) => {
-    const { data: gallery, error } = await api().admin.gallery.get({
-      fetch: { signal: request.signal },
-      headers: request.headers,
-      query: { page: 1, pageSize: 24 },
-    });
-    if ([401, 403].includes(error?.status ?? 0)) {
-      throw redirect("/admin/login", 302);
-    }
-    if (error) {
-      throw new Response(
-        error.status === 422 ? "La requête a échoué." : error.value.detail,
-        {
-          status: error.status,
-        }
-      );
-    }
-    return { gallery };
+  .loader(({ request }) => {
+    const gallery = (async () => {
+      const { data, error } = await api.admin.gallery.get({
+        fetch: { signal: request.signal },
+        headers: request.headers,
+        query: { page: 1, pageSize: 24 },
+      });
+      if (error) {
+        throw error;
+      }
+      return data;
+    })();
+    return defer({ gallery });
   })
   .head(() => ({
     meta: [
@@ -39,12 +37,20 @@ export const route = defineRoute()
       { content: "noindex, nofollow", name: "robots" },
     ],
   }))
-  .page(({ gallery }) => <GalleryPage gallery={gallery} />);
+  .page(({ gallery }) => (
+    <Suspense
+      fallback={<AdminPageSkeleton title="Galerie" variant="gallery" />}
+    >
+      <Await resolve={gallery}>
+        {(value) => <GalleryPage gallery={value} />}
+      </Await>
+    </Suspense>
+  ));
 
 function GalleryPage({
   gallery,
 }: {
-  gallery: Awaited<ReturnType<NonNullable<typeof route.loader>>>["gallery"];
+  gallery: Awaited<Awaited<ReturnType<typeof route.loader>>["gallery"]>;
 }) {
   return (
     <AdminPage

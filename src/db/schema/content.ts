@@ -31,7 +31,7 @@ export const siteSettings = pgTable("site_settings", {
   postalCode: text("postal_code").notNull(),
   reservationNotice: text("reservation_notice").notNull(),
   restaurantName: text("restaurant_name").default("Indian Coffee").notNull(),
-  // Paramètres de réservation : jusqu'ici codés en dur dans le service.
+
   slotMinutes: smallint("slot_minutes").default(30).notNull(),
   tagline: text("tagline").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -59,12 +59,6 @@ export const homeContent = pgTable("home_content", {
   version: integer("version").default(1).notNull(),
 });
 
-/**
- * Une ligne par service : `dayOfWeek` va de 1 (lundi) à 7 (dimanche), et
- * `sortOrder` distingue les services d'une même journée (midi, soir). Un jour
- * fermé est représenté par une ligne unique `isClosed = true` sans horaires,
- * de sorte que « fermé » se distingue de « non configuré ».
- */
 export const openingHours = pgTable(
   "opening_hours",
   {

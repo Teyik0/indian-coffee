@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import { CheckIcon, SendIcon } from "lucide-react";
 import type { SubmitEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -131,8 +130,6 @@ function useReservationForm(calendar: ReservationCalendar) {
   const [reference, setReference] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  // Normalisation à la frontière : les bornes de l'input `date` et la détection
-  // des jours fermés comparent des chaînes, qui doivent avoir la même forme.
   const days = calendar.days.map((day) => ({ ...day, day: toIsoDay(day.day) }));
   const openDays = days.filter((day) => !day.isClosed);
   const minDay = days[0]?.day ?? "";
@@ -153,25 +150,19 @@ function useReservationForm(calendar: ReservationCalendar) {
     setRequestedTime(value ?? "");
   }, []);
 
-  const createReservation = useSync(
-    (
-      input: {
-        fullName: string;
-        email: string;
-        phone: string;
-        partySize: number;
-        requestedDate: string;
-        requestedTime: string;
-        occasion: string;
-        message: string;
-        consent: boolean;
-        website: string;
-      },
-      options
-    ) => api().reservations.post(input, { headers: { ...options.headers } })
-  );
+  const createReservation = (input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    partySize: number;
+    requestedDate: string;
+    requestedTime: string;
+    occasion: string;
+    message: string;
+    consent: boolean;
+    website: string;
+  }) => api.reservations.post(input);
 
-  // Les créneaux dépendent de la date : rechargés à chaque changement.
   useEffect(() => {
     if (!requestedDate) {
       setAvailability(null);
@@ -180,8 +171,8 @@ function useReservationForm(calendar: ReservationCalendar) {
     let cancelled = false;
     setLoadingSlots(true);
     setRequestedTime("");
-    api()
-      .reservations.availability.get({ query: { date: requestedDate } })
+    api.reservations.availability
+      .get({ query: { date: requestedDate } })
       .then(({ data }) => {
         if (cancelled) {
           return;
@@ -567,8 +558,6 @@ function renderReservationForm({
           </Field>
         </div>
 
-        {/* Message explicite quand la date choisie est fermée, au lieu d'un
-            refus découvert après envoi. */}
         {requestedDate && availability?.isClosed ? (
           <Alert>
             <AlertTitle>Fermé le {formatIsoDay(requestedDate)}</AlertTitle>
@@ -645,7 +634,6 @@ function renderReservationForm({
           </div>
         </Field>
 
-        {/* Piège à robots : invisible et hors de l'ordre de tabulation. */}
         <input
           aria-hidden="true"
           className="hidden"
@@ -655,7 +643,6 @@ function renderReservationForm({
         />
       </FieldGroup>
 
-      {/* Récapitulatif : le client relit sa demande avant de l'envoyer. */}
       {requestedDate && requestedTime ? (
         <div className="rounded-lg border bg-secondary/40 p-4 text-sm">
           <strong>Votre demande :</strong> {formatIsoDay(requestedDate)} à{" "}

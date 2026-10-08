@@ -1,11 +1,10 @@
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-/** Forme minimale commune aux médias de la carte et de la galerie. */
 export interface ImageSource {
   alt: string;
   height: number;
-  /** Data-URI de flou produite à l'upload par `Bun.Image.placeholder()`. */
+
   placeholder?: string | null;
   src: string;
   srcSet?: string;
@@ -15,7 +14,6 @@ export interface ImageSource {
 const widePublicImages = new Set(["cover1", "cover2", "cover5"]);
 const PUBLIC_WEBP_PATTERN = /^\/public\/[^/]+\.webp$/;
 
-/** Real width variants for historical images stored under public/. */
 export function publicImageSources(src: string) {
   if (!PUBLIC_WEBP_PATTERN.test(src)) {
     return { src, srcSet: undefined };
@@ -41,11 +39,6 @@ type ResponsiveImageProps = Omit<
   placeholder?: string | null;
 };
 
-/**
- * Les trois variantes WebP et le placeholder flou sont générés à l'upload et
- * stockés depuis toujours ; une seule URL était servie, sans `srcSet` ni
- * transition de chargement. Le composant les expose enfin.
- */
 export function ResponsiveImage({
   alt,
   className,
@@ -80,7 +73,6 @@ export function ResponsiveImage({
   );
 }
 
-/** Variante qui accepte directement un média issu de l'API. */
 export function MediaImage({
   media,
   className,

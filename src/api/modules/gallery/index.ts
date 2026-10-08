@@ -1,6 +1,8 @@
+import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { galleryService } from "@/api/modules/gallery/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { sync } from "@/sync";
 import {
   GalleryAdminQuerySchema,
   GalleryCollectionSchema,
@@ -24,6 +26,7 @@ export const adminGalleryRouter = new Elysia({
   name: "admin-gallery",
   prefix: "/admin/gallery",
 })
+  .use(furinSync(sync))
   .use(betterAuthPlugin)
   .get("/", { onlyAdmin: true, query: GalleryAdminQuerySchema }, ({ query }) =>
     galleryService.getAdminPage(query.page, query.pageSize, query.collection)
@@ -43,7 +46,8 @@ export const adminGalleryRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateGallery,
     },
-    ({ body }) => galleryService.createCollection(body)
+    ({ body, mutation }) =>
+      mutation((tx) => galleryService.createCollection(tx, body))
   )
   .post(
     "/",
@@ -52,7 +56,8 @@ export const adminGalleryRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateGallery,
     },
-    ({ body }) => galleryService.createEntry(body)
+    ({ body, mutation }) =>
+      mutation((tx) => galleryService.createEntry(tx, body))
   )
   .patch(
     "/reorder",
@@ -61,7 +66,8 @@ export const adminGalleryRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateGallery,
     },
-    ({ body }) => galleryService.reorder(body.ids)
+    ({ body, mutation }) =>
+      mutation((tx) => galleryService.reorder(tx, body.ids))
   )
   .patch(
     "/:id",
@@ -71,7 +77,8 @@ export const adminGalleryRouter = new Elysia({
       params: GalleryParamsSchema,
       sync: invalidateGallery,
     },
-    ({ params, body }) => galleryService.updateEntry(params.id, body)
+    ({ params, body, mutation }) =>
+      mutation((tx) => galleryService.updateEntry(tx, params.id, body))
   )
   .delete(
     "/:id",
@@ -80,5 +87,6 @@ export const adminGalleryRouter = new Elysia({
       params: GalleryParamsSchema,
       sync: invalidateGallery,
     },
-    ({ params }) => galleryService.deleteEntry(params.id)
+    ({ params, mutation }) =>
+      mutation((tx) => galleryService.deleteEntry(tx, params.id))
   );

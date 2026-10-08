@@ -14,11 +14,6 @@ function getOpenStatusLabel(state: OpenState) {
   return "Fermé aujourd’hui";
 }
 
-/**
- * Le site ne disait jamais s'il était ouvert. Pour un restaurant, c'est
- * l'information la plus consultée : le badge est calculé à partir des horaires
- * réels et des fermetures exceptionnelles enregistrées au back-office.
- */
 export function OpenStatus({
   state,
   className,

@@ -45,11 +45,6 @@ export const reservations = pgTable(
   ]
 );
 
-/**
- * Journal des décisions prises sur une réservation. Sans lui, `adminNote` est
- * écrasée à chaque changement de statut et l'équipe perd la trace de qui a
- * confirmé ou refusé, et pourquoi.
- */
 export const reservationEvents = pgTable(
   "reservation_events",
   {

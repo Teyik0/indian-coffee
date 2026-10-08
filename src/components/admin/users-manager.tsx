@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import {
   ShieldBanIcon,
   ShieldCheckIcon,
@@ -177,31 +176,17 @@ function useUsersManager({
     dispatch({ type: "passwordChanged", value });
   const setPendingDelete = (user: BackOfficeUser | null) =>
     dispatch({ type: "pendingDeleteChanged", user });
-  const createUser = useSync(
-    (
-      input: {
-        name: string;
-        email: string;
-        password: string;
-      },
-      options
-    ) => api().admin.users.post(input, options)
-  );
-  const setAdminRequest = useSync(
-    (input: { id: string; isAdmin: boolean }, options) =>
-      api()
-        .admin.users({ id: input.id })
-        .admin.patch({ isAdmin: input.isAdmin }, options)
-  );
-  const setBanRequest = useSync(
-    (input: { id: string; banned: boolean }, options) =>
-      api()
-        .admin.users({ id: input.id })
-        .ban.patch({ banned: input.banned }, options)
-  );
-  const deleteRequest = useSync((input: { id: string }, options) =>
-    api().admin.users({ id: input.id }).delete(undefined, options)
-  );
+  const createUser = (input: {
+    name: string;
+    email: string;
+    password: string;
+  }) => api.admin.users.post(input);
+  const setAdminRequest = (input: { id: string; isAdmin: boolean }) =>
+    api.admin.users({ id: input.id }).admin.patch({ isAdmin: input.isAdmin });
+  const setBanRequest = (input: { id: string; banned: boolean }) =>
+    api.admin.users({ id: input.id }).ban.patch({ banned: input.banned });
+  const deleteRequest = (input: { id: string }) =>
+    api.admin.users({ id: input.id }).delete(undefined);
 
   async function invite() {
     if (password.length < 12) {

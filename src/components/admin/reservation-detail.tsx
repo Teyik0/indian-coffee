@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import {
   CheckIcon,
   MailIcon,
@@ -116,12 +115,6 @@ function reservationDetailReducer(
   }
 }
 
-/**
- * Le message et l'occasion saisis par le client étaient enregistrés puis jamais
- * affichés : l'équipe ne pouvait pas préparer une table pour un anniversaire ni
- * tenir compte d'une allergie. La note interne était aussi systématiquement
- * écrasée par une chaîne vide à chaque décision.
- */
 function useReservationDetail({
   reservation: initialReservation,
   events: initialEvents,
@@ -138,15 +131,11 @@ function useReservationDetail({
   });
   const { conflict, events, note, pending, reservation } = state;
 
-  const mutate = useSync(
-    (
-      input: { status: Decision; adminNote?: string; version: number },
-      options
-    ) =>
-      api()
-        .admin.reservations({ id: reservation.id })
-        .status.patch(input, options)
-  );
+  const mutate = (input: {
+    status: Decision;
+    adminNote?: string;
+    version: number;
+  }) => api.admin.reservations({ id: reservation.id }).status.patch(input);
 
   async function decide(status: Decision, withNote = false) {
     dispatch({

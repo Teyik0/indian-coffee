@@ -1,4 +1,3 @@
-import { useSync } from "@teyik0/furin/client";
 import { PlusIcon, SaveIcon, TrashIcon } from "lucide-react";
 import { useEffect, useReducer, useState } from "react";
 import { toast } from "sonner";
@@ -62,7 +61,7 @@ interface VariantDraft {
   id?: string;
   key: string;
   label: string;
-  /** Saisi en euros, converti en centimes à l'envoi. */
+
   price: string;
 }
 
@@ -72,7 +71,6 @@ interface MediaOption {
   thumbUrl: string;
 }
 
-/** Charge utile attendue par `PATCH /api/admin/menu/items/:id`. */
 interface MenuItemPayload {
   description: string;
   dietaryFlags: string[];
@@ -212,11 +210,6 @@ function menuItemFormReducer(
   }
 }
 
-/**
- * Écran d'édition d'un plat. Il n'existait aucun moyen de changer un prix : le
- * back-office ne savait que basculer la disponibilité. Les variantes sont
- * remplacées en bloc côté serveur, dans une transaction.
- */
 function useMenuItemForm({
   item,
   categoryName,
@@ -253,9 +246,8 @@ function useMenuItemForm({
     version,
   } = state;
 
-  const save = useSync((input: MenuItemPayload, options) =>
-    api().admin.menu.items({ id: item.id }).patch(input, options)
-  );
+  const save = (input: MenuItemPayload) =>
+    api.admin.menu.items({ id: item.id }).patch(input);
 
   const dirty =
     name !== item.name ||
@@ -311,8 +303,7 @@ function useMenuItemForm({
         error.status === 422
           ? "Le plat n’a pas pu être enregistré."
           : error.value.detail;
-      // Le conflit de version reste affiché : un toast disparaîtrait avant que
-      // l'utilisateur comprenne qu'il doit recharger.
+
       if ((error.value as { code: string }).code === "VERSION_CONFLICT") {
         dispatch({ message, type: "conflictDetected" });
       } else {
@@ -533,8 +524,6 @@ function renderMenuItemForm({
                 </Select>
               </Field>
 
-              {/* `fieldset` plutôt qu'un `Field` : le groupe de cases porte son
-                  intitulé via `legend`, et chaque case a son propre label. */}
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 font-medium text-sm">
                   Régimes et allergènes
@@ -707,8 +696,8 @@ function MediaPicker({
 
   useEffect(() => {
     const controller = new AbortController();
-    api()
-      .admin.gallery.media.get({ fetch: { signal: controller.signal } })
+    api.admin.gallery.media
+      .get({ fetch: { signal: controller.signal } })
       .then(({ data: media, error }) => {
         if (controller.signal.aborted) {
           return;

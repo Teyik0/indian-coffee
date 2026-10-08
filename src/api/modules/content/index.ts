@@ -1,7 +1,9 @@
+import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { openingHoursService } from "@/api/modules/content/opening-hours.service";
 import { contentService } from "@/api/modules/content/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { sync } from "@/sync";
 import {
   HomeContentSchema,
   ReservationSettingsSchema,
@@ -15,9 +17,11 @@ const invalidateContent = { invalidate: { tags: ["content"] } } as const;
 
 export const contentRouter = new Elysia({
   name: "content",
-  prefix: "/admin/content",
+  prefix: "/content",
 })
+  .use(furinSync(sync))
   .use(betterAuthPlugin)
+  .get("/", () => contentService.get())
   .patch(
     "/settings",
     {
@@ -25,7 +29,8 @@ export const contentRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateContent,
     },
-    ({ body }) => contentService.updateSettings(body)
+    ({ body, mutation }) =>
+      mutation((tx) => contentService.updateSettings(tx, body))
   )
   .patch(
     "/home",
@@ -34,7 +39,8 @@ export const contentRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateContent,
     },
-    ({ body }) => contentService.updateHome(body)
+    ({ body, mutation }) =>
+      mutation((tx) => contentService.updateHome(tx, body))
   )
   .patch(
     "/reservation-settings",
@@ -43,18 +49,22 @@ export const contentRouter = new Elysia({
       onlyAdmin: true,
       sync: invalidateContent,
     },
-    ({ body }) => contentService.updateReservationSettings(body)
+    ({ body, mutation }) =>
+      mutation((tx) => contentService.updateReservationSettings(tx, body))
   )
   .put(
     "/hours",
     { body: WeeklyHoursSchema, onlyAdmin: true, sync: invalidateContent },
-    ({ body }) =>
-      openingHoursService.replaceWeek(
-        body.days.map((day) => ({
-          dayOfWeek: day.dayOfWeek,
-          isClosed: day.isClosed,
-          ranges: day.ranges,
-        }))
+    ({ body, mutation }) =>
+      mutation((tx) =>
+        openingHoursService.replaceWeek(
+          tx,
+          body.days.map((day) => ({
+            dayOfWeek: day.dayOfWeek,
+            isClosed: day.isClosed,
+            ranges: day.ranges,
+          }))
+        )
       )
   )
   .get(
@@ -67,7 +77,8 @@ export const contentRouter = new Elysia({
   .put(
     "/special-hours",
     { body: SpecialHoursSchema, onlyAdmin: true, sync: invalidateContent },
-    ({ body }) => openingHoursService.upsertException(body)
+    ({ body, mutation }) =>
+      mutation((tx) => openingHoursService.upsertException(tx, body))
   )
   .delete(
     "/special-hours/:id",
@@ -76,5 +87,6 @@ export const contentRouter = new Elysia({
       params: SpecialHoursParamsSchema,
       sync: invalidateContent,
     },
-    ({ params }) => openingHoursService.deleteException(params.id)
+    ({ params, mutation }) =>
+      mutation((tx) => openingHoursService.deleteException(tx, params.id))
   );
