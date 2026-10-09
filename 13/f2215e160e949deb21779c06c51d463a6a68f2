@@ -1,0 +1,68 @@
+src/components/ui/dialog.tsx
+  s_08f1791a2eba07::t_7b2fcb6192fba8 15-16
+src/components/admin/theme-provider.tsx
+  s_08f1791a2eba07::t_f8f9f73ae6ed42 2-8,10,12-13,15-17,19-26,28-31,33-35,38-43,45-48,50
+  s_08f1791a2eba07::t_598fffcd4a1f94 14
+  s_08f1791a2eba07::t_a8f11b1371347d 51-53
+src/components/admin/content-form.tsx
+  s_08f1791a2eba07::t_303bdb1f548ccb 43-44,46,154,527,563
+  s_08f1791a2eba07::t_d840f1d95e3dd9 524-526
+  s_08f1791a2eba07::t_369df090adcb2a 528-530,560-562
+  s_08f1791a2eba07::t_e43eb72f1114d7 564-566
+package.json
+  s_746b09a98f4f3c::t_07b94c81f94486 33
+  s_746b09a98f4f3c::t_255950cbcb59d4 40
+  s_746b09a98f4f3c::t_0f0234881940ba 70-71
+  s_746b09a98f4f3c::t_8a66cb25293d60 34
+  s_746b09a98f4f3c::t_1f167e4ee115f6 39
+  s_746b09a98f4f3c::t_341cf02505cb43 41-42
+  s_746b09a98f4f3c::t_4c9708ca84f14f 68-69
+biome.json
+  s_08f1791a2eba07::t_f8f9f73ae6ed42 69
+src/admin/root.tsx
+  s_08f1791a2eba07::t_7b2fcb6192fba8 4,7,30-35,39-41,48-49
+  s_08f1791a2eba07::t_598fffcd4a1f94 45
+src/lib/admin-theme.ts
+  s_08f1791a2eba07::t_f8f9f73ae6ed42 1-13
+src/components/admin/admin-shell.tsx
+  s_08f1791a2eba07::t_f8f9f73ae6ed42 51,144,326
+src/components/ui/select.tsx
+  s_08f1791a2eba07::t_7b2fcb6192fba8 71
+src/components/ui/popover.tsx
+  s_08f1791a2eba07::t_7b2fcb6192fba8 29
+src/styles/theme.css
+  s_08f1791a2eba07::t_7b5e879d16c6af 129
+src/components/public/reservation-form.tsx
+  s_08f1791a2eba07::t_7b5e879d16c6af 526
+src/components/ui/alert-dialog.tsx
+  s_08f1791a2eba07::t_598fffcd4a1f94 16,18
+src/components/ui/date-picker.tsx
+  s_08f1791a2eba07::t_d663258dcb7f54 89
+src/pages/root.tsx
+  s_08f1791a2eba07::t_7b2fcb6192fba8 28
+  s_08f1791a2eba07::t_598fffcd4a1f94 29-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13f2215e160e949deb21779c06c51d463a6a68f2",
+  "prompts": {},
+  "sessions": {
+    "s_08f1791a2eba07": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a11cd8-c81c-7451-8b5d-dfd2497e1325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_746b09a98f4f3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a11cfb-8ca6-7ae2-a590-5d6ed038d63e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
