@@ -126,8 +126,7 @@
   --sidebar-ring: oklch(0.77 0.15 75);
 }
 
-.maison-madras,
-.maison-madras-overlay {
+.maison-madras {
   --radius: 0.35rem;
   --background: #f4ead7;
   --foreground: #071d2d;

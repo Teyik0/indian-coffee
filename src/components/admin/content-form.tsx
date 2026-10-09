@@ -40,91 +40,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client";
 
-const SettingsFormSchema = v.omit(SiteSettingsSchema, ["version"]);
-const HomeFormSchema = v.omit(HomeContentSchema, [
-  "version",
-  "heroMediaId",
-  "storyMediaId",
-]);
-
-type ContentField = Pick<FieldStore, "props" | "errors"> & {
-  input: string | undefined;
-};
-
-function TextField({
-  id,
-  label,
-  field,
-  form,
-  description,
-  type = "text",
-  placeholder,
+export function ContentForm({
+  initialContent,
 }: {
-  id: string;
-  label: ReactNode;
-  field: ContentField;
-  form: string;
-  description?: ReactNode;
-  type?: string;
-  placeholder?: string;
+  initialContent: SiteContent;
 }) {
-  return (
-    <Field data-invalid={field.errors !== null}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        {...field.props}
-        aria-invalid={field.errors !== null}
-        form={form}
-        id={id}
-        placeholder={placeholder}
-        type={type}
-        value={field.input ?? ""}
-      />
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      {field.errors ? (
-        <FieldError errors={field.errors.map((message) => ({ message }))} />
-      ) : null}
-    </Field>
-  );
-}
-
-function AreaField({
-  id,
-  label,
-  field,
-  form,
-  description,
-  rows = 3,
-}: {
-  id: string;
-  label: ReactNode;
-  field: ContentField;
-  form: string;
-  description?: ReactNode;
-  rows?: number;
-}) {
-  return (
-    <Field data-invalid={field.errors !== null}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <InputGroup>
-        <InputGroupTextarea
-          {...field.props}
-          aria-invalid={field.errors !== null}
-          form={form}
-          id={id}
-          rows={rows}
-          value={field.input ?? ""}
-        />
-      </InputGroup>
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      {field.errors ? (
-        <FieldError errors={field.errors.map((message) => ({ message }))} />
-      ) : null}
-    </Field>
-  );
-}
-
-function useContentForm(initialContent: SiteContent) {
   const settingsForm = useForm({
     schema: SettingsFormSchema,
     initialInput: {
@@ -231,40 +151,8 @@ function useContentForm(initialContent: SiteContent) {
   } else if (settingsDirty) {
     dirtyLabel = "Informations modifiées";
   }
-  return {
-    conflict,
-    dirtyLabel,
-    home: getInput(homeForm),
-    homeForm,
-    homeDirty,
-    pending,
-    settingsForm,
-    settingsDirty,
-    submitHome,
-    submitSettings,
-  };
-}
+  const home = getInput(homeForm);
 
-export function ContentForm({
-  initialContent,
-}: {
-  initialContent: SiteContent;
-}) {
-  return renderContentForm(useContentForm(initialContent));
-}
-
-function renderContentForm({
-  conflict,
-  dirtyLabel,
-  home,
-  homeDirty,
-  pending,
-  homeForm,
-  settingsForm,
-  settingsDirty,
-  submitHome,
-  submitSettings,
-}: ReturnType<typeof useContentForm>) {
   return (
     <div className="flex flex-col gap-6">
       <Form
@@ -613,5 +501,89 @@ function renderContentForm({
         </div>
       ) : null}
     </div>
+  );
+}
+
+const SettingsFormSchema = v.omit(SiteSettingsSchema, ["version"]);
+const HomeFormSchema = v.omit(HomeContentSchema, [
+  "version",
+  "heroMediaId",
+  "storyMediaId",
+]);
+
+type ContentField = Pick<FieldStore, "props" | "errors"> & {
+  input: string | undefined;
+};
+
+function TextField({
+  id,
+  label,
+  field,
+  form,
+  description,
+  type = "text",
+  placeholder,
+}: {
+  id: string;
+  label: ReactNode;
+  field: ContentField;
+  form: string;
+  description?: ReactNode;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <Field data-invalid={field.errors !== null}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
+        {...field.props}
+        aria-invalid={field.errors !== null}
+        form={form}
+        id={id}
+        placeholder={placeholder}
+        type={type}
+        value={field.input ?? ""}
+      />
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
+      {field.errors ? (
+        <FieldError errors={field.errors.map((message) => ({ message }))} />
+      ) : null}
+    </Field>
+  );
+}
+
+function AreaField({
+  id,
+  label,
+  field,
+  form,
+  description,
+  rows = 3,
+}: {
+  id: string;
+  label: ReactNode;
+  field: ContentField;
+  form: string;
+  description?: ReactNode;
+  rows?: number;
+}) {
+  return (
+    <Field data-invalid={field.errors !== null}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <InputGroup>
+        <InputGroupTextarea
+          {...field.props}
+          aria-invalid={field.errors !== null}
+          form={form}
+          id={id}
+          rows={rows}
+          value={field.input ?? ""}
+        />
+      </InputGroup>
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
+      {field.errors ? (
+        <FieldError errors={field.errors.map((message) => ({ message }))} />
+      ) : null}
+    </Field>
   );
 }

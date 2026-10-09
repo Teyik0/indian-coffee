@@ -48,7 +48,7 @@ import {
 import { authClient } from "@/lib/client";
 import { AdminLink } from "./admin-link";
 import { AdminPageSkeleton } from "./page-skeleton";
-import { type AdminTheme, ThemeToggle } from "./theme-toggle";
+import { ThemeToggle } from "./theme-toggle";
 
 interface NavItem {
   icon: typeof LayoutDashboardIcon;
@@ -139,10 +139,9 @@ interface AdminShellProps {
     pendingReservations: number;
     user: { name: string; email: string };
   } | null>;
-  theme: AdminTheme;
 }
 
-export function AdminShell({ children, sidebar, theme }: AdminShellProps) {
+export function AdminShell({ children, sidebar }: AdminShellProps) {
   const { currentHref, isNavigating } = useRouter();
   const pathname = currentHref.split(HREF_SUFFIX_PATTERN, 1)[0] || "/";
   const [showNavigationSkeleton, setShowNavigationSkeleton] = useState(false);
@@ -324,7 +323,7 @@ export function AdminShell({ children, sidebar, theme }: AdminShellProps) {
             </Await>
           </Suspense>
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle initialTheme={theme} />
+            <ThemeToggle />
             <Button
               className="gap-2"
               nativeButton={false}

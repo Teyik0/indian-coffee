@@ -1,7 +1,6 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
-import { usePortalContainer } from "@/components/ui/portal-scope";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -68,10 +67,8 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
-  const scopedContainer = usePortalContainer();
-
   return (
-    <SelectPrimitive.Portal container={scopedContainer}>
+    <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         align={align}
         alignItemWithTrigger={alignItemWithTrigger}

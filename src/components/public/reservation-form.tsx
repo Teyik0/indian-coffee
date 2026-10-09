@@ -473,7 +473,6 @@ function renderReservationForm({
               minDate={minDate}
               onDateChange={handleDateChange}
               placeholder="Choisir une date"
-              popoverClassName="maison-madras-overlay"
             />
             <FieldDescription>
               Les jours fermés ne peuvent pas être sélectionnés.
@@ -524,7 +523,7 @@ function renderReservationForm({
               <SelectContent
                 align="start"
                 alignItemWithTrigger={false}
-                className="maison-madras-overlay max-h-72"
+                className="max-h-72"
               >
                 {slotGroups.map(({ service, slots: serviceSlots }) => (
                   <SelectGroup key={`${service.opensAt}-${service.closesAt}`}>

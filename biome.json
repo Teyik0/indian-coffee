@@ -66,7 +66,7 @@
     {
       "includes": [
         "src/components/ui/sidebar.tsx",
-        "src/components/admin/theme-toggle.tsx"
+        "src/components/admin/theme-provider.tsx"
       ],
       "linter": {
         "rules": {

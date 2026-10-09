@@ -25,7 +25,6 @@ interface DatePickerProps {
   minDate?: Date;
   onDateChange?: (date: Date | undefined) => void;
   placeholder?: string;
-  popoverClassName?: string;
 }
 
 export function DatePicker({
@@ -39,7 +38,6 @@ export function DatePicker({
   disabledDates,
   minDate,
   maxDate,
-  popoverClassName,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const displayedDate = date
@@ -88,7 +86,7 @@ export function DatePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={cn("w-auto max-w-[calc(100vw-2rem)] p-0", popoverClassName)}
+        className="w-auto max-w-[calc(100vw-2rem)] p-0"
       >
         <Calendar
           autoFocus
