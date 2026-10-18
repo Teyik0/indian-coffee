@@ -30,7 +30,7 @@
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/source-sans-3": "5.3.0",
     "@formisch/react": "1.1.0",
-    "@teyik0/furin": "https://pkg.pr.new/Teyik0/furin/@teyik0/furin@164",
+    "@teyik0/furin": "https://pkg.pr.new/Teyik0/furin/@teyik0/furin@ad00a7a",
     "better-auth": "1.7.7",
     "bun-plugin-tailwind": "0.1.2",
     "class-variance-authority": "0.7.1",

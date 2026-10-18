@@ -4,9 +4,7 @@ export function PublicFooter({ content }: { content: SiteContent }) {
   const socials = [
     { href: content.instagramUrl, label: "Instagram" },
     { href: content.facebookUrl, label: "Facebook" },
-  ].filter((entry): entry is { label: string; href: string } =>
-    Boolean(entry.href)
-  );
+  ].filter((entry) => Boolean(entry.href));
 
   return (
     <footer className="madras-footer grain relative mt-24 overflow-hidden bg-tamarind pb-24 text-paper lg:pb-0">
@@ -17,12 +15,12 @@ export function PublicFooter({ content }: { content: SiteContent }) {
         <div className="flex max-w-md flex-col gap-4">
           <div className="flex items-center gap-3">
             <img
-              alt=""
-              className="size-12 rounded-full ring-1 ring-paper/25"
-              height={48}
+              alt="logo-indian-coffee"
+              className="size-12 rounded-full"
+              height={56}
               loading="lazy"
               src="/public/optimized/indian-coffee-logo-96.webp"
-              width={48}
+              width={56}
             />
             <p className="font-display text-3xl">{content.restaurantName}</p>
           </div>

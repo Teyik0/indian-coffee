@@ -48,7 +48,7 @@ import {
 import { authClient } from "@/lib/client";
 import { AdminLink } from "./admin-link";
 import { AdminPageSkeleton } from "./page-skeleton";
-import { ThemeToggle } from "./theme-toggle";
+import { ThemeToggle } from "./theme-provider";
 
 interface NavItem {
   icon: typeof LayoutDashboardIcon;
