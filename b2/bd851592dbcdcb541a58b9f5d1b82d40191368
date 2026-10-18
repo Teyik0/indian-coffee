@@ -1,0 +1,21 @@
+package.json
+  s_fca29aae4136b6::t_be1e4e5853783e 33
+bun.lock
+  s_fca29aae4136b6::t_42966324088bf8 14,493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2bd851592dbcdcb541a58b9f5d1b82d40191368",
+  "prompts": {},
+  "sessions": {
+    "s_fca29aae4136b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a121cf-df07-7342-bc0b-2152057bdc87",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
