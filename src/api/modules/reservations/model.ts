@@ -1,10 +1,15 @@
+import { createSelectSchema } from "drizzle-orm/valibot";
 import * as v from "valibot";
 import {
   boundedNumberInput,
   boundedString,
   IsoDate,
 } from "@/api/lib/validation";
-import type { reservationEvents, reservations } from "@/db/schema/reservations";
+import {
+  type reservationEvents,
+  reservationStatus,
+  type reservations,
+} from "@/db/schema/reservations";
 import { UuidSchema, VersionSchema } from "../shared";
 
 export const ReservationCreateSchema = v.object({
@@ -38,12 +43,7 @@ export const ReservationCreateSchema = v.object({
   ),
   website: v.optional(v.string(), ""),
 });
-export const ReservationStatusSchema = v.picklist([
-  "PENDING",
-  "CONFIRMED",
-  "DECLINED",
-  "CANCELLED",
-]);
+export const ReservationStatusSchema = createSelectSchema(reservationStatus);
 export const ReservationStatusUpdateSchema = v.object({
   adminNote: v.optional(boundedString(0, 1000)),
   status: v.picklist(["CONFIRMED", "DECLINED", "CANCELLED"]),

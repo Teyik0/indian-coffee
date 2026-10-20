@@ -20,9 +20,7 @@ export const route = defineRoute("/admin/forbidden")
     return { email: data?.user.email ?? null };
   })
   .head(() => ({
-    links: [
-      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
-    ],
+    links: [{ href: "/public/favicon.webp", rel: "icon", type: "image/webp" }],
     meta: [
       { title: "Accès refusé · Administration Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },

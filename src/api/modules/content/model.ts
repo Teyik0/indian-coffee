@@ -1,5 +1,7 @@
+import { createSelectSchema } from "drizzle-orm/valibot";
 import * as v from "valibot";
 import { boundedInt, boundedString, IsoDate } from "@/api/lib/validation";
+import { homeContent, siteSettings, specialHours } from "@/db/schema/content";
 import { firstOverlappingService } from "@/lib/opening-hours-validation";
 import { UuidSchema, VersionSchema } from "../shared";
 import type { ResolvedDay } from "./opening-hours.service";
@@ -11,40 +13,78 @@ const TimeSchema = v.pipe(
   v.regex(/^\d{2}:\d{2}(:\d{2})?$/, "Utilisez le format HH:MM.")
 );
 
-export const SiteSettingsSchema = v.object({
-  addressLine: boundedString(5, 160),
-  city: boundedString(2, 80),
-  email: v.pipe(v.string(), v.email("Indiquez une adresse email valide.")),
-  facebookUrl: OptionalUrlSchema,
-  instagramUrl: OptionalUrlSchema,
-  mapUrl: UrlSchema,
-  phone: boundedString(10, 30),
-  postalCode: v.pipe(v.string(), v.regex(/^\d{5}$/)),
-  reservationNotice: boundedString(10, 300),
-  restaurantName: boundedString(2, 80),
-  tagline: boundedString(10, 180),
-  version: VersionSchema,
-});
+export const SiteSettingsSchema = v.pick(
+  createSelectSchema(siteSettings, {
+    addressLine: boundedString(5, 160),
+    city: boundedString(2, 80),
+    email: v.pipe(v.string(), v.email("Indiquez une adresse email valide.")),
+    facebookUrl: OptionalUrlSchema,
+    instagramUrl: OptionalUrlSchema,
+    mapUrl: UrlSchema,
+    phone: boundedString(10, 30),
+    postalCode: v.pipe(v.string(), v.regex(/^\d{5}$/)),
+    reservationNotice: boundedString(10, 300),
+    restaurantName: boundedString(2, 80),
+    tagline: boundedString(10, 180),
+    version: VersionSchema,
+  }),
+  [
+    "addressLine",
+    "city",
+    "email",
+    "facebookUrl",
+    "instagramUrl",
+    "mapUrl",
+    "phone",
+    "postalCode",
+    "reservationNotice",
+    "restaurantName",
+    "tagline",
+    "version",
+  ]
+);
 
-export const HomeContentSchema = v.object({
-  eyebrow: boundedString(3, 80),
-  heroIntro: boundedString(20, 400),
-  heroMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
-  heroTitle: boundedString(5, 120),
-  storyBody: boundedString(20, 1200),
-  storyMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
-  storyTitle: boundedString(5, 120),
-  version: VersionSchema,
-});
+export const HomeContentSchema = v.pick(
+  createSelectSchema(homeContent, {
+    eyebrow: boundedString(3, 80),
+    heroIntro: boundedString(20, 400),
+    heroMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
+    heroTitle: boundedString(5, 120),
+    storyBody: boundedString(20, 1200),
+    storyMediaId: v.optional(v.union([UuidSchema, v.literal("")])),
+    storyTitle: boundedString(5, 120),
+    version: VersionSchema,
+  }),
+  [
+    "eyebrow",
+    "heroIntro",
+    "heroMediaId",
+    "heroTitle",
+    "storyBody",
+    "storyMediaId",
+    "storyTitle",
+    "version",
+  ]
+);
 
-export const ReservationSettingsSchema = v.object({
-  bookingHorizonDays: boundedInt(1, 365),
-  lastServiceMinutes: boundedInt(0, 180),
-  leadTimeMinutes: boundedInt(0, 2880),
-  maxCoversPerSlot: boundedInt(1, 500),
-  maxPartySize: boundedInt(1, 100),
-  slotMinutes: boundedInt(5, 120),
-});
+export const ReservationSettingsSchema = v.pick(
+  createSelectSchema(siteSettings, {
+    bookingHorizonDays: boundedInt(1, 365),
+    lastServiceMinutes: boundedInt(0, 180),
+    leadTimeMinutes: boundedInt(0, 2880),
+    maxCoversPerSlot: boundedInt(1, 500),
+    maxPartySize: boundedInt(1, 100),
+    slotMinutes: boundedInt(5, 120),
+  }),
+  [
+    "bookingHorizonDays",
+    "lastServiceMinutes",
+    "leadTimeMinutes",
+    "maxCoversPerSlot",
+    "maxPartySize",
+    "slotMinutes",
+  ]
+);
 
 const HoursRangeSchema = v.pipe(
   v.object({
@@ -80,7 +120,7 @@ export const WeeklyHoursSchema = v.object({
 export const SpecialHoursSchema = v.pipe(
   v.object({
     day: IsoDate,
-    kind: v.picklist(["CLOSED", "OPENING", "MODIFIED"]),
+    kind: createSelectSchema(specialHours).entries.kind,
     label: v.optional(boundedString(0, 120)),
     ranges: v.pipe(
       v.array(HoursRangeSchema),

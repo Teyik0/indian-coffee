@@ -10,6 +10,7 @@ import { auth } from "@/api/plugins/better-auth.plugin";
 const namespace = "indian-coffee";
 
 export const sync = {
+  secret: env.FURIN_SYNC_SECRET,
   adapter: drizzleSyncAdapter({
     namespace,
     db,

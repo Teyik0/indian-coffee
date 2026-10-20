@@ -10,7 +10,11 @@ const app = new Elysia({ name: "indian-coffee" })
   .onStart(async () => {
     await assertDatabaseReady();
   })
-  .all("/api/auth/*", { parse: "none" }, ({ request }) => auth.handler(request))
+  .mount("/api/auth", (request) => {
+    const url = new URL(request.url);
+    url.pathname = `/api/auth${url.pathname === "/" ? "" : url.pathname}`;
+    return auth.handler(new Request(url, request));
+  })
   .use(apiPlugin)
   .use(await furin({ pagesDir: "./src/pages", sync }))
   .guard({ adminPath: true })

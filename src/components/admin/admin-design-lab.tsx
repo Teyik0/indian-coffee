@@ -29,7 +29,7 @@ function MiniLogo() {
       alt=""
       className="admin-concept-logo"
       height={32}
-      src="/admin/public/indian-coffee-logo.webp"
+      src="/public/indian-coffee-logo.webp"
       width={32}
     />
   );

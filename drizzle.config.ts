@@ -1,18 +1,14 @@
 import { defineConfig } from "drizzle-kit";
-
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required to run Drizzle Kit.");
-}
+import { databaseEnv } from "./src/lib/database-env";
 
 export default defineConfig({
   dbCredentials: {
-    url: databaseUrl,
+    url: databaseEnv.DATABASE_URL,
   },
   dialect: "postgresql",
   out: "./src/db/migrations",
   schema: "./src/db/schema/index.ts",
+  schemaFilter: ["public"],
   strict: true,
   verbose: true,
 });

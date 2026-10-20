@@ -20,8 +20,6 @@ export const galleryRouter = new Elysia({
   galleryService.getPage(query.page, query.collection, query.pageSize)
 );
 
-const invalidateGallery = { invalidate: { tags: ["gallery"] } } as const;
-
 export const adminGalleryRouter = new Elysia({
   name: "admin-gallery",
   prefix: "/admin/gallery",
@@ -44,30 +42,57 @@ export const adminGalleryRouter = new Elysia({
     {
       body: GalleryCollectionSchema,
       onlyAdmin: true,
-      sync: invalidateGallery,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => galleryService.createCollection(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/gallery");
+        invalidate("/api/admin/gallery");
+        invalidate("/api/admin/gallery/collections");
+        invalidate("/api/admin/gallery/media");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        return galleryService.createCollection(tx, body);
+      })
   )
   .post(
     "/",
     {
       body: GalleryEntryCreateSchema,
       onlyAdmin: true,
-      sync: invalidateGallery,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => galleryService.createEntry(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/gallery");
+        invalidate("/api/admin/gallery");
+        invalidate("/api/admin/gallery/collections");
+        invalidate("/api/admin/gallery/media");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        return galleryService.createEntry(tx, body);
+      })
   )
   .patch(
     "/reorder",
     {
       body: GalleryReorderSchema,
       onlyAdmin: true,
-      sync: invalidateGallery,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => galleryService.reorder(tx, body.ids))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/gallery");
+        invalidate("/api/admin/gallery");
+        invalidate("/api/admin/gallery/collections");
+        invalidate("/api/admin/gallery/media");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        return galleryService.reorder(tx, body.ids);
+      })
   )
   .patch(
     "/:id",
@@ -75,18 +100,37 @@ export const adminGalleryRouter = new Elysia({
       body: GalleryEntryUpdateSchema,
       onlyAdmin: true,
       params: GalleryParamsSchema,
-      sync: invalidateGallery,
     },
-    ({ params, body, mutation }) =>
-      mutation((tx) => galleryService.updateEntry(tx, params.id, body))
+    ({ params, body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/gallery");
+        invalidate("/api/admin/gallery");
+        invalidate("/api/admin/gallery/collections");
+        invalidate("/api/admin/gallery/media");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        return galleryService.updateEntry(tx, params.id, body);
+      })
   )
   .delete(
     "/:id",
     {
       onlyAdmin: true,
       params: GalleryParamsSchema,
-      sync: invalidateGallery,
     },
-    ({ params, mutation }) =>
-      mutation((tx) => galleryService.deleteEntry(tx, params.id))
+    ({ params, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/gallery");
+        invalidate("/api/admin/gallery");
+        invalidate("/api/admin/gallery/collections");
+        invalidate("/api/admin/gallery/media");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/content");
+        return galleryService.deleteEntry(tx, params.id);
+      })
   );

@@ -133,12 +133,3 @@ declare module "@teyik0/furin/routes" {
     "/visuals": typeof import("./src/pages/visuals/index").route;
   }
 }
-
-declare module "@teyik0/furin" {
-  interface FurinCacheTags {
-    content: 'content';
-    gallery: 'gallery';
-    menu: 'menu';
-    reservations: 'reservations';
-  }
-}

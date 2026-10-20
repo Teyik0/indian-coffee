@@ -29,9 +29,13 @@ export const adminUsersRouter = new Elysia({
     {
       body: UserCreateSchema,
       onlyAdmin: true,
-      sync: false,
+      idempotent: false,
     },
-    ({ body, request }) => userService.create(body, request.headers)
+    ({ body, request, invalidate }) => {
+      invalidate("/api/admin/users");
+      invalidate("/api/admin/users/pending");
+      return userService.create(body, request.headers);
+    }
   )
   .patch(
     "/:id/admin",
@@ -39,10 +43,15 @@ export const adminUsersRouter = new Elysia({
       body: UserAdminUpdateSchema,
       onlyAdmin: true,
       params: UserParamsSchema,
-      sync: false,
+      idempotent: false,
     },
-    ({ params, body, request }) =>
-      userService.setAdmin(params.id, body.isAdmin, request.headers)
+    ({ params, body, request, invalidate }) => {
+      invalidate("/api/admin/users");
+      invalidate("/api/admin/users/pending");
+      invalidate("/api/admin/session");
+      invalidate("/api/admin/sidebar");
+      return userService.setAdmin(params.id, body.isAdmin, request.headers);
+    }
   )
   .patch(
     "/:id/ban",
@@ -50,18 +59,29 @@ export const adminUsersRouter = new Elysia({
       body: UserBanUpdateSchema,
       onlyAdmin: true,
       params: UserParamsSchema,
-      sync: false,
+      idempotent: false,
     },
-    ({ params, body, request }) =>
-      userService.setBanned(
+    ({ params, body, request, invalidate }) => {
+      invalidate("/api/admin/users");
+      invalidate("/api/admin/users/pending");
+      invalidate("/api/admin/session");
+      invalidate("/api/admin/sidebar");
+      return userService.setBanned(
         params.id,
         body.banned,
         body.reason,
         request.headers
-      )
+      );
+    }
   )
   .delete(
     "/:id",
-    { onlyAdmin: true, params: UserParamsSchema, sync: false },
-    ({ params, request }) => userService.remove(params.id, request.headers)
+    { onlyAdmin: true, params: UserParamsSchema, idempotent: false },
+    ({ params, request, invalidate }) => {
+      invalidate("/api/admin/users");
+      invalidate("/api/admin/users/pending");
+      invalidate("/api/admin/session");
+      invalidate("/api/admin/sidebar");
+      return userService.remove(params.id, request.headers);
+    }
   );

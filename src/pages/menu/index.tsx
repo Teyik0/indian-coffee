@@ -11,7 +11,6 @@ export const route = defineRoute("/menu")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content", "menu"],
   })
   .loader(async () => {
     const { data: categories, error } = await api.menu.get.live();

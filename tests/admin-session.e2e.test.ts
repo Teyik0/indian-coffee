@@ -4,6 +4,7 @@ import { db } from "@/api/lib/db";
 import { createAdminAccount } from "@/api/modules/users/service";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { user } from "@/db/schema/auth";
+import { menuCategories } from "@/db/schema/menu";
 
 const TEST_EMAIL = "e2e-session@indiancoffee.test";
 const TEST_PASSWORD = "e2e-Session-Password-123456";
@@ -167,9 +168,7 @@ test("the session cookie unlocks the protected admin surface", async () => {
     headers: { accept: "text/html" },
   });
   expect(loginPage.status).toBe(200);
-  const loginLogo = await fetchWhenReady(
-    "/admin/public/indian-coffee-logo.webp"
-  );
+  const loginLogo = await fetchWhenReady("/public/indian-coffee-logo.webp");
   expect(loginLogo.status).toBe(200);
   expect(loginLogo.headers.get("content-type")).toContain("image/webp");
 
@@ -217,6 +216,55 @@ test("the session cookie unlocks the protected admin surface", async () => {
     { headers: { Cookie: cookieHeader } }
   );
   expect(missingItem.status).toBe(404);
+});
+
+test("live query invalidations refresh ISR pages without manual tags", async () => {
+  const cookie = await signInCookie();
+  const slug = `invalidation-${crypto.randomUUID()}`;
+  try {
+    const menu = await fetchWhenReady("/menu");
+    expect(menu.status).toBe(200);
+    await menu.text();
+    const created = await fetchWhenReady("/api/admin/menu/categories", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        "Content-Type": "application/json",
+        "Idempotency-Key": slug,
+      },
+      body: JSON.stringify({
+        name: "Test invalidation",
+        description: "",
+        slug,
+        isVisible: false,
+      }),
+    });
+    expect(created.status).toBe(200);
+    expect(created.headers.get("x-furin-revalidate")?.split(",")).toContain(
+      "/menu"
+    );
+  } finally {
+    await db.delete(menuCategories).where(eq(menuCategories.slug, slug));
+  }
+});
+
+test("multipart uploads reach media validation without a replay key", async () => {
+  const cookie = await signInCookie();
+  const body = new FormData();
+  body.set("alt", "Image de test trop volumineuse");
+  body.set(
+    "file",
+    new File([new Uint8Array(15 * 1024 * 1024 + 1)], "oversized.webp", {
+      type: "image/webp",
+    })
+  );
+  const response = await fetchWhenReady("/api/admin/media", {
+    method: "POST",
+    headers: { Cookie: cookie },
+    body,
+  });
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({ code: "IMAGE_TOO_LARGE" });
 });
 
 test.skipIf(process.env.ADMIN_WEBVIEW_TESTS !== "1")(

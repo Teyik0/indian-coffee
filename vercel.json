@@ -4,7 +4,7 @@
   "bunVersion": "1.4.x",
   "crons": [
     {
-      "path": "/internal/jobs/drain",
+      "path": "/api/internal/jobs/drain",
       "schedule": "0 0 * * *"
     }
   ],

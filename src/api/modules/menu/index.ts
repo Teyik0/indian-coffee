@@ -27,8 +27,6 @@ export const publicMenuRouter = new Elysia({
   ({ query }) => menuService.getPublic(query)
 );
 
-const invalidateMenu = { invalidate: { tags: ["menu"] } } as const;
-
 export const adminMenuRouter = new Elysia({
   name: "admin-menu",
   prefix: "/admin/menu",
@@ -49,10 +47,16 @@ export const adminMenuRouter = new Elysia({
     {
       body: MenuCategoryCreateSchema,
       onlyAdmin: true,
-      sync: invalidateMenu,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => menuService.createCategory(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.createCategory(tx, body);
+      })
   )
   .patch(
     "/categories/:id",
@@ -60,20 +64,32 @@ export const adminMenuRouter = new Elysia({
       body: MenuCategoryUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, body, mutation }) =>
-      mutation((tx) => menuService.updateCategory(tx, params.id, body))
+    ({ params, body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.updateCategory(tx, params.id, body);
+      })
   )
   .delete(
     "/categories/:id",
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, mutation }) =>
-      mutation((tx) => menuService.deleteCategory(tx, params.id))
+    ({ params, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.deleteCategory(tx, params.id);
+      })
   )
 
   .post(
@@ -81,10 +97,16 @@ export const adminMenuRouter = new Elysia({
     {
       body: MenuSectionCreateSchema,
       onlyAdmin: true,
-      sync: invalidateMenu,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => menuService.createSection(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.createSection(tx, body);
+      })
   )
   .patch(
     "/sections/:id",
@@ -92,20 +114,32 @@ export const adminMenuRouter = new Elysia({
       body: MenuSectionUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, body, mutation }) =>
-      mutation((tx) => menuService.updateSection(tx, params.id, body))
+    ({ params, body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.updateSection(tx, params.id, body);
+      })
   )
   .delete(
     "/sections/:id",
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, mutation }) =>
-      mutation((tx) => menuService.deleteSection(tx, params.id))
+    ({ params, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.deleteSection(tx, params.id);
+      })
   )
 
   .post(
@@ -113,9 +147,16 @@ export const adminMenuRouter = new Elysia({
     {
       body: MenuItemCreateSchema,
       onlyAdmin: true,
-      sync: invalidateMenu,
     },
-    ({ body, mutation }) => mutation((tx) => menuService.createItem(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.createItem(tx, body);
+      })
   )
   .patch(
     "/items/:id",
@@ -123,10 +164,16 @@ export const adminMenuRouter = new Elysia({
       body: MenuItemUpdateSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, body, mutation }) =>
-      mutation((tx) => menuService.updateItem(tx, params.id, body))
+    ({ params, body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.updateItem(tx, params.id, body);
+      })
   )
   .patch(
     "/items/:id/status",
@@ -134,20 +181,31 @@ export const adminMenuRouter = new Elysia({
       body: UpdateMenuStatusSchema,
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, body, mutation }) =>
-      mutation((tx) => menuService.updateStatus(tx, params.id, body))
+    ({ params, body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.updateStatus(tx, params.id, body);
+      })
   )
   .delete(
     "/items/:id",
     {
       onlyAdmin: true,
       params: MenuParamsSchema,
-      sync: invalidateMenu,
     },
-    ({ params, mutation }) =>
+    ({ params, mutation, invalidate }) =>
       mutation(async (tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+
         const [row] = await menuService.deleteItems(tx, [params.id]);
         return row ?? { id: params.id };
       })
@@ -158,7 +216,14 @@ export const adminMenuRouter = new Elysia({
     {
       body: MenuReorderSchema,
       onlyAdmin: true,
-      sync: invalidateMenu,
     },
-    ({ body, mutation }) => mutation((tx) => menuService.reorder(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/menu");
+        invalidate("/api/admin/menu");
+        invalidate("/api/admin/menu/items/:id");
+        invalidate("/api/admin/dashboard");
+        invalidate("/api/admin/dashboard/unavailable");
+        return menuService.reorder(tx, body);
+      })
   );

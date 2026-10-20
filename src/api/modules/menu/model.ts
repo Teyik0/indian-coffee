@@ -1,13 +1,16 @@
+import { createInsertSchema, createSelectSchema } from "drizzle-orm/valibot";
 import * as v from "valibot";
 import { boundedNumberInput, boundedString } from "@/api/lib/validation";
+import {
+  menuCategories,
+  menuItemStatus,
+  menuSections,
+  spiceLevel,
+} from "@/db/schema/menu";
 import { UuidSchema, VersionSchema } from "../shared";
 
-export const MenuStatusSchema = v.picklist([
-  "AVAILABLE",
-  "UNAVAILABLE",
-  "HIDDEN",
-]);
-export const SpiceLevelSchema = v.picklist(["MILD", "MEDIUM", "HOT"]);
+export const MenuStatusSchema = createSelectSchema(menuItemStatus);
+export const SpiceLevelSchema = createSelectSchema(spiceLevel);
 
 export const DIETARY_FLAGS = [
   "Végétarien",
@@ -42,23 +45,28 @@ const OptionalMediaSchema = v.optional(v.union([UuidSchema, v.literal("")]));
 const DescriptionSchema = v.optional(boundedString(0, 400), "");
 const VisibleSchema = v.optional(v.boolean(), true);
 
-export const MenuCategoryCreateSchema = v.object({
-  description: DescriptionSchema,
-  isVisible: VisibleSchema,
-  mediaId: OptionalMediaSchema,
-  name: boundedString(2, 80, { trim: true }),
-  slug: SlugSchema,
-});
+export const MenuCategoryCreateSchema = v.pick(
+  createInsertSchema(menuCategories, {
+    description: DescriptionSchema,
+    isVisible: VisibleSchema,
+    mediaId: OptionalMediaSchema,
+    name: boundedString(2, 80, { trim: true }),
+    slug: SlugSchema,
+  }),
+  ["description", "isVisible", "mediaId", "name", "slug"]
+);
 export const MenuCategoryUpdateSchema = v.object({
   ...MenuCategoryCreateSchema.entries,
   version: VersionSchema,
 });
-export const MenuSectionCreateSchema = v.object({
-  categoryId: UuidSchema,
-  description: DescriptionSchema,
-  isVisible: VisibleSchema,
-  name: boundedString(2, 80, { trim: true }),
-});
+export const MenuSectionCreateSchema = v.pick(
+  createInsertSchema(menuSections, {
+    description: DescriptionSchema,
+    isVisible: VisibleSchema,
+    name: boundedString(2, 80, { trim: true }),
+  }),
+  ["categoryId", "description", "isVisible", "name"]
+);
 export const MenuSectionUpdateSchema = v.object({
   description: DescriptionSchema,
   isVisible: VisibleSchema,

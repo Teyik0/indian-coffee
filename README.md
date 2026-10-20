@@ -89,6 +89,12 @@ bun run bootstrap:admin
 
 Deployments must run Drizzle migrations first, then `bun run db:migrate:furin`, and only then start the server. The Furin migration owns its internal `furin_sync` schema, is idempotent, and is never run automatically by the application.
 
+Drizzle ORM and Kit are pinned together to `1.0.0-rc.4` (release candidate). Migration history uses the v1 folder format, converted with `drizzle-kit up`: each timestamped folder contains the original SQL and its upgraded snapshot. The conversion does not apply application migrations. On an existing database, the next `db:migrate` also upgrades Drizzle's migration bookkeeping; run it as a separate deployment step, never on application startup. Schema management is restricted to `public`, leaving Furin's internal schema alone.
+
+CRUD validation schemas are derived with `drizzle-orm/valibot`, with explicit writable-field allowlists and business-rule refinements. API-specific inputs (reservation forms, passwords, nested menu variants) remain dedicated Valibot schemas; SQL defaults and nullability do not replace form defaults or validation.
+
+Compatibility note: Furin `0.8.0-alpha.0` still declares the optional Drizzle peer as `^0.45.4`. This application's transaction, rollback/replay, ISR invalidation, authentication, and production smoke tests pass with Drizzle `1.0.0-rc.4`, but Furin's upstream peer range still needs to be widened to officially declare v1 support.
+
 The seed preserves all 215 historical menu entries and 40 existing images in PostgreSQL. It is safe to rerun: categories are updated by slug, their contents are recreated in a transaction, and the seven-day opening grid is filled in without overwriting hours already adjusted in the back office.
 
 Migration `0001` normalises the legacy opening hours. Earlier rows only existed for days 1, 5 and 7, with the covered range encoded in the label (« Lundi — Jeudi »); the migration carries the last defined day forward so that the seven days are all present, then clears those labels, which now denote a service (« Midi », « Soir ») rather than a range of days. Without that step Tuesday, Wednesday, Thursday and Saturday would silently read as closed and reservations on those days would be refused.
@@ -106,10 +112,12 @@ bun run smoke
 
 The `furin build --target bun --compile server` command validates the configured environment while producing a compiled Bun binary with separate `client/`, `client-admin/`, and `public/` asset directories. Deploy the complete `.furin/build/bun` directory. The smoke test runs against the configured database and verifies public rendering, the administration login, unauthenticated redirects, the public not-found boundary, English route paths, bundle isolation, the legal pages, the sitemap and robots files, the `Restaurant` structured data, the absence of any administration link on public pages, and that `/api/auth/*` reaches Better Auth rather than the page catch-all.
 
-Public pages use tagged ISR with a five-minute TTL. Administration pages remain uncached SSR, and replayable mutations use Furin's Drizzle sync adapter. Handlers return `mutation(tx => …)` and pass that transaction to their services, so business writes, outbox jobs, replay responses, and sync changes commit together.
+Public pages use ISR with a five-minute TTL. Their `.get.live()` calls track cache dependencies automatically; mutation handlers call `invalidate()` with the affected GET route patterns, so pages need no manual tags. Administration pages remain uncached SSR, and replayable mutations use Furin's Drizzle sync adapter. Handlers return `mutation(tx => …)` and call `invalidate()` inside that callback, so business writes, outbox jobs, replay responses, and sync changes commit together. Uploads and Better Auth account operations use `idempotent: false` because their external effects cannot be replayed atomically by this adapter.
 
-The isomorphic API uses Furin’s `createClient()` in both environments: server reads stay in-process, and mutations receive idempotency keys automatically. Optimistic updates use per-call `optimistic(cache)` projections on shared queries.
+The isomorphic API uses Eden's `treaty(...).use(furinSync)` in both environments: server reads stay in-process, and mutations receive idempotency keys automatically. Optimistic updates use per-call `optimistic(cache)` projections on shared live queries.
 
 Sync notifications use `DATABASE_URL_UNPOOLED` for a direct PostgreSQL `LISTEN/NOTIFY` connection. Set it in every environment where the server runs; `DATABASE_URL` remains the connection for regular queries and mutations.
+
+Set `FURIN_SYNC_SECRET` to a stable random value of at least 32 characters (generate one with `openssl rand -hex 32`). Keep the same value across all instances of an environment; it keys the principal hashes used by sync.
 
 Clean installs and deployments use the published Furin package; no adjacent Furin checkout or local Bun link is required.

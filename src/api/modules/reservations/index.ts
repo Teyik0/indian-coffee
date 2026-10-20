@@ -27,9 +27,8 @@ export const publicReservationRouter = new Elysia({
     "/",
     {
       body: ReservationCreateSchema,
-      sync: { invalidate: { tags: ["reservations"] } },
     },
-    ({ body, headers, request, status, mutation }) => {
+    ({ body, headers, request, status, mutation, invalidate }) => {
       const { origin } = headers;
       if (origin && URL.parse(origin)?.origin !== new URL(request.url).origin) {
         return problem(403, {
@@ -38,6 +37,14 @@ export const publicReservationRouter = new Elysia({
         });
       }
       return mutation(async (tx) => {
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/reservations");
+        invalidate("/api/admin/reservations/today");
+        invalidate("/api/admin/reservations/:id");
+        invalidate("/api/admin/sidebar");
+        invalidate("/api/admin/dashboard");
+
         const result = await reservationService.create(tx, body, {
           ip: headers["x-forwarded-for"]?.split(",")[0]?.trim() ?? "unknown",
         });
@@ -75,13 +82,19 @@ export const adminReservationRouter = new Elysia({
       body: ReservationStatusUpdateSchema,
       onlyAdmin: true,
       params: ReservationParamsSchema,
-      sync: { invalidate: { tags: ["reservations"] } },
     },
-    ({ params, body, user, mutation }) =>
-      mutation((tx) =>
-        reservationService.updateStatus(tx, params.id, body, {
+    ({ params, body, user, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/reservations");
+        invalidate("/api/admin/reservations/today");
+        invalidate("/api/admin/reservations/:id");
+        invalidate("/api/admin/sidebar");
+        invalidate("/api/admin/dashboard");
+        return reservationService.updateStatus(tx, params.id, body, {
           id: user.id,
           name: user.name,
-        })
-      )
+        });
+      })
   );

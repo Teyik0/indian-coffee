@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { databaseEnv } from "@/lib/database-env";
 
 const secret = (minimum = 0) => v.pipe(v.string(), v.minLength(minimum));
 
@@ -17,9 +18,9 @@ const config = v.pipe(
       "3000"
     ),
 
-    DATABASE_URL: secret(1),
     DATABASE_URL_UNPOOLED: secret(1),
     BETTER_AUTH_SECRET: secret(32),
+    FURIN_SYNC_SECRET: secret(32),
 
     GOOGLE_CLIENT_ID: secret(),
     GOOGLE_CLIENT_SECRET: secret(),
@@ -36,6 +37,7 @@ const config = v.pipe(
   }),
   v.transform((parsed) => ({
     ...parsed,
+    ...databaseEnv,
     APP_URL: parsed.APP_URL ?? `http://localhost:${parsed.PORT}`,
   }))
 );

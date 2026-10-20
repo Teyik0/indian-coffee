@@ -66,22 +66,20 @@ test("Drizzle rolls back business writes and sync together, then replays a commi
   const adapter = drizzleSyncAdapter({ db, namespace });
   const app = new Elysia()
     .use(furinSync({ adapter, principal: () => "atomic-e2e" }))
-    .post(
-      "/atomic",
-      { sync: { invalidate: { tags: ["menu"] } } },
-      ({ mutation }) =>
-        mutation(async (tx) => {
-          executions += 1;
-          const category = await menuService.createCategory(tx, {
-            description: "",
-            name: "Atomic sync test",
-            slug,
-            isVisible: false,
-          });
-          return reject
-            ? problem(409, { detail: "Reject after the write" })
-            : category;
-        })
+    .post("/atomic", ({ mutation, invalidate }) =>
+      mutation(async (tx) => {
+        invalidate("/api/menu");
+        executions += 1;
+        const category = await menuService.createCategory(tx, {
+          description: "",
+          name: "Atomic sync test",
+          slug,
+          isVisible: false,
+        });
+        return reject
+          ? problem(409, { detail: "Reject after the write" })
+          : category;
+      })
     );
   const request = () =>
     new Request("http://localhost/atomic", {
@@ -92,6 +90,7 @@ test("Drizzle rolls back business writes and sync together, then replays a commi
     const cursor = await adapter.currentCursor();
     const rejected = await app.handle(request());
     expect(rejected.status).toBe(409);
+    expect(rejected.headers.get("x-furin-queries")).toBeNull();
     expect(
       await db
         .select()
@@ -106,6 +105,9 @@ test("Drizzle rolls back business writes and sync together, then replays a commi
     reject = false;
     const committed = await app.handle(request());
     expect(committed.status).toBe(200);
+    expect(
+      JSON.parse(committed.headers.get("x-furin-queries") ?? "[]")
+    ).toContainEqual({ id: "/api/menu", scope: {} });
     const body = await committed.json();
     const committedCursor = await adapter.currentCursor();
     expect(committedCursor).not.toBe(cursor);
@@ -169,18 +171,21 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
     const changes = await sqlClient<
       { invalidations: { kind: string; tags?: string[] }[] }[]
     >`
-    SELECT invalidations
-    FROM furin_sync.changes
-    WHERE namespace = 'indian-coffee'
-      AND cursor > ${previousCursor}
-    ORDER BY cursor
-  `;
+      SELECT invalidations
+      FROM furin_sync.changes
+      WHERE namespace = 'indian-coffee'
+        AND cursor > ${previousCursor}
+      ORDER BY cursor
+    `;
+    const queries = JSON.parse(
+      first.response.headers.get("x-furin-queries") ?? "[]"
+    ) as { id: string }[];
+    expect(queries.map(({ id }) => id)).toContain("/api/reservations/calendar");
+    expect(queries.map(({ id }) => id)).toContain("/api/admin/reservations");
     expect(
-      changes.some((change) =>
-        change.invalidations.some(
-          (invalidation) =>
-            invalidation.kind === "tags" &&
-            invalidation.tags?.includes("reservations")
+      changes.some(({ invalidations }) =>
+        invalidations.some(
+          ({ kind, tags }) => kind === "tags" && (tags?.length ?? 0) > 0
         )
       )
     ).toBe(true);

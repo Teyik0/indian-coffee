@@ -15,7 +15,6 @@ export const route = defineRoute("/contact")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content", "reservations"],
   })
   .loader(async ({ content }) => {
     const [{ data: calendar, error }, siteContent] = await Promise.all([

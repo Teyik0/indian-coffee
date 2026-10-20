@@ -35,22 +35,30 @@ test("server-side Eden calls execute in-process without localhost fetch", async 
   }
 });
 
-test("synchronized mutations require an Idempotency-Key before reaching the handler", async () => {
-  const result = await treaty(apiPlugin).api.reservations.post({
-    consent: true,
-    email: "client@example.com",
-    fullName: "Client Test",
-    message: "",
-    occasion: "",
-    partySize: 2,
-    phone: "0612345678",
-    requestedDate: "2027-01-15",
-    requestedTime: "19:30",
-    website: "",
-  });
+test("synchronized mutations generate a fallback key for plain Eden clients", async () => {
+  const beginSpy = spyOn(sync.adapter, "beginMutation");
+  try {
+    const result = await treaty(apiPlugin).api.reservations.post({
+      consent: true,
+      email: "client@example.com",
+      fullName: "Client Test",
+      message: "",
+      occasion: "",
+      partySize: 2,
+      phone: "0612345678",
+      requestedDate: "2027-01-15",
+      requestedTime: "19:30",
+      website: "honeypot",
+    });
 
-  expect(result.status).toBe(428);
-  expect(String(result.error?.value)).toBe("Missing Idempotency-Key header");
+    expect(result.status).toBe(201);
+    expect(beginSpy).toHaveBeenCalledTimes(1);
+    expect(
+      beginSpy.mock.calls[0]?.[0].key.slice("POST:/api/reservations:".length)
+    ).toMatch(UUID_PATTERN);
+  } finally {
+    beginSpy.mockRestore();
+  }
 });
 
 test("the Furin client supplies an idempotency key to a mutation", async () => {

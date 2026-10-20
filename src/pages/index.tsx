@@ -11,7 +11,6 @@ export const route = defineRoute("/")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content", "menu", "gallery"],
   })
   .loader(async ({ content }) => {
     const [menuResult, galleryResult, siteContent] = await Promise.all([

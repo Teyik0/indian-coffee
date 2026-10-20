@@ -16,7 +16,6 @@ export const route = defineRoute("/menu/[slug]")
     mode: "isr",
     params: paramsSchema,
     revalidate: 300,
-    tags: ["content", "menu"],
   })
   .loader(async ({ params }) => {
     const { slug } = params;

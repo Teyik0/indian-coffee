@@ -1,4 +1,5 @@
 import { defineRoute } from "@teyik0/furin";
+import { env } from "@/api/lib/env";
 import { LoginForm } from "@/components/admin/login-form";
 import {
   Card,
@@ -12,6 +13,13 @@ import { api } from "@/lib/client";
 export const route = defineRoute("/admin/login")
   .config({ mode: "ssr" })
   .loader(async ({ request, redirect }) => {
+    if (
+      process.env.VERCEL_ENV === "preview" &&
+      new URL(request.url).origin !== new URL(env.APP_URL).origin
+    ) {
+      throw redirect(new URL("/admin/login", env.APP_URL).href, 302);
+    }
+
     const { data } = await api.admin.session.get.live({
       headers: request.headers,
     });
@@ -21,9 +29,7 @@ export const route = defineRoute("/admin/login")
     return {};
   })
   .head(() => ({
-    links: [
-      { href: "/admin/public/favicon.webp", rel: "icon", type: "image/webp" },
-    ],
+    links: [{ href: "/public/favicon.webp", rel: "icon", type: "image/webp" }],
     meta: [
       { title: "Connexion · Administration Indian Coffee" },
       { content: "noindex, nofollow", name: "robots" },
@@ -37,7 +43,7 @@ export const route = defineRoute("/admin/login")
             alt=""
             className="size-10 rounded-full object-cover"
             height={40}
-            src="/admin/public/indian-coffee-logo.webp"
+            src="/public/indian-coffee-logo.webp"
             width={40}
           />
           <p className="font-display text-xl">Indian Coffee</p>

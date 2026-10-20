@@ -1,5 +1,6 @@
 import "@teyik0/furin/server-only";
 import { SQL } from "bun";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { schema } from "@/db/schema";
 import { env } from "./env";
@@ -10,18 +11,22 @@ export const sqlClient = new SQL(env.DATABASE_URL, {
   max: 5,
 });
 
-export const db = drizzle({ client: sqlClient, schema });
+export const db = drizzle({ client: sqlClient });
 
 export async function assertDatabaseReady() {
-  const rows = await sqlClient`
-    select
-      exists(select 1 from site_settings where id = 'default') as settings,
-      exists(select 1 from home_content where id = 'default') as home
-  `;
-  const readiness = rows[0] as
-    | { settings?: boolean; home?: boolean }
-    | undefined;
-  if (!(readiness?.settings && readiness.home)) {
+  const [settings, home] = await Promise.all([
+    db
+      .select({ id: schema.siteSettings.id })
+      .from(schema.siteSettings)
+      .where(eq(schema.siteSettings.id, "default"))
+      .limit(1),
+    db
+      .select({ id: schema.homeContent.id })
+      .from(schema.homeContent)
+      .where(eq(schema.homeContent.id, "default"))
+      .limit(1),
+  ]);
+  if (!(settings.length && home.length)) {
     throw new Error(
       "La base est migrée mais son contenu obligatoire est absent. Exécutez le seed."
     );

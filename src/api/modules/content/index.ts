@@ -13,8 +13,6 @@ import {
   WeeklyHoursSchema,
 } from "./model";
 
-const invalidateContent = { invalidate: { tags: ["content"] } } as const;
-
 export const contentRouter = new Elysia({
   name: "content",
   prefix: "/content",
@@ -27,45 +25,68 @@ export const contentRouter = new Elysia({
     {
       body: SiteSettingsSchema,
       onlyAdmin: true,
-      sync: invalidateContent,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => contentService.updateSettings(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return contentService.updateSettings(tx, body);
+      })
   )
   .patch(
     "/home",
     {
       body: HomeContentSchema,
       onlyAdmin: true,
-      sync: invalidateContent,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => contentService.updateHome(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return contentService.updateHome(tx, body);
+      })
   )
   .patch(
     "/reservation-settings",
     {
       body: ReservationSettingsSchema,
       onlyAdmin: true,
-      sync: invalidateContent,
     },
-    ({ body, mutation }) =>
-      mutation((tx) => contentService.updateReservationSettings(tx, body))
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return contentService.updateReservationSettings(tx, body);
+      })
   )
   .put(
     "/hours",
-    { body: WeeklyHoursSchema, onlyAdmin: true, sync: invalidateContent },
-    ({ body, mutation }) =>
-      mutation((tx) =>
-        openingHoursService.replaceWeek(
+    { body: WeeklyHoursSchema, onlyAdmin: true },
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return openingHoursService.replaceWeek(
           tx,
           body.days.map((day) => ({
             dayOfWeek: day.dayOfWeek,
             isClosed: day.isClosed,
             ranges: day.ranges,
           }))
-        )
-      )
+        );
+      })
   )
   .get(
     "/special-hours",
@@ -76,17 +97,30 @@ export const contentRouter = new Elysia({
   )
   .put(
     "/special-hours",
-    { body: SpecialHoursSchema, onlyAdmin: true, sync: invalidateContent },
-    ({ body, mutation }) =>
-      mutation((tx) => openingHoursService.upsertException(tx, body))
+    { body: SpecialHoursSchema, onlyAdmin: true },
+    ({ body, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return openingHoursService.upsertException(tx, body);
+      })
   )
   .delete(
     "/special-hours/:id",
     {
       onlyAdmin: true,
       params: SpecialHoursParamsSchema,
-      sync: invalidateContent,
     },
-    ({ params, mutation }) =>
-      mutation((tx) => openingHoursService.deleteException(tx, params.id))
+    ({ params, mutation, invalidate }) =>
+      mutation((tx) => {
+        invalidate("/api/content");
+        invalidate("/api/content/special-hours");
+        invalidate("/api/reservations/calendar");
+        invalidate("/api/reservations/availability");
+        invalidate("/api/admin/dashboard");
+        return openingHoursService.deleteException(tx, params.id);
+      })
   );

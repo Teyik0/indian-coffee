@@ -63,3 +63,9 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
   );
 
 export type Api = typeof apiPlugin;
+
+declare module "@teyik0/furin" {
+  interface Register {
+    app: Api;
+  }
+}

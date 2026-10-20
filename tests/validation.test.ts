@@ -3,11 +3,42 @@ import { useForm } from "@formisch/react";
 import { APIError } from "better-auth/api";
 import { Elysia, problem } from "elysia";
 import * as v from "valibot";
-import { GalleryAdminQuerySchema } from "@/api/modules/gallery/model";
-import { MenuItemCreateSchema } from "@/api/modules/menu/model";
+import { apiPlugin } from "@/api";
+import {
+  HomeContentSchema,
+  ReservationSettingsSchema,
+  SiteSettingsSchema,
+} from "@/api/modules/content/model";
+import {
+  GalleryAdminQuerySchema,
+  GalleryCollectionSchema,
+  GalleryEntryCreateSchema,
+  GalleryEntryUpdateSchema,
+} from "@/api/modules/gallery/model";
+import {
+  MenuCategoryCreateSchema,
+  MenuItemCreateSchema,
+  MenuSectionCreateSchema,
+  MenuStatusSchema,
+  SpiceLevelSchema,
+} from "@/api/modules/menu/model";
+import { ReservationStatusSchema } from "@/api/modules/reservations/model";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { menuItemStatus, spiceLevel } from "@/db/schema/menu";
+import { reservationStatus } from "@/db/schema/reservations";
 
 describe("Valibot validation and errors", () => {
+  test("the Vercel cron targets the protected jobs route", async () => {
+    const config = (await Bun.file(
+      new URL("../vercel.json", import.meta.url)
+    ).json()) as { crons: { path: string }[] };
+    const path = config.crons[0]?.path;
+    expect(path).toBeDefined();
+    const response = await apiPlugin.handle(
+      new Request(`http://localhost${path}`)
+    );
+    expect(response.status).toBe(401);
+  });
   test("Elysia returns a typed Problem Details response", async () => {
     const app = new Elysia().get("/domain-error", () =>
       problem(409, {
@@ -87,5 +118,103 @@ describe("Valibot validation and errors", () => {
     expect(typeof v.object).toBe("function");
     expect(typeof v.safeParse).toBe("function");
     expect(typeof useForm).toBe("function");
+  });
+
+  test("generated CRUD schemas preserve defaults and discard internal fields", () => {
+    for (const schema of [MenuCategoryCreateSchema, GalleryCollectionSchema]) {
+      const result = v.parse(schema, {
+        id: crypto.randomUUID(),
+        name: "  Desserts  ",
+        slug: "desserts",
+        sortOrder: 999,
+        version: 999,
+        createdAt: new Date(),
+      });
+      expect(result).toEqual({
+        description: "",
+        isVisible: true,
+        name: "Desserts",
+        slug: "desserts",
+      });
+      expect(
+        v.safeParse(schema, { name: "x", slug: "invalid slug" }).success
+      ).toBe(false);
+    }
+  });
+
+  test("generated foreign keys remain required UUIDs", () => {
+    const categoryId = crypto.randomUUID();
+    expect(
+      v.parse(MenuSectionCreateSchema, { categoryId, name: "Plats" })
+    ).toEqual({
+      categoryId,
+      description: "",
+      isVisible: true,
+      name: "Plats",
+    });
+    expect(
+      v.safeParse(MenuSectionCreateSchema, { name: "Plats" }).success
+    ).toBe(false);
+    expect(
+      v.safeParse(MenuSectionCreateSchema, {
+        categoryId: "invalid",
+        name: "Plats",
+      }).success
+    ).toBe(false);
+    expect(v.safeParse(GalleryEntryCreateSchema, {}).success).toBe(false);
+    expect(
+      v.safeParse(GalleryEntryCreateSchema, { mediaId: "invalid" }).success
+    ).toBe(false);
+    expect(v.parse(GalleryEntryCreateSchema, { mediaId: categoryId })).toEqual({
+      mediaId: categoryId,
+      caption: "",
+      collectionSlug: "restaurant",
+    });
+    expect(
+      v.safeParse(GalleryEntryUpdateSchema, { alt: "Une photo" }).success
+    ).toBe(false);
+  });
+
+  test("database enums are the source of truth for validation", () => {
+    expect(Object.values(MenuStatusSchema.enum)).toEqual(
+      menuItemStatus.enumValues
+    );
+    expect(Object.values(SpiceLevelSchema.enum)).toEqual(spiceLevel.enumValues);
+    expect(Object.values(ReservationStatusSchema.enum)).toEqual(
+      reservationStatus.enumValues
+    );
+    expect(v.safeParse(MenuStatusSchema, "INVALID").success).toBe(false);
+  });
+
+  test("generated settings contracts keep business rules and writable allowlists", () => {
+    for (const schema of [
+      SiteSettingsSchema,
+      HomeContentSchema,
+      ReservationSettingsSchema,
+    ]) {
+      expect(Object.keys(schema.entries)).not.toContain("id");
+      expect(Object.keys(schema.entries)).not.toContain("updatedAt");
+    }
+    const settings = {
+      bookingHorizonDays: 90,
+      lastServiceMinutes: 30,
+      leadTimeMinutes: 60,
+      maxCoversPerSlot: 40,
+      maxPartySize: 20,
+      slotMinutes: 30,
+    };
+    expect(v.parse(ReservationSettingsSchema, settings)).toEqual(settings);
+    expect(
+      v.safeParse(ReservationSettingsSchema, { ...settings, slotMinutes: 0 })
+        .success
+    ).toBe(false);
+    expect(
+      v.safeParse(ReservationSettingsSchema, { ...settings, maxPartySize: 1.5 })
+        .success
+    ).toBe(false);
+    const { slotMinutes: _slotMinutes, ...incomplete } = settings;
+    expect(v.safeParse(ReservationSettingsSchema, incomplete).success).toBe(
+      false
+    );
   });
 });

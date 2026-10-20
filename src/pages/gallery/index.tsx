@@ -14,7 +14,6 @@ export const route = defineRoute("/gallery")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content", "gallery"],
   })
   .loader(async () => {
     const shell = await createCompositeComponent<{ children: ReactNode }>(

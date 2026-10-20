@@ -170,7 +170,7 @@ export function AdminShell({ children, sidebar }: AdminShellProps) {
                   alt=""
                   className="admin-brand-logo size-8 rounded-lg"
                   height={32}
-                  src="/admin/public/indian-coffee-logo.webp"
+                  src="/public/indian-coffee-logo.webp"
                   width={32}
                 />
                 <span className="flex min-w-0 flex-col">

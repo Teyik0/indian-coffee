@@ -8,7 +8,6 @@ export const route = defineRoute("/legal")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content"],
   })
   .loader(async ({ content }) => ({
     legal: await renderServerComponent(<LegalPage {...(await content)} />),

@@ -8,7 +8,6 @@ export const route = defineRoute("/privacy")
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content"],
   })
   .loader(async ({ content }) => ({
     privacy: await renderServerComponent(<PrivacyPage {...(await content)} />),

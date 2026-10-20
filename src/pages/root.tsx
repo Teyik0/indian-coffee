@@ -15,7 +15,6 @@ export const route = defineRootRoute()
   .config({
     mode: "isr",
     revalidate: 300,
-    tags: ["content"],
   })
   .loader(async () => {
     const { data: content, error } = await api.content.get.live();
