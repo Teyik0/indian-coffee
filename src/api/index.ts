@@ -19,10 +19,10 @@ import { betterAuthPlugin } from "./plugins/better-auth.plugin";
 
 export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
   .use(furinSync(sync))
+  .use(betterAuthPlugin)
   .use(seoRouter)
   .group("/api", (app) =>
     app
-      .use(betterAuthPlugin)
       .get("/admin/session", { onlyAdmin: true }, ({ user }) => ({
         user: {
           email: user.email,

@@ -1,33 +1,6 @@
-import { defineRoute } from "@teyik0/furin";
-import { env } from "@/api/lib/env";
 import type { SiteContent } from "@/api/modules/content/model";
-import { headLinks, socialMeta } from "@/lib/head";
-import { route as rootRoute } from "./root";
 
-export const route = defineRoute()
-  .config({
-    layout: rootRoute,
-    mode: "isr",
-    revalidate: 300,
-    tags: ["content"],
-  })
-  .loader(async () => ({}))
-  .head(() => ({
-    links: headLinks({ href: `${env.APP_URL}/legal`, rel: "canonical" }),
-    meta: [
-      ...socialMeta({
-        description:
-          "Informations légales du restaurant Indian Coffee à Savigny-le-Temple.",
-        image: `${env.APP_URL}/public/cover.webp`,
-        title: "Mentions légales · Indian Coffee",
-        url: `${env.APP_URL}/legal`,
-      }),
-      { content: "index, follow", name: "robots" },
-    ],
-  }))
-  .page(({ content }) => <LegalPage {...content} />);
-
-function LegalPage({
+export function LegalPage({
   restaurantName,
   addressLine,
   postalCode,

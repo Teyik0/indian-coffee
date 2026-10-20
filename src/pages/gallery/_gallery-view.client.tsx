@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { GalleryImage } from "@/api/modules/gallery/model";
+import { MediaImage } from "@/components/public/responsive-image";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MediaImage } from "./responsive-image";
 
 const PAGE_SIZE = 12;
 

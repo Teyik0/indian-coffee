@@ -14,7 +14,6 @@ export const mediaRouter = new Elysia({
       body: MediaUploadSchema,
       onlyAdmin: true,
       parse: "formdata",
-      sync: false,
     },
     async ({ body, status }) => {
       const result = await mediaService.upload(body.file, body.alt);

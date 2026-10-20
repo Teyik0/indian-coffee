@@ -238,7 +238,7 @@ function useGalleryManager({
 
   async function loadPage(next: number) {
     dispatch({ loading: true, type: "loadingChanged" });
-    const { data, error } = await api.admin.gallery.get({
+    const { data, error } = await api.admin.gallery.get.live({
       query: { page: next, pageSize: 24 },
     });
     dispatch({ loading: false, type: "loadingChanged" });

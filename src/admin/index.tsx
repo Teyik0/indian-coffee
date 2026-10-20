@@ -39,18 +39,17 @@ import {
   MENU_STATUS_LABELS,
   RESERVATION_STATUS_LABELS,
 } from "@/lib/format";
-import { route as rootRoute } from "./root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin")
+  .config({ mode: "ssr" })
   .loader(({ request: { headers, signal } }) => {
     const dashboardData = (async () => {
       const [dashboardResult, unavailableResult] = await Promise.all([
-        api.admin.dashboard.get({
+        api.admin.dashboard.get.live({
           fetch: { signal },
           headers,
         }),
-        api.admin.dashboard.unavailable.get({
+        api.admin.dashboard.unavailable.get.live({
           fetch: { signal },
           headers,
         }),

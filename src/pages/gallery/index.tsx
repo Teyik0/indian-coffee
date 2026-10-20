@@ -1,34 +1,39 @@
 import { defineRoute } from "@teyik0/furin";
+import {
+  CompositeComponent,
+  createCompositeComponent,
+} from "@teyik0/furin/rsc";
+import type { ReactNode } from "react";
 import { env } from "@/api/lib/env";
-import { GalleryView } from "@/components/public/gallery-view";
-import { publicImageSources } from "@/components/public/responsive-image";
-import { Section, SectionHeader } from "@/components/public/section";
 import { api } from "@/lib/client";
 import { headLinks, socialMeta } from "@/lib/head";
-import { route as rootRoute } from "../root";
+import { GalleryShell } from "./_gallery-shell";
+import { GalleryView } from "./_gallery-view.client";
 
-export const route = defineRoute()
+export const route = defineRoute("/gallery")
   .config({
-    layout: rootRoute,
     mode: "isr",
     revalidate: 300,
     tags: ["content", "gallery"],
   })
   .loader(async () => {
-    const { data: first, error } = await api.gallery.get({
+    const shell = await createCompositeComponent<{ children: ReactNode }>(
+      ({ children }) => <GalleryShell>{children}</GalleryShell>
+    );
+    const { data: first, error } = await api.gallery.get.live({
       query: { page: 1, pageSize: 96 },
     });
     if (error) {
       throw error;
     }
     if (!first.hasMore) {
-      return { images: first.images };
+      return { images: first.images, shell };
     }
     const remaining = await Promise.all(
       Array.from(
         { length: Math.ceil(first.total / first.pageSize) - 1 },
         (_, index) =>
-          api.gallery.get({
+          api.gallery.get.live({
             query: { page: index + 2, pageSize: 96 },
           })
       )
@@ -43,6 +48,7 @@ export const route = defineRoute()
           return result.data.images;
         }),
       ].flat(),
+      shell,
     };
   })
   .head(() => ({
@@ -55,42 +61,8 @@ export const route = defineRoute()
       url: `${env.APP_URL}/gallery`,
     }),
   }))
-  .page(({ images }) => (
-    <>
-      <section className="madras-page-hero grain">
-        <div className="madras-page-hero-inner">
-          <div className="madras-page-hero-copy">
-            <p className="eyebrow mb-5 text-saffron">En images</p>
-            <h1>
-              La salle, le feu,
-              <br />
-              <em>les assiettes.</em>
-            </h1>
-            <p>
-              Quelques instants de service et les plats qui font vivre Indian
-              Coffee au quotidien.
-            </p>
-          </div>
-          <div className="madras-page-hero-image">
-            <img
-              alt="Salle du restaurant Indian Coffee"
-              decoding="async"
-              fetchPriority="high"
-              height={726}
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              {...publicImageSources("/public/cover5.webp")}
-              width={1000}
-            />
-          </div>
-        </div>
-      </section>
-      <Section rhythm="normal">
-        <SectionHeader
-          description="Des assiettes généreuses, la salle et les moments de partage."
-          eyebrow="La maison"
-          title="Un regard sur Indian Coffee"
-        />
-        <GalleryView images={images} />
-      </Section>
-    </>
+  .page(({ images, shell }) => (
+    <CompositeComponent src={shell}>
+      <GalleryView images={images} />
+    </CompositeComponent>
   ));

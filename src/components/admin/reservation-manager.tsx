@@ -96,7 +96,7 @@ function reservationQuery(view: ViewKey, page: number, term: string) {
 
 function useReservationManager(initialResult: ListResult) {
   const [query, setQuery] = useState(() => reservationQuery("pending", 1, ""));
-  const reservations = useQuery(api.admin.reservations.get, { query });
+  const reservations = useQuery(api.admin.reservations.get.live({ query }));
   const result = (reservations.data as ListResult | undefined) ?? initialResult;
   const [view, setView] = useState<ViewKey>("pending");
   const [search, setSearch] = useState("");
@@ -153,7 +153,7 @@ function useReservationManager(initialResult: ListResult) {
           {
             optimistic(cache) {
               cache.update(
-                api.admin.reservations.get,
+                api.admin.reservations.get.live({ query }),
                 (current) => ({
                   ...current,
                   items: current.items.map((item) =>
@@ -161,8 +161,7 @@ function useReservationManager(initialResult: ListResult) {
                       ? { ...item, status, version: item.version + 1 }
                       : item
                   ),
-                }),
-                { query }
+                })
               );
             },
           }

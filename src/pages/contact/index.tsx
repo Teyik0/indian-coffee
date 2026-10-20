@@ -1,38 +1,43 @@
 import { defineRoute } from "@teyik0/furin";
-import { Clock3Icon, MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
-import { env } from "@/api/lib/env";
-import { GoogleMap } from "@/components/public/google-map";
-import { OpenStatus } from "@/components/public/open-status";
-import { ReservationForm } from "@/components/public/reservation-form";
-import { publicImageSources } from "@/components/public/responsive-image";
-import { Section } from "@/components/public/section";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  CompositeComponent,
+  createCompositeComponent,
+} from "@teyik0/furin/rsc";
+import type { ReactNode } from "react";
+import { env } from "@/api/lib/env";
 import { Toaster } from "@/components/ui/sonner";
 import { api } from "@/lib/client";
 import { headLinks, socialMeta } from "@/lib/head";
-import { route as rootRoute } from "../root";
+import { ContactShell } from "./_contact-shell";
+import { ReservationForm } from "./_reservation-form.client";
 
-export const route = defineRoute()
+export const route = defineRoute("/contact")
   .config({
-    layout: rootRoute,
     mode: "isr",
     revalidate: 300,
     tags: ["content", "reservations"],
   })
-  .loader(async () => {
-    const { data: calendar, error } = await api.reservations.calendar.get({
-      query: { days: 60 },
-    });
+  .loader(async ({ content }) => {
+    const [{ data: calendar, error }, siteContent] = await Promise.all([
+      api.reservations.calendar.get.live({ query: { days: 60 } }),
+      content,
+    ]);
     if (error) {
       throw error;
     }
-    return { calendar };
+    return {
+      calendar,
+      contact: await createCompositeComponent<{ children: ReactNode }>(
+        ({ children }) => (
+          <ContactShell
+            content={siteContent}
+            maxPartySize={calendar.maxPartySize}
+          >
+            {children}
+          </ContactShell>
+        )
+      ),
+    };
   })
   .head(() => ({
     links: headLinks({ href: `${env.APP_URL}/contact`, rel: "canonical" }),
@@ -44,139 +49,11 @@ export const route = defineRoute()
       url: `${env.APP_URL}/contact`,
     }),
   }))
-  .page(({ content, calendar }) => (
+  .page(({ calendar, contact }) => (
     <>
       <Toaster position="top-right" />
-      <section className="madras-page-hero grain">
-        <div className="madras-page-hero-inner">
-          <div className="madras-page-hero-copy">
-            <p className="eyebrow mb-5 text-saffron">Votre table</p>
-            <h1>
-              Prenons le temps
-              <br />
-              <em>de vous recevoir.</em>
-            </h1>
-            <p>
-              {content.reservationNotice} Pour un groupe de plus de{" "}
-              {calendar.maxPartySize} personnes, appelez-nous directement.
-            </p>
-            <OpenStatus
-              className="madras-open-status mt-6 self-start"
-              state={content.openState}
-            />
-          </div>
-          <div className="madras-page-hero-image">
-            <img
-              alt="Salle du restaurant Indian Coffee"
-              decoding="async"
-              fetchPriority="high"
-              height={677}
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              {...publicImageSources("/public/cover2.webp")}
-              width={1000}
-            />
-          </div>
-        </div>
-      </section>
-
-      <Section rhythm="normal">
-        <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-start">
-          <Card className="madras-reservation-card shadow-card">
-            <CardHeader>
-              <CardTitle className="font-display text-3xl">
-                Demande de réservation
-              </CardTitle>
-              <CardDescription>
-                La table n’est retenue qu’après réception de notre confirmation
-                par courriel.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ReservationForm calendar={calendar} />
-            </CardContent>
-          </Card>
-
-          <div className="flex flex-col gap-5">
-            <Card>
-              <CardHeader>
-                <CardTitle>Nous contacter</CardTitle>
-                <CardDescription>
-                  Le téléphone reste le plus rapide pour une demande de dernière
-                  minute.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <a
-                  className="flex items-start gap-3 hover:text-primary"
-                  href={`tel:${content.phone.replace(/[^\d+]/g, "")}`}
-                >
-                  <PhoneIcon className="mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    <strong className="block">Téléphone</strong>
-                    {content.phone}
-                  </span>
-                </a>
-                <a
-                  className="flex items-start gap-3 hover:text-primary"
-                  href={`mailto:${content.email}`}
-                >
-                  <MailIcon className="mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    <strong className="block">Email</strong>
-                    {content.email}
-                  </span>
-                </a>
-                <a
-                  className="flex items-start gap-3 hover:text-primary"
-                  href={content.mapUrl}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <MapPinIcon className="mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    <strong className="block">Adresse</strong>
-                    {content.addressLine}
-                    <br />
-                    {content.postalCode} {content.city}
-                  </span>
-                </a>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock3Icon className="text-primary" /> Horaires
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="flex flex-col gap-2">
-                  {content.hours.map((slot) => {
-                    const isToday = slot.isoDays.includes(content.todayIsoDay);
-                    return (
-                      <div
-                        className={
-                          isToday
-                            ? "flex items-baseline justify-between gap-5 rounded-md bg-secondary/60 px-2 py-1 font-semibold"
-                            : "flex items-baseline justify-between gap-5 px-2 py-1"
-                        }
-                        key={slot.day}
-                      >
-                        <dt>{slot.day}</dt>
-                        <dd className="numeric">{slot.value}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              </CardContent>
-            </Card>
-
-            <GoogleMap
-              address={`${content.addressLine}, ${content.postalCode} ${content.city}`}
-              mapUrl={content.mapUrl}
-            />
-          </div>
-        </div>
-      </Section>
+      <CompositeComponent src={contact}>
+        <ReservationForm calendar={calendar} />
+      </CompositeComponent>
     </>
   ));

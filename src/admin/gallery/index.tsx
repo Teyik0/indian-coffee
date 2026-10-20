@@ -13,13 +13,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/gallery")
+  .config({ mode: "ssr" })
   .loader(({ request }) => {
     const gallery = (async () => {
-      const { data, error } = await api.admin.gallery.get({
+      const { data, error } = await api.admin.gallery.get.live({
         fetch: { signal: request.signal },
         headers: request.headers,
         query: { page: 1, pageSize: 24 },

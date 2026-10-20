@@ -78,7 +78,7 @@ function getStatusVariant(
 }
 
 function useMenuManager(initialCategories: MenuCategoryView[]) {
-  const menu = useQuery(api.admin.menu.get);
+  const menu = useQuery(api.admin.menu.get.live());
   const categories = menu.data ?? initialCategories;
   const [firstCategory] = initialCategories;
   const [activeCategory, setActiveCategory] = useState<string>(
@@ -97,7 +97,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
           { status, version: item.version },
           {
             optimistic(cache) {
-              cache.update(api.admin.menu.get, (cachedCategories) =>
+              cache.update(api.admin.menu.get.live(), (cachedCategories) =>
                 cachedCategories.map((category) => ({
                   ...category,
                   sections: category.sections.map((section) => ({
@@ -137,7 +137,7 @@ function useMenuManager(initialCategories: MenuCategoryView[]) {
         .items({ id: target.id })
         .delete(undefined, {
           optimistic(cache) {
-            cache.update(api.admin.menu.get, (cachedCategories) =>
+            cache.update(api.admin.menu.get.live(), (cachedCategories) =>
               cachedCategories.map((category) => ({
                 ...category,
                 sections: category.sections.map((section) => ({

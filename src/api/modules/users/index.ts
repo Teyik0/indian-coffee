@@ -1,6 +1,8 @@
+import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { userService } from "@/api/modules/users/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
+import { sync } from "@/sync";
 import {
   UserAdminUpdateSchema,
   UserBanUpdateSchema,
@@ -12,6 +14,7 @@ export const adminUsersRouter = new Elysia({
   name: "admin-users",
   prefix: "/admin/users",
 })
+  .use(furinSync(sync))
   .use(betterAuthPlugin)
   .get("/", { onlyAdmin: true }, () => userService.list())
   .get(

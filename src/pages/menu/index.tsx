@@ -1,26 +1,26 @@
 import { defineRoute } from "@teyik0/furin";
+import { renderServerComponent } from "@teyik0/furin/rsc";
 import { env } from "@/api/lib/env";
-import { MenuView } from "@/components/public/menu-view";
-import { publicImageSources } from "@/components/public/responsive-image";
 import { api } from "@/lib/client";
 import { headLinks, socialMeta } from "@/lib/head";
 import { menuJsonLd } from "@/lib/structured-data";
-import { route as rootRoute } from "../root";
+import { MenuHero } from "./_menu-hero";
+import { MenuView } from "./_menu-view.client";
 
-export const route = defineRoute()
+export const route = defineRoute("/menu")
   .config({
-    layout: rootRoute,
     mode: "isr",
     revalidate: 300,
     tags: ["content", "menu"],
   })
   .loader(async () => {
-    const { data: categories, error } = await api.menu.get();
+    const { data: categories, error } = await api.menu.get.live();
     if (error) {
       throw error;
     }
     return {
       categories,
+      hero: await renderServerComponent(<MenuHero />),
       total: categories.reduce(
         (sum, category) =>
           sum +
@@ -49,35 +49,9 @@ export const route = defineRoute()
       },
     ],
   }))
-  .page(({ categories }) => (
+  .page(({ categories, hero }) => (
     <>
-      <section className="madras-page-hero grain">
-        <div className="madras-page-hero-inner">
-          <div className="madras-page-hero-copy">
-            <p className="eyebrow mb-5 text-saffron">Cuisine de maison</p>
-            <h1>
-              La carte,
-              <br />
-              <em>au fil des saisons.</em>
-            </h1>
-            <p>
-              Tout est préparé sur place. Les plats marqués indisponibles
-              reviendront : la carte est mise à jour au fil du service.
-            </p>
-          </div>
-          <div className="madras-page-hero-image">
-            <img
-              alt="Thali de spécialités indiennes"
-              decoding="async"
-              fetchPriority="high"
-              height={667}
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              {...publicImageSources("/public/cover4.webp")}
-              width={400}
-            />
-          </div>
-        </div>
-      </section>
+      {hero}
       <MenuView categories={categories} />
     </>
   ));

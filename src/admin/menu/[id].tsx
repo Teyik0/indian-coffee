@@ -11,19 +11,22 @@ import { adminRoutes } from "@/components/admin/routes";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client";
 import { routeParams } from "@/lib/route-params";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
+const paramsSchema = routeParams(v.object({ id: v.string() }));
+
+export const route = defineRoute("/admin/menu/[id]")
   .config({
-    layout: rootRoute,
     mode: "ssr",
-    params: routeParams(v.object({ id: v.string() })),
+    params: paramsSchema,
   })
   .loader(({ request, params }) => {
     const detail = (async () => {
       const { data, error } = await api.admin.menu
         .items({ id: params.id })
-        .get({ fetch: { signal: request.signal }, headers: request.headers });
+        .get.live({
+          fetch: { signal: request.signal },
+          headers: request.headers,
+        });
       if (error) {
         throw error;
       }

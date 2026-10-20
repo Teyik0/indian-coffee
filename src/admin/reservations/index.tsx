@@ -5,13 +5,12 @@ import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { ReservationManager } from "@/components/admin/reservation-manager";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/reservations")
+  .config({ mode: "ssr" })
   .loader(({ request }) => {
     const result = (async () => {
-      const { data, error } = await api.admin.reservations.get({
+      const { data, error } = await api.admin.reservations.get.live({
         fetch: { signal: request.signal },
         headers: request.headers,
         query: {

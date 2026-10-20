@@ -696,8 +696,8 @@ function MediaPicker({
 
   useEffect(() => {
     const controller = new AbortController();
-    api.admin.gallery.media
-      .get({ fetch: { signal: controller.signal } })
+    api.admin.gallery.media.get
+      .live({ fetch: { signal: controller.signal } })
       .then(({ data: media, error }) => {
         if (controller.signal.aborted) {
           return;

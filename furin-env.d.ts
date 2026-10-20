@@ -3,28 +3,134 @@
 import "@teyik0/furin/routes";
 
 declare module "@teyik0/furin/routes" {
+  interface FileRoutes {
+    "/": {
+      kind: "page";
+      pattern: "/";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/admin": {
+      kind: "page";
+      pattern: "/admin";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/content": {
+      kind: "page";
+      pattern: "/admin/content";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/forbidden": {
+      kind: "page";
+      pattern: "/admin/forbidden";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/gallery": {
+      kind: "page";
+      pattern: "/admin/gallery";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/hours": {
+      kind: "page";
+      pattern: "/admin/hours";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/login": {
+      kind: "page";
+      pattern: "/admin/login";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/menu": {
+      kind: "page";
+      pattern: "/admin/menu";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/menu/[id]": {
+      kind: "page";
+      pattern: "/admin/menu/:id";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: { id: string };
+    };
+    "/admin/reservations": {
+      kind: "page";
+      pattern: "/admin/reservations";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/admin/reservations/[id]": {
+      kind: "page";
+      pattern: "/admin/reservations/:id";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: { id: string };
+    };
+    "/admin/users": {
+      kind: "page";
+      pattern: "/admin/users";
+      parent: typeof import("./src/admin/root").route;
+      pathParams: {};
+    };
+    "/contact": {
+      kind: "page";
+      pattern: "/contact";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/gallery": {
+      kind: "page";
+      pattern: "/gallery";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/legal": {
+      kind: "page";
+      pattern: "/legal";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/menu": {
+      kind: "page";
+      pattern: "/menu";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/menu/[slug]": {
+      kind: "page";
+      pattern: "/menu/:slug";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: { slug: string };
+    };
+    "/privacy": {
+      kind: "page";
+      pattern: "/privacy";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+    "/visuals": {
+      kind: "page";
+      pattern: "/visuals";
+      parent: typeof import("./src/pages/root").route;
+      pathParams: {};
+    };
+  }
+}
+
+declare module "@teyik0/furin/routes" {
   interface RouteMap {
     "/": typeof import("./src/pages/index").route;
     "/contact": typeof import("./src/pages/contact/index").route;
     "/gallery": typeof import("./src/pages/gallery/index").route;
-    "/legal": typeof import("./src/pages/legal").route;
+    "/legal": typeof import("./src/pages/legal/index").route;
     "/menu": typeof import("./src/pages/menu/index").route;
-    "/privacy": typeof import("./src/pages/privacy").route;
-    "/visuals": typeof import("./src/pages/visuals/index").route;
-    [path: `/${string}`]: typeof import("./src/pages/[...rest]").route;
-    [path: `/menu/${string}`]: typeof import("./src/pages/menu/[slug]").route;
-  }
-
-  interface RoutePatternMap {
-    "/": typeof import("./src/pages/index").route;
-    "/contact": typeof import("./src/pages/contact/index").route;
-    "/gallery": typeof import("./src/pages/gallery/index").route;
-    "/legal": typeof import("./src/pages/legal").route;
-    "/menu": typeof import("./src/pages/menu/index").route;
-    "/privacy": typeof import("./src/pages/privacy").route;
-    "/visuals": typeof import("./src/pages/visuals/index").route;
-    "/*": typeof import("./src/pages/[...rest]").route;
     "/menu/:slug": typeof import("./src/pages/menu/[slug]").route;
+    "/privacy": typeof import("./src/pages/privacy/index").route;
+    "/visuals": typeof import("./src/pages/visuals/index").route;
   }
 }
 

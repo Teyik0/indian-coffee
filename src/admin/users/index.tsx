@@ -5,22 +5,21 @@ import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { UsersManager } from "@/components/admin/users-manager";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/users")
+  .config({ mode: "ssr" })
   .loader(({ request }) => {
     const usersData = (async () => {
       const [sessionResult, pendingResult, usersResult] = await Promise.all([
-        api.admin.session.get({
+        api.admin.session.get.live({
           fetch: { signal: request.signal },
           headers: request.headers,
         }),
-        api.admin.users.pending.get({
+        api.admin.users.pending.get.live({
           fetch: { signal: request.signal },
           headers: request.headers,
         }),
-        api.admin.users.get({
+        api.admin.users.get.live({
           fetch: { signal: request.signal },
           headers: request.headers,
         }),

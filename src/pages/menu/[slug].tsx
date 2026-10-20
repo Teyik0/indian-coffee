@@ -1,24 +1,26 @@
 import { defineRoute } from "@teyik0/furin";
+import { renderServerComponent } from "@teyik0/furin/rsc";
 import * as v from "valibot";
 import { env } from "@/api/lib/env";
-import { MenuView } from "@/components/public/menu-view";
 import { api } from "@/lib/client";
 import { headLinks, socialMeta } from "@/lib/head";
 import { routeParams } from "@/lib/route-params";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { route as rootRoute } from "../root";
+import { MenuCategoryHero } from "./_menu-category-hero";
+import { MenuView } from "./_menu-view.client";
 
-export const route = defineRoute()
+const paramsSchema = routeParams(v.object({ slug: v.string() }));
+
+export const route = defineRoute("/menu/[slug]")
   .config({
-    layout: rootRoute,
     mode: "isr",
-    params: routeParams(v.object({ slug: v.string() })),
+    params: paramsSchema,
     revalidate: 300,
     tags: ["content", "menu"],
   })
   .loader(async ({ params }) => {
     const { slug } = params;
-    const { data: categories, error } = await api.menu.get({
+    const { data: categories, error } = await api.menu.get.live({
       query: { category: slug },
     });
     if (error) {
@@ -29,6 +31,9 @@ export const route = defineRoute()
     return {
       categories,
       description,
+      hero: await renderServerComponent(
+        <MenuCategoryHero description={description} title={title} />
+      ),
       slug,
       title,
     };
@@ -62,45 +67,9 @@ export const route = defineRoute()
       },
     ],
   }))
-  .page(({ categories, title, description }) => (
+  .page(({ categories, hero }) => (
     <>
-      <MenuCategoryHero description={description} title={title} />
+      {hero}
       <MenuView categories={categories} />
     </>
   ));
-
-function MenuCategoryHero({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <section className="madras-page-hero madras-page-hero-compact grain">
-      <div className="madras-page-hero-inner">
-        <div className="madras-page-hero-copy">
-          <nav aria-label="Fil d’Ariane" className="mb-6">
-            <ol className="flex flex-wrap items-center gap-2 text-paper/70 text-sm">
-              <li>
-                <a className="hover:text-saffron" href="/">
-                  Accueil
-                </a>
-              </li>
-              <li aria-hidden>/</li>
-              <li>
-                <a className="hover:text-saffron" href="/menu">
-                  La carte
-                </a>
-              </li>
-              <li aria-hidden>/</li>
-              <li aria-current="page">{title}</li>
-            </ol>
-          </nav>
-          <h1>{title}</h1>
-          {description ? <p>{description}</p> : null}
-        </div>
-      </div>
-    </section>
-  );
-}

@@ -171,8 +171,8 @@ function useReservationForm(calendar: ReservationCalendar) {
     let cancelled = false;
     setLoadingSlots(true);
     setRequestedTime("");
-    api.reservations.availability
-      .get({ query: { date: requestedDate } })
+    api.reservations.availability.get
+      .live({ query: { date: requestedDate } })
       .then(({ data }) => {
         if (cancelled) {
           return;

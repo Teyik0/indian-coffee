@@ -1,32 +1,6 @@
-import { defineRoute } from "@teyik0/furin";
-import { env } from "@/api/lib/env";
 import type { SiteContent } from "@/api/modules/content/model";
-import { headLinks } from "@/lib/head";
-import { route as rootRoute } from "./root";
 
-export const route = defineRoute()
-  .config({
-    layout: rootRoute,
-    mode: "isr",
-    revalidate: 300,
-    tags: ["content"],
-  })
-  .loader(() => ({}))
-  .head(() => ({
-    links: headLinks({ href: `${env.APP_URL}/privacy`, rel: "canonical" }),
-    meta: [
-      { title: "Politique de confidentialité · Indian Coffee" },
-      {
-        name: "description",
-        content:
-          "Comment Indian Coffee traite les données transmises via le formulaire de réservation.",
-      },
-      { name: "robots", content: "index, follow" },
-    ],
-  }))
-  .page(({ content }) => <PrivacyPage {...content} />);
-
-function PrivacyPage({
+export function PrivacyPage({
   restaurantName,
   addressLine,
   postalCode,

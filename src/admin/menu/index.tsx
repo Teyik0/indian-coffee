@@ -5,13 +5,12 @@ import { MenuManager } from "@/components/admin/menu-manager";
 import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/menu")
+  .config({ mode: "ssr" })
   .loader(({ request }) => {
     const menuData = (async () => {
-      const { data: categories, error } = await api.admin.menu.get({
+      const { data: categories, error } = await api.admin.menu.get.live({
         fetch: { signal: request.signal },
         headers: request.headers,
       });

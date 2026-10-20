@@ -8,12 +8,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "./root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/login")
+  .config({ mode: "ssr" })
   .loader(async ({ request, redirect }) => {
-    const { data } = await api.admin.session.get({
+    const { data } = await api.admin.session.get.live({
       headers: request.headers,
     });
     if (data) {

@@ -42,7 +42,7 @@ export const auth = betterAuth({
 export type AdminSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
 export const betterAuthPlugin = new Elysia({ name: "better-auth" })
-  .error("global", APIError, ({ error }) =>
+  .onError("global", APIError, ({ error }) =>
     problemResponse({
       code: error.body?.code ?? "AUTH_ERROR",
       detail: error.message,
@@ -61,14 +61,23 @@ export const betterAuthPlugin = new Elysia({ name: "better-auth" })
     },
   })
   .macro({
-    onlyAdmin: {
+    adminPath: {
       session: true,
-      derive({ session, user, request }) {
+      beforeHandle({ session, user, request, redirect }) {
         const { pathname } = new URL(request.url);
         if (pathname === "/admin/login" || pathname === "/admin/forbidden") {
           return;
         }
-
+        if (!(session && user) || user.banned || user.role !== "admin") {
+          return redirect("/admin/login", 302);
+        }
+      },
+    },
+  })
+  .macro({
+    onlyAdmin: {
+      session: true,
+      derive({ session, user }) {
         if (!(session && user)) {
           return problem(401, {
             code: "UNAUTHORIZED",

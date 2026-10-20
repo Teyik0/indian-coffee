@@ -142,14 +142,14 @@ test("PostgreSQL sync replays one mutation and rejects a different payload", asy
   `;
     const previousCursor = cursorRows[0]?.current_cursor ?? 0;
 
-    const calendar = await api.reservations.calendar.get({
+    const calendar = await api.reservations.calendar.get.live({
       query: { from: futureReservationDate(), days: 14 },
     });
     const day = calendar.data?.days.find((entry) => !entry.isClosed)?.day;
     if (!day) {
       throw new Error("No open day available for the sync replay test");
     }
-    const availability = await api.reservations.availability.get({
+    const availability = await api.reservations.availability.get.live({
       query: { date: day },
     });
     const slot = availability.data?.slots[0]?.time;

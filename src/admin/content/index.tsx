@@ -5,13 +5,12 @@ import { ContentForm } from "@/components/admin/content-form";
 import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { api } from "@/lib/client";
-import { route as rootRoute } from "../root";
 
-export const route = defineRoute()
-  .config({ layout: rootRoute, mode: "ssr" })
+export const route = defineRoute("/admin/content")
+  .config({ mode: "ssr" })
   .loader(({ request: { signal } }) => {
     const content = (async () => {
-      const contentResult = await api.content.get({ fetch: { signal } });
+      const contentResult = await api.content.get.live({ fetch: { signal } });
       if (contentResult.error) {
         throw contentResult.error;
       }

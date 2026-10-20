@@ -9,13 +9,13 @@ const UUID_PATTERN =
 const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 test("the Furin client preserves civil dates for availability queries", async () => {
-  const calendar = await api.reservations.calendar.get({
+  const calendar = await api.reservations.calendar.get.live({
     query: { days: 1 },
   });
   expect(calendar.error).toBeNull();
   const day = calendar.data?.days[0]?.day;
   expect(day).toMatch(ISO_DAY_PATTERN);
-  const availability = await api.reservations.availability.get({
+  const availability = await api.reservations.availability.get.live({
     query: { date: day as string },
   });
   expect(availability.error).toBeNull();
@@ -26,7 +26,7 @@ test("server-side Eden calls execute in-process without localhost fetch", async 
   const fetchSpy = spyOn(globalThis, "fetch");
 
   try {
-    const { data, error } = await api.health.get();
+    const { data, error } = await api.health.get.live();
     expect(error).toBeNull();
     expect(data?.status).toBe("ok");
     expect(fetchSpy).not.toHaveBeenCalled();

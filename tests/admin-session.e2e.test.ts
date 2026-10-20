@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, or } from "drizzle-orm";
-import { fromCrossJSON } from "seroval";
 import { db } from "@/api/lib/db";
 import { createAdminAccount } from "@/api/modules/users/service";
 import { auth } from "@/api/plugins/better-auth.plugin";
@@ -153,19 +152,15 @@ test("the session cookie unlocks the protected admin surface", async () => {
   );
 
   const anonymousNavigation = await fetchWhenReady(
-    "/admin/_furin/data?path=%2Fcontent",
+    "/admin/content?_furin=data",
     { redirect: "manual" }
   );
   expect(anonymousNavigation.status).toBe(200);
-  const anonymousNavigationData = fromCrossJSON(
-    JSON.parse(await anonymousNavigation.text()),
-    {}
-  ) as { __furinRedirect?: string };
-  expect(anonymousNavigationData.__furinRedirect).toBe("/login");
+  const anonymousNavigationData = await anonymousNavigation.text();
+  expect(anonymousNavigationData).toContain('"__furinRedirect"');
+  expect(anonymousNavigationData).toContain('"/login"');
 
-  const loginNavigation = await fetchWhenReady(
-    "/admin/_furin/data?path=%2Flogin"
-  );
+  const loginNavigation = await fetchWhenReady("/admin/login?_furin=data");
   expect(loginNavigation.status).toBe(200);
 
   const loginPage = await fetchWhenReady("/admin/login", {
@@ -351,19 +346,15 @@ test("an account without admin access returns to the login page", async () => {
   expect(menu.status).toBe(403);
 
   const customerNavigation = await fetchWhenReady(
-    "/admin/_furin/data?path=%2Fcontent",
+    "/admin/content?_furin=data",
     { headers: { Cookie: cookieHeader }, redirect: "manual" }
   );
   expect(customerNavigation.status).toBe(200);
-  const customerNavigationData = fromCrossJSON(
-    JSON.parse(await customerNavigation.text()),
-    {}
-  ) as { __furinRedirect?: string };
-  expect(customerNavigationData.__furinRedirect).toBe("/login");
+  const customerNavigationData = await customerNavigation.text();
+  expect(customerNavigationData).toContain('"__furinRedirect"');
+  expect(customerNavigationData).toContain('"/login"');
 
-  const forbidden = await fetchWhenReady(
-    "/admin/_furin/data?path=%2Fforbidden"
-  );
+  const forbidden = await fetchWhenReady("/admin/forbidden?_furin=data");
   expect(forbidden.status).toBe(200);
 });
 

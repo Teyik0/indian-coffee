@@ -272,7 +272,13 @@ function useUsersManager({
     const { error } = await deleteRequest({ id: target.id });
     if (error) {
       toast.error("Suppression impossible", {
-        description: error.value.detail,
+        description:
+          error.value &&
+          typeof error.value === "object" &&
+          "detail" in error.value &&
+          typeof error.value.detail === "string"
+            ? error.value.detail
+            : "Le compte n’a pas été supprimé.",
       });
       return;
     }

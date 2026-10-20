@@ -12,11 +12,11 @@ export const route = defineRootRoute()
   .config({ mode: "ssr" })
   .loader(({ request }) => {
     const sidebar = (async () => {
-      const { data, error } = await api.admin.sidebar.get({
+      const { data, error } = await api.admin.sidebar.get.live({
         fetch: { signal: request.signal },
         headers: request.headers,
       });
-      if (error && error.status !== 401 && error.status !== 403) {
+      if (error) {
         throw error;
       }
       return data;

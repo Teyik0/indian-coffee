@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { vercel } from "@teyik0/furin/adapters/vercel";
 import { defineConfig } from "@teyik0/furin/config";
 import tailwind from "bun-plugin-tailwind";
 
@@ -29,7 +30,5 @@ export default defineConfig({
     { ...tailwind, buildOnly: true },
     { ...betterAuthInstrumentationPlugin, buildOnly: true },
   ],
-  vercel: {
-    regions: ["fra1"],
-  },
+  targets: [vercel({ regions: ["fra1"] })],
 });

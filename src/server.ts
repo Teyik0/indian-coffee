@@ -6,27 +6,14 @@ import { env } from "@/api/lib/env";
 import { auth } from "@/api/plugins/better-auth.plugin";
 import { sync } from "@/sync";
 
-const app = new Elysia()
-  .setup(async () => {
+const app = new Elysia({ name: "indian-coffee" })
+  .onStart(async () => {
     await assertDatabaseReady();
   })
-  .mount(auth.handler)
+  .all("/api/auth/*", { parse: "none" }, ({ request }) => auth.handler(request))
   .use(apiPlugin)
   .use(await furin({ pagesDir: "./src/pages", sync }))
-
-  .beforeHandle("plugin", async ({ request, redirect }) => {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/admin/login" || pathname === "/admin/forbidden") {
-      return;
-    }
-
-    const { user, session } =
-      (await auth.api.getSession({ headers: request.headers })) ?? {};
-
-    if (!(session && user) || user.banned || user.role !== "admin") {
-      return redirect("/admin/login", 302);
-    }
-  })
+  .guard({ adminPath: true })
   .use(
     await furin({
       pagesDir: "./src/admin",
