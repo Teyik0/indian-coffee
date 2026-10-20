@@ -1,0 +1,136 @@
+src/db/migrations/20260718153222_tense_the_captain/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3424
+src/api/modules/gallery/model.ts
+  s_13ce5a7a86b320::t_7051a5d195c01a 1,4,22,31,38-50
+vercel.json
+  s_13ce5a7a86b320::t_a2696339028252 7
+README.md
+  s_13ce5a7a86b320::t_105c3f77c7d1b0 92-95
+  s_13ce5a7a86b320::t_7d3a637df27372 96-97
+  s_13ce5a7a86b320::t_114d86a7f3f562 121-122
+  s_13ce5a7a86b320::t_2112687fa09620 115,117
+src/api/modules/reservations/index.ts
+  s_13ce5a7a86b320::t_64d94952bfefd6 31,40-46,86-95,99
+  s_13ce5a7a86b320::t_2645ef87a8155c 47,98
+src/admin/login.tsx
+  s_13ce5a7a86b320::t_fb66585e120dd3 46
+  s_13ce5a7a86b320::t_71e8d4179012e7 2,16-22
+  s_13ce5a7a86b320::t_dc65132d8dc277 32
+src/api/modules/gallery/index.ts
+  s_13ce5a7a86b320::t_6b06e69fd18ec0 52-55,71-74,90-93,110-113,129-133
+  s_13ce5a7a86b320::t_64d94952bfefd6 46,48-51,56-57,65,67-70,75-76,84,86-89,94-95,104,106-109,114-115,123,125-128,134-135
+  s_13ce5a7a86b320::t_2645ef87a8155c 47,66,85,105,124
+tests/isomorphic-api.test.ts
+  s_13ce5a7a86b320::t_a9f847fbe480e5 41-52,56-58
+  s_13ce5a7a86b320::t_39ac093383c9e9 38-40,54-55,59-61
+src/db/migrations/20260927141510_wandering_blazing_skull/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-21
+src/db/migrations/20260718153222_tense_the_captain/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-291
+tests/validation.test.ts
+  s_13ce5a7a86b320::t_a0be3d60e8d8f9 7-9,11-15,17-22,24-25,27-28,122-160,162-178,180-181,184-192,194-219
+  s_13ce5a7a86b320::t_39ac093383c9e9 6,31,35-36,40-41
+  s_13ce5a7a86b320::t_a9f847fbe480e5 32-34,37-39
+  s_13ce5a7a86b320::t_7118982bd0797f 179,182-183
+  s_13ce5a7a86b320::t_41f85ad3b0de8d 10,16,23,161,193
+tests/admin-session.e2e.test.ts
+  s_13ce5a7a86b320::t_a9f847fbe480e5 255-260
+  s_13ce5a7a86b320::t_f81dbd8d8991ff 230-240,243-245
+  s_13ce5a7a86b320::t_fb66585e120dd3 171
+  s_13ce5a7a86b320::t_39ac093383c9e9 249,251-254,261-269
+  s_13ce5a7a86b320::t_8e523c3d1e72c5 7,221-229,241-242,246-248
+  s_13ce5a7a86b320::t_a5ef1ccbaf8c5b 250
+src/components/admin/admin-shell.tsx
+  s_13ce5a7a86b320::t_fb66585e120dd3 173
+src/sync.ts
+  s_13ce5a7a86b320::t_114d86a7f3f562 13
+tests/database-env.test.ts
+  s_13ce5a7a86b320::t_06b056a4cff6b3 1-6,10,14-17,32-38
+  s_13ce5a7a86b320::t_5051b3959634c3 7-9,11-13,18-31
+src/db/migrations/20260927114729_early_jazinda/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3730
+src/api/lib/env.ts
+  s_13ce5a7a86b320::t_114d86a7f3f562 23
+  s_13ce5a7a86b320::t_06b056a4cff6b3 2,40
+src/api/modules/media/index.ts
+  s_13ce5a7a86b320::t_a2696339028252 1,5,12,20,22,24-28
+src/db/migrations/20260927114729_early_jazinda/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3
+src/db/migrations/20260927123350_jazzy_living_tribunal/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3730
+src/api/modules/menu/index.ts
+  s_13ce5a7a86b320::t_2645ef87a8155c 52,69,85,102,119,135,169,186,208
+  s_13ce5a7a86b320::t_64d94952bfefd6 51,53-59,68,70-76,84,86-92,101,103-109,118,120-126,134,136-142,151-159,168,170-176,185,187-193,201,203-207,220-228
+tests/drizzle-migrations.test.ts
+  s_13ce5a7a86b320::t_a0be3d60e8d8f9 1-16,18-20,22-24,26-28,30-32,34-36,38-40
+  s_13ce5a7a86b320::t_17560f9cc695d4 17,21,25,29,33,37
+.env.example
+  s_13ce5a7a86b320::t_114d86a7f3f562 4
+src/lib/database-env.ts
+  s_13ce5a7a86b320::t_5051b3959634c3 4-7
+  s_13ce5a7a86b320::t_06b056a4cff6b3 1-3,8-10
+src/api/index.ts
+  s_13ce5a7a86b320::t_a2696339028252 66-71
+src/db/migrations/20260726081153_greedy_scarlet_spider/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-47
+src/db/migrations/20260916192941_tired_unus/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1
+src/db/migrations/20260916192941_tired_unus/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3730
+package.json
+  s_13ce5a7a86b320::t_c6e9be7de17e7d 36
+  s_13ce5a7a86b320::t_db7180991a2cfb 42,64
+drizzle.config.ts
+  s_13ce5a7a86b320::t_06b056a4cff6b3 2,6
+  s_13ce5a7a86b320::t_7051a5d195c01a 11
+src/api/lib/db.ts
+  s_13ce5a7a86b320::t_7051a5d195c01a 14,18-27,29
+  s_13ce5a7a86b320::t_d5c7a531ad39f0 3,17,28
+src/components/admin/admin-design-lab.tsx
+  s_13ce5a7a86b320::t_fb66585e120dd3 32
+src/api/modules/reservations/model.ts
+  s_13ce5a7a86b320::t_a0be3d60e8d8f9 1
+  s_13ce5a7a86b320::t_7051a5d195c01a 8-12,46
+src/api/modules/users/index.ts
+  s_13ce5a7a86b320::t_a2696339028252 32,34-38,46,48-54,62,64-69,74-75,79-86
+src/db/migrations/20260726081153_greedy_scarlet_spider/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3730
+src/server.ts
+  s_13ce5a7a86b320::t_d79caec6bc615d 13-17
+src/api/modules/menu/model.ts
+  s_13ce5a7a86b320::t_7051a5d195c01a 1,4-9,12-13,48-57,62-69
+src/db/migrations/20260927141510_wandering_blazing_skull/snapshot.json
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3717
+src/api/modules/content/model.ts
+  s_13ce5a7a86b320::t_105c3f77c7d1b0 1,4,16-45,47-68,70-87,123
+tests/sync.e2e.test.ts
+  s_13ce5a7a86b320::t_64d94952bfefd6 69-82,180-182,186-188
+  s_13ce5a7a86b320::t_a2696339028252 174-179,183-184
+  s_13ce5a7a86b320::t_a9f847fbe480e5 108-110
+  s_13ce5a7a86b320::t_39ac093383c9e9 93
+src/db/migrations/20260927123350_jazzy_living_tribunal/migration.sql
+  s_13ce5a7a86b320::t_846aa56b5c079e 1-3
+src/api/modules/content/index.ts
+  s_13ce5a7a86b320::t_64d94952bfefd6 29,31-37,45,47-53,61,63-69,73-81,89,100-101,103-109,117,119-125
+  s_13ce5a7a86b320::t_2645ef87a8155c 30,46,62,88,102,118
+bun.lock
+  s_13ce5a7a86b320::t_0cca7e00f5ec0d 14,20,42,173,283-284,491,787,789,935,1027-1028
+src/admin/forbidden.tsx
+  s_13ce5a7a86b320::t_3fe586d4e7e303 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "653df19d730dc918ba2fdaedabf2fc5972cf491f",
+  "prompts": {},
+  "sessions": {
+    "s_13ce5a7a86b320": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15832-5a4d-7bc2-af62-17b843e20686",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
