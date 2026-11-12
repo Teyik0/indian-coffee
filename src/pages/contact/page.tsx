@@ -11,7 +11,7 @@ import { headLinks, socialMeta } from "@/lib/head";
 import { ContactShell } from "./_contact-shell";
 import { ReservationForm } from "./_reservation-form.client";
 
-export const route = defineRoute("/contact")
+export const route = defineRoute("/contact/")
   .config({
     mode: "isr",
     revalidate: 300,

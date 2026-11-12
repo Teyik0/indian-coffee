@@ -5,7 +5,6 @@ import { sync } from "@/sync";
 import { contentRouter } from "./modules/content";
 import { dashboardService } from "./modules/dashboard/service";
 import { adminGalleryRouter, galleryRouter } from "./modules/gallery";
-import { jobsRouter } from "./modules/jobs";
 import { mediaRouter } from "./modules/media";
 import { adminMenuRouter, publicMenuRouter } from "./modules/menu";
 import {
@@ -55,7 +54,6 @@ export const apiPlugin = new Elysia({ name: "indian-coffee-api" })
       .use(adminUsersRouter)
       .use(contentRouter)
       .use(mediaRouter)
-      .use(jobsRouter)
       .get("/health", () => ({
         status: "ok",
         timestamp: new Date().toISOString(),

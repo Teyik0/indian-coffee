@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/login")
+export const route = defineRoute("/admin/login/")
   .config({ mode: "ssr" })
   .loader(async ({ request, redirect }) => {
     if (

@@ -4,7 +4,7 @@ import { env } from "@/api/lib/env";
 import { headLinks, socialMeta } from "@/lib/head";
 import { VisualsPage } from "./_visuals-page";
 
-export const route = defineRoute("/visuals")
+export const route = defineRoute("/visuals/")
   .config({ mode: "isr", revalidate: 300 })
   .loader(async () => ({
     visuals: await renderServerComponent(<VisualsPage />),

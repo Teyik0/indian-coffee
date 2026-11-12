@@ -1,12 +1,20 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
 import { furinSync } from "@teyik0/furin";
 import { drizzleSyncAdapter } from "@teyik0/furin/sync/drizzle";
 import { eq } from "drizzle-orm";
 import { Elysia, problem } from "elysia";
 import { db, sqlClient } from "@/api/lib/db";
+import { jobService } from "@/api/modules/jobs/service";
 import { menuService } from "@/api/modules/menu/service";
 import { menuCategories } from "@/db/schema/menu";
 import { api } from "@/lib/client";
+
+// Exercise atomic writes/replays without sending unrelated queued emails.
+const drainSpy = spyOn(jobService, "drain").mockResolvedValue({
+  failed: 0,
+  processed: 0,
+});
+afterAll(() => drainSpy.mockRestore());
 
 const idempotencyKey = `sync-e2e-${crypto.randomUUID()}`;
 const email = `${idempotencyKey}@indiancoffee.test`;

@@ -24,24 +24,25 @@
     "tscheck": "tsc --noEmit"
   },
   "overrides": {
-    "exact-mirror": "1.2.6"
+    "exact-mirror": "1.2.7"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@better-auth/drizzle-adapter": "1.7.11",
-    "@elysia/eden": "2.0.0-beta.5",
+    "@elysia/eden": "2.0.0-rc.1",
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/source-sans-3": "5.3.1",
     "@formisch/react": "1.1.0",
-    "@teyik0/furin": "0.8.0-alpha.0",
+    "@teyik0/furin": "0.9.0-alpha.2",
+    "@vercel/functions": "3.10.1",
     "better-auth": "1.7.11",
     "bun-plugin-tailwind": "0.1.2",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "date-fns": "4.4.0",
     "drizzle-orm": "1.0.0-rc.4",
-    "elysia": "2.0.0-beta.32",
-    "evlog": "2.33.1",
+    "elysia": "2.0.0-rc.4",
+    "evlog": "2.35.1",
     "lucide-react": "1.59.0",
     "react": "19.3.1",
     "react-day-picker": "10.0.2",
@@ -51,7 +52,7 @@
     "shadcn": "4.22.1",
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.0",
-    "typebox": "1.4.2",
+    "typebox": "1.4.6",
     "uploadthing": "7.7.4",
     "valibot": "1.5.0"
   },

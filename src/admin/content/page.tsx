@@ -6,7 +6,7 @@ import { AdminPage } from "@/components/admin/page-shell";
 import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/content")
+export const route = defineRoute("/admin/content/")
   .config({ mode: "ssr" })
   .loader(({ request: { signal } }) => {
     const content = (async () => {

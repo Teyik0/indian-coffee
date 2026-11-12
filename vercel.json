@@ -2,12 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "bun run build:vercel",
   "bunVersion": "1.4.x",
-  "crons": [
-    {
-      "path": "/api/internal/jobs/drain",
-      "schedule": "0 0 * * *"
-    }
-  ],
   "framework": null,
   "installCommand": "bun install --ignore-scripts"
 }

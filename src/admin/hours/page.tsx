@@ -7,7 +7,7 @@ import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/hours")
+export const route = defineRoute("/admin/hours/")
   .config({ mode: "ssr" })
   .loader(({ request }) => {
     const hoursData = (async () => {

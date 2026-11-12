@@ -4,7 +4,7 @@ import { env } from "@/api/lib/env";
 import { headLinks, socialMeta } from "@/lib/head";
 import { LegalPage } from "./_legal-page";
 
-export const route = defineRoute("/legal")
+export const route = defineRoute("/legal/")
   .config({
     mode: "isr",
     revalidate: 300,

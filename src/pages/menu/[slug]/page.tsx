@@ -6,12 +6,12 @@ import { api } from "@/lib/client";
 import { headLinks, socialMeta } from "@/lib/head";
 import { routeParams } from "@/lib/route-params";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { MenuCategoryHero } from "./_menu-category-hero";
-import { MenuView } from "./_menu-view.client";
+import { MenuCategoryHero } from "../_menu-category-hero";
+import { MenuView } from "../_menu-view.client";
 
 const paramsSchema = routeParams(v.object({ slug: v.string() }));
 
-export const route = defineRoute("/menu/[slug]")
+export const route = defineRoute("/menu/$slug/")
   .config({
     mode: "isr",
     params: paramsSchema,

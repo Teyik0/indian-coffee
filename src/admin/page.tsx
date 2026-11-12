@@ -40,7 +40,7 @@ import {
   RESERVATION_STATUS_LABELS,
 } from "@/lib/format";
 
-export const route = defineRoute("/admin")
+export const route = defineRoute("/admin/")
   .config({ mode: "ssr" })
   .loader(({ request: { headers, signal } }) => {
     const dashboardData = (async () => {

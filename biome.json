@@ -53,6 +53,7 @@
         "scripts/seed.ts",
         "scripts/smoke.ts",
         "src/api/modules/jobs/service.ts",
+        "src/api/modules/jobs/drain.ts",
         "tests/admin-session.e2e.test.ts"
       ],
       "linter": {

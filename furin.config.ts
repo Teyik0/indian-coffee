@@ -23,8 +23,8 @@ const betterAuthInstrumentationPlugin: Bun.BunPlugin = {
 
 export default defineConfig({
   apps: [
-    { pagesDir: "./src/pages" },
-    { pagesDir: "./src/admin", prefix: "/admin" },
+    { pagesDir: "./src/pages", style: "nextjs" },
+    { pagesDir: "./src/admin", prefix: "/admin", style: "nextjs" },
   ],
   plugins: [
     { ...tailwind, buildOnly: true },

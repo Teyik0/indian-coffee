@@ -6,7 +6,7 @@ import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { UsersManager } from "@/components/admin/users-manager";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/users")
+export const route = defineRoute("/admin/users/")
   .config({ mode: "ssr" })
   .loader(({ request }) => {
     const usersData = (async () => {

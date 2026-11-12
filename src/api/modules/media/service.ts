@@ -1,7 +1,11 @@
+import { sql } from "drizzle-orm";
 import { problem } from "elysia";
 import { type DatabaseTransaction, db } from "@/api/lib/db";
 import { getUploadThing } from "@/api/lib/uploadthing";
+import { homeContent } from "@/db/schema/content";
+import { galleryEntries } from "@/db/schema/gallery";
 import { mediaAssets } from "@/db/schema/media";
+import { menuCategories, menuItems } from "@/db/schema/menu";
 import { outboxJobs } from "@/db/schema/system";
 import { sha256 } from "../shared";
 import type { MediaVariant } from "./model";
@@ -24,6 +28,26 @@ function safeName(name: string) {
 }
 
 export const mediaService = {
+  /**
+   * Whether anything still points at the asset. Callers must hold the asset
+   * row lock (`FOR UPDATE`): a concurrent insert of a referencing row takes a
+   * key-share lock on it and therefore waits for the caller's transaction.
+   */
+  async isReferenced(tx: DatabaseTransaction, mediaId: string) {
+    const [row] = await tx.execute<{ referenced: boolean }>(sql`
+      select
+        exists(select 1 from ${galleryEntries} where ${galleryEntries.mediaId} = ${mediaId})
+        or exists(select 1 from ${menuItems} where ${menuItems.mediaId} = ${mediaId})
+        or exists(select 1 from ${menuCategories} where ${menuCategories.mediaId} = ${mediaId})
+        or exists(
+          select 1 from ${homeContent}
+          where ${homeContent.heroMediaId} = ${mediaId}
+            or ${homeContent.storyMediaId} = ${mediaId}
+        ) as referenced
+    `);
+    return row?.referenced === true;
+  },
+
   async enqueueDelete(
     tx: DatabaseTransaction,
     keys: string[],
@@ -111,7 +135,8 @@ export const mediaService = {
       const cleanup = await uploadClient.deleteFiles(successfulKeys);
       if (!cleanup.success) {
         await db.insert(outboxJobs).values({
-          dedupeKey: `compensate:${checksum}`,
+          // Each failed upload leaves its own keys behind: never dedupe them.
+          dedupeKey: `compensate:${checksum}:${Bun.randomUUIDv7()}`,
           kind: "MEDIA_DELETE",
           payload: { keys: successfulKeys },
         });

@@ -1,5 +1,6 @@
 import { furinSync } from "@teyik0/furin";
 import { Elysia, ElysiaStatus } from "elysia";
+import { deferredJobs } from "@/api/modules/jobs";
 import { mediaService } from "@/api/modules/media/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import { sync } from "@/sync";
@@ -9,12 +10,14 @@ export const mediaRouter = new Elysia({
   name: "admin-media",
   prefix: "/admin/media",
 })
+  .use(deferredJobs)
   .use(furinSync(sync))
   .use(betterAuthPlugin)
   .post(
     "/",
     {
       body: MediaUploadSchema,
+      drainJobs: true,
       onlyAdmin: true,
       parse: "formdata",
       idempotent: false,

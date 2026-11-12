@@ -101,6 +101,14 @@ Migration `0001` normalises the legacy opening hours. Earlier rows only existed 
 
 ## Quality and delivery
 
+### Request-driven outbox
+
+There is no worker, scheduled cron, or external drain endpoint. Successful reservation creation and status changes register an Elysia `defer()` through the `drainJobs` macro, after the business transaction has committed. Gallery deletion and media upload also trigger it because they can enqueue media cleanup tasks. Each invocation retries eligible pending jobs before newer jobs, claiming one at a time with `FOR UPDATE SKIP LOCKED`. Concurrent calls in one process share a drain; separate processes coordinate through PostgreSQL leases.
+
+A drain handles at most ten jobs, stops starting work after twenty seconds, and times out each provider operation after ten seconds. Email requests pass the job's stable dedupe key to Resend and support cancellation. Timed-out media deletions may finish at the provider; deletion retries must remain safe. Failed jobs retain exponential backoff and become `FAILED` after ten attempts. An interrupted processing lease becomes eligible again after one minute, on the next qualifying request. There is no retry during idle periods and no guaranteed delivery deadline. On Vercel, the macro registers the drain with `waitUntil` so the Function stays alive until it finishes (up to the Function timeout); other serverless hosts may still interrupt deferred work. The database outbox remains the recovery source. Resend's provider-side idempotency window is finite, so this is not an exactly-once delivery guarantee.
+
+Tests that exercise reservation/media mutations must stub job draining or provider calls when using real environment credentials: these routes can now send previously queued jobs, not just the current request's jobs.
+
 ```bash
 bunx ultracite check
 bun run tscheck

@@ -1,8 +1,16 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
 import { treaty } from "@elysia/eden";
 import { apiPlugin } from "@/api";
+import { jobService } from "@/api/modules/jobs/service";
 import { api } from "@/lib/client";
 import { sync } from "@/sync";
+
+// These tests must not deliver the database's existing email/media backlog.
+const drainSpy = spyOn(jobService, "drain").mockResolvedValue({
+  failed: 0,
+  processed: 0,
+});
+afterAll(() => drainSpy.mockRestore());
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,4 +93,28 @@ test("the Furin client supplies an idempotency key to a mutation", async () => {
   } finally {
     beginSpy.mockRestore();
   }
+});
+
+test("a replayed reservation also schedules deferred catch-up", async () => {
+  const options = {
+    headers: { "Idempotency-Key": `deferred-replay-${crypto.randomUUID()}` },
+  };
+  const payload = {
+    consent: true,
+    email: "deferred@example.com",
+    fullName: "Deferred Test",
+    message: "",
+    occasion: "",
+    partySize: 2,
+    phone: "0612345678",
+    requestedDate: "2027-01-15",
+    requestedTime: "19:30",
+    website: "honeypot",
+  };
+  expect((await api.reservations.post(payload, options)).status).toBe(201);
+  await Bun.sleep(0);
+  drainSpy.mockClear();
+  expect((await api.reservations.post(payload, options)).status).toBe(201);
+  await Bun.sleep(0);
+  expect(drainSpy).toHaveBeenCalledTimes(1);
 });

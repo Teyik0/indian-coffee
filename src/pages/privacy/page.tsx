@@ -4,7 +4,7 @@ import { env } from "@/api/lib/env";
 import { headLinks } from "@/lib/head";
 import { PrivacyPage } from "./_privacy-page";
 
-export const route = defineRoute("/privacy")
+export const route = defineRoute("/privacy/")
   .config({
     mode: "isr",
     revalidate: 300,

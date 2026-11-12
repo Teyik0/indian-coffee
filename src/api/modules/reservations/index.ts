@@ -1,5 +1,6 @@
 import { furinSync } from "@teyik0/furin";
 import { Elysia, ElysiaStatus, problem } from "elysia";
+import { deferredJobs } from "@/api/modules/jobs";
 import { reservationService } from "@/api/modules/reservations/service";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import { sync } from "@/sync";
@@ -16,6 +17,7 @@ export const publicReservationRouter = new Elysia({
   name: "public-reservations",
   prefix: "/reservations",
 })
+  .use(deferredJobs)
   .use(furinSync(sync))
   .get("/calendar", { query: CalendarQuerySchema }, ({ query }) =>
     reservationService.getCalendar(query.from, query.days)
@@ -27,6 +29,7 @@ export const publicReservationRouter = new Elysia({
     "/",
     {
       body: ReservationCreateSchema,
+      drainJobs: true,
     },
     ({ body, headers, request, status, mutation, invalidate }) => {
       const { origin } = headers;
@@ -57,6 +60,7 @@ export const adminReservationRouter = new Elysia({
   name: "admin-reservations",
   prefix: "/admin/reservations",
 })
+  .use(deferredJobs)
   .use(furinSync(sync))
   .use(betterAuthPlugin)
   .get(
@@ -80,6 +84,7 @@ export const adminReservationRouter = new Elysia({
     "/:id/status",
     {
       body: ReservationStatusUpdateSchema,
+      drainJobs: true,
       onlyAdmin: true,
       params: ReservationParamsSchema,
     },

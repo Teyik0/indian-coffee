@@ -7,7 +7,7 @@ import { menuJsonLd } from "@/lib/structured-data";
 import { MenuHero } from "./_menu-hero";
 import { MenuView } from "./_menu-view.client";
 
-export const route = defineRoute("/menu")
+export const route = defineRoute("/menu/")
   .config({
     mode: "isr",
     revalidate: 300,

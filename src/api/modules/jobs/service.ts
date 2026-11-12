@@ -6,6 +6,7 @@ import { getResend } from "@/api/lib/resend";
 import { getUploadThing } from "@/api/lib/uploadthing";
 import { reservations } from "@/db/schema/reservations";
 import { outboxJobs } from "@/db/schema/system";
+import { createJobDrainer } from "./drain";
 import { EmailJobSchema, MediaDeleteJobSchema } from "./model";
 
 function emailCopy(template: string, reference: string) {
@@ -33,7 +34,10 @@ function emailCopy(template: string, reference: string) {
   };
 }
 
-async function processJob(job: typeof outboxJobs.$inferSelect) {
+async function processJob(
+  job: typeof outboxJobs.$inferSelect,
+  signal: AbortSignal
+) {
   if (job.kind === "MEDIA_DELETE") {
     const payload = v.parse(MediaDeleteJobSchema, job.payload);
     const uploadThing = await getUploadThing();
@@ -61,19 +65,22 @@ async function processJob(job: typeof outboxJobs.$inferSelect) {
     throw new Error("Reservation was not found");
   }
   const copy = emailCopy(payload.template, payload.reference);
-  const response = await resend.emails.send({
-    from: env.RESEND_FROM,
-    subject: copy.subject,
-    text: copy.text,
-    to: payload.to,
-  });
+  const response = await resend.emails.send(
+    {
+      from: env.RESEND_FROM,
+      subject: copy.subject,
+      text: copy.text,
+      to: payload.to,
+    },
+    { idempotencyKey: job.dedupeKey, signal }
+  );
   if (response.error) {
     throw new Error(response.error.message);
   }
 }
 
 const JOB_CLAIM_LIMIT = 10;
-const JOB_LEASE_MS = 10 * 60_000;
+const JOB_LEASE_MS = 60_000;
 
 export function claimOutboxJobs(now = new Date(), limit = JOB_CLAIM_LIMIT) {
   const staleBefore = new Date(now.getTime() - JOB_LEASE_MS);
@@ -116,39 +123,51 @@ export function claimOutboxJobs(now = new Date(), limit = JOB_CLAIM_LIMIT) {
   });
 }
 
-export const jobService = {
-  async drain() {
-    const jobs = await claimOutboxJobs();
-    let processed = 0;
-    let failed = 0;
-    for (const job of jobs) {
-      try {
-        await processJob(job);
-        await db
-          .update(outboxJobs)
-          .set({ lastError: null, processedAt: new Date(), state: "DONE" })
-          .where(eq(outboxJobs.id, job.id));
-        processed += 1;
-      } catch (error) {
-        const attempts = job.attempts + 1;
-        await db
-          .update(outboxJobs)
-          .set({
-            attempts,
-            lastError:
-              error instanceof Error
-                ? error.message.slice(0, 500)
-                : "Unknown error",
-            lockedAt: null,
-            nextAttemptAt: new Date(
-              Date.now() + Math.min(60, 2 ** attempts) * 60_000
-            ),
-            state: attempts >= 10 ? "FAILED" : "PENDING",
-          })
-          .where(eq(outboxJobs.id, job.id));
-        failed += 1;
-      }
-    }
-    return { failed, processed };
+export const jobService = createJobDrainer({
+  async claim() {
+    const [job] = await claimOutboxJobs(new Date(), 1);
+    return job;
   },
-};
+  process: processJob,
+  async complete(job) {
+    await db
+      .update(outboxJobs)
+      .set({
+        lastError: null,
+        lockedAt: null,
+        processedAt: new Date(),
+        state: "DONE",
+      })
+      .where(
+        and(
+          eq(outboxJobs.id, job.id),
+          eq(outboxJobs.state, "PROCESSING"),
+          eq(outboxJobs.lockedAt, job.lockedAt)
+        )
+      );
+  },
+  async fail(job, error) {
+    const attempts = job.attempts + 1;
+    await db
+      .update(outboxJobs)
+      .set({
+        attempts,
+        lastError:
+          error instanceof Error
+            ? error.message.slice(0, 500)
+            : "Unknown error",
+        lockedAt: null,
+        nextAttemptAt: new Date(
+          Date.now() + Math.min(60, 2 ** attempts) * 60_000
+        ),
+        state: attempts >= 10 ? "FAILED" : "PENDING",
+      })
+      .where(
+        and(
+          eq(outboxJobs.id, job.id),
+          eq(outboxJobs.state, "PROCESSING"),
+          eq(outboxJobs.lockedAt, job.lockedAt)
+        )
+      );
+  },
+});

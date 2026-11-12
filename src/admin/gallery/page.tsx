@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/gallery")
+export const route = defineRoute("/admin/gallery/")
   .config({ mode: "ssr" })
   .loader(({ request }) => {
     const gallery = (async () => {

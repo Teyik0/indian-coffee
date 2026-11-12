@@ -28,16 +28,15 @@ import { menuItemStatus, spiceLevel } from "@/db/schema/menu";
 import { reservationStatus } from "@/db/schema/reservations";
 
 describe("Valibot validation and errors", () => {
-  test("the Vercel cron targets the protected jobs route", async () => {
+  test("jobs have no public drain endpoint or Vercel cron", async () => {
     const config = (await Bun.file(
       new URL("../vercel.json", import.meta.url)
-    ).json()) as { crons: { path: string }[] };
-    const path = config.crons[0]?.path;
-    expect(path).toBeDefined();
+    ).json()) as { crons?: unknown };
+    expect(config.crons).toBeUndefined();
     const response = await apiPlugin.handle(
-      new Request(`http://localhost${path}`)
+      new Request("http://localhost/api/internal/jobs/drain")
     );
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(404);
   });
   test("Elysia returns a typed Problem Details response", async () => {
     const app = new Elysia().get("/domain-error", () =>

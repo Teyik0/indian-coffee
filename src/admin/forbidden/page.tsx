@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/forbidden")
+export const route = defineRoute("/admin/forbidden/")
   .config({ mode: "ssr" })
   .loader(async ({ request }) => {
     const { data } = await api.admin.session.get.live({

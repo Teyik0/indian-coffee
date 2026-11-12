@@ -32,7 +32,6 @@ const config = v.pipe(
       v.email("Indiquez une adresse email valide.")
     ),
 
-    CRON_SECRET: secret(),
     UPLOADTHING_TOKEN: secret(1),
   }),
   v.transform((parsed) => ({

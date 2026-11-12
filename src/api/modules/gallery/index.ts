@@ -1,6 +1,7 @@
 import { furinSync } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { galleryService } from "@/api/modules/gallery/service";
+import { deferredJobs } from "@/api/modules/jobs";
 import { betterAuthPlugin } from "@/api/plugins/better-auth.plugin";
 import { sync } from "@/sync";
 import {
@@ -24,6 +25,7 @@ export const adminGalleryRouter = new Elysia({
   name: "admin-gallery",
   prefix: "/admin/gallery",
 })
+  .use(deferredJobs)
   .use(furinSync(sync))
   .use(betterAuthPlugin)
   .get("/", { onlyAdmin: true, query: GalleryAdminQuerySchema }, ({ query }) =>
@@ -117,6 +119,7 @@ export const adminGalleryRouter = new Elysia({
   .delete(
     "/:id",
     {
+      drainJobs: true,
       onlyAdmin: true,
       params: GalleryParamsSchema,
     },

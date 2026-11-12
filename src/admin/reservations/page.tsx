@@ -6,7 +6,7 @@ import { AdminPageSkeleton } from "@/components/admin/page-skeleton";
 import { ReservationManager } from "@/components/admin/reservation-manager";
 import { api } from "@/lib/client";
 
-export const route = defineRoute("/admin/reservations")
+export const route = defineRoute("/admin/reservations/")
   .config({ mode: "ssr" })
   .loader(({ request }) => {
     const result = (async () => {

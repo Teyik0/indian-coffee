@@ -133,21 +133,23 @@ export const galleryService = {
       });
     }
 
+    // Lock the asset first so no other transaction can attach it while we
+    // decide whether this was its last reference.
+    await tx
+      .select({ id: mediaAssets.id })
+      .from(mediaAssets)
+      .where(eq(mediaAssets.id, row.mediaId))
+      .for("update");
     await tx.delete(galleryEntries).where(eq(galleryEntries.id, id));
-    const [remaining] = await tx
-      .select({ total: count() })
-      .from(galleryEntries)
-      .where(eq(galleryEntries.mediaId, row.mediaId));
 
-    if (Number(remaining?.total ?? 0) === 0) {
+    if (!(await mediaService.isReferenced(tx, row.mediaId))) {
       await tx.delete(mediaAssets).where(eq(mediaAssets.id, row.mediaId));
+      await mediaService.enqueueDelete(
+        tx,
+        [row.thumbKey, row.mediumKey, row.largeKey].filter(Boolean),
+        `media-delete:${row.mediaId}`
+      );
     }
-
-    await mediaService.enqueueDelete(
-      tx,
-      [row.thumbKey, row.mediumKey, row.largeKey].filter(Boolean),
-      `gallery-delete:${row.checksum}`
-    );
     return { id };
   },
 

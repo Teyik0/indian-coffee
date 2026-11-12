@@ -10,7 +10,7 @@ import { headLinks, socialMeta } from "@/lib/head";
 import { GalleryShell } from "./_gallery-shell";
 import { GalleryView } from "./_gallery-view.client";
 
-export const route = defineRoute("/gallery")
+export const route = defineRoute("/gallery/")
   .config({
     mode: "isr",
     revalidate: 300,
