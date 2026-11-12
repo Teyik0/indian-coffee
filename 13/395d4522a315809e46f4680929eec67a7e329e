@@ -1,0 +1,140 @@
+src/admin/users/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-67
+src/admin/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-379
+src/admin/content/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-40
+src/admin/menu/[id]/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-72
+src/pages/visuals/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-25
+src/api/modules/jobs/index.ts
+  s_13ce5a7a86b320::t_643af572d6ddee 8
+  s_13ce5a7a86b320::t_1c735414027622 9-10
+  s_13ce5a7a86b320::t_7d9def7a73bbc6 2,5-7,13-15,21,27-29
+  s_13ce5a7a86b320::t_3c3136c036e698 12
+  s_945154c500e5d6::t_f9b208895c4d32 1,16-20,22-26
+  s_13ce5a7a86b320::t_85c0cd621d796d 11
+src/api/modules/reservations/index.ts
+  s_13ce5a7a86b320::t_7d9def7a73bbc6 3,20,32,63,87
+src/api/modules/jobs/drain.ts
+  s_13ce5a7a86b320::t_f3fa3b81ef7773 1-11,13-73
+  s_a66a29779aae77::t_2ae2cd518c2d22 12
+tests/sync.e2e.test.ts
+  s_13ce5a7a86b320::t_df26d88361ea0d 1,7,12-14,16-17
+  s_a66a29779aae77::t_2cd504ae92a30a 15,18
+tests/deferred-jobs.test.ts
+  s_13ce5a7a86b320::t_3c3136c036e698 1,116,125
+  s_13ce5a7a86b320::t_df26d88361ea0d 2-44,46-109,113-115,117-124,126-137,141-169
+  s_13ce5a7a86b320::t_0d92f9088a4e41 112
+  s_13ce5a7a86b320::t_40943fe7f0b8d8 138-140
+  s_13ce5a7a86b320::t_c82d42623a2704 110-111
+  s_a66a29779aae77::t_61ba20bc8f04ac 45
+src/server.ts
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 22,28
+  s_945154c500e5d6::t_59f698f76457a7 3,10
+  s_a66a29779aae77::t_672e7ebc888826 11
+src/api/modules/jobs/service.ts
+  s_13ce5a7a86b320::t_85c0cd621d796d 141-147,165-171
+  s_13ce5a7a86b320::t_f3fa3b81ef7773 9,37-40,68-76,83,126-138,140,148-164,173
+  s_a66a29779aae77::t_b0ef4fb3c71c73 139
+README.md
+  s_13ce5a7a86b320::t_85c0cd621d796d 104-107,109-111
+  s_945154c500e5d6::t_2c191fb0e0a75e 108
+tests/isomorphic-api.test.ts
+  s_13ce5a7a86b320::t_40943fe7f0b8d8 97-98,102,113-120
+  s_13ce5a7a86b320::t_643af572d6ddee 99-101,103-112
+  s_13ce5a7a86b320::t_df26d88361ea0d 1,4,8-10,12-13
+  s_a66a29779aae77::t_2126ffc9d2af7e 11,14
+tests/validation.test.ts
+  s_13ce5a7a86b320::t_7d9def7a73bbc6 31,34-35,37,39
+furin.config.ts
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 26-27
+biome.json
+  s_13ce5a7a86b320::t_85c0cd621d796d 56
+src/api/modules/gallery/service.ts
+  s_945154c500e5d6::t_a8bd6bb6025f35 136-142,145,147-151
+src/admin/menu/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-52
+src/pages/legal/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-28
+src/api/modules/gallery/index.ts
+  s_13ce5a7a86b320::t_7d9def7a73bbc6 4,28,122
+src/admin/gallery/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-81
+src/admin/login/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-93
+src/admin/reservations/[id]/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-69
+src/admin/hours/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-74
+src/admin/reservations/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-49
+src/pages/gallery/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-67
+src/api/modules/media/service.ts
+  s_945154c500e5d6::t_a8bd6bb6025f35 5-6,8,31-36,49-50,138-139
+  s_945154c500e5d6::t_6be0e412d4cb98 1,37-48
+src/pages/menu/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-56
+src/pages/contact/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-58
+src/admin/forbidden/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-64
+src/pages/privacy/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-27
+furin-env.d.ts
+  s_a66a29779aae77::t_40dc7b9691706b 10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,126-133
+package.json
+  s_945154c500e5d6::t_9e253a62066af8 32
+  s_945154c500e5d6::t_f9b208895c4d32 37
+  s_e253b208ad8b2b::t_9449d23600e71f 45,55
+  s_a66a29779aae77::t_8e01ac39ce3614 36
+  s_a66a29779aae77::t_3a3f09cd4ffaa1 27,44
+src/pages/menu/[slug]/page.tsx
+  s_a66a29779aae77::t_ef7f9b0dcbe0f1 1-74
+src/api/modules/media/index.ts
+  s_13ce5a7a86b320::t_7d9def7a73bbc6 3,13,20
+bun.lock
+  s_a66a29779aae77::t_491a14ebe85401 10,14-15,22-23,33,55,178,180,492,606,608,610,612,614,616,618,620,622,624,626,628,630,800,860,862,1122,1452,1526,1528
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13395d4522a315809e46f4680929eec67a7e329e",
+  "prompts": {},
+  "sessions": {
+    "s_13ce5a7a86b320": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15832-5a4d-7bc2-af62-17b843e20686",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_945154c500e5d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d9743b5-2c87-4112-b760-eaed438cd2ec",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_a66a29779aae77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1edd227a-2337-4d6a-85bc-59fac3775d13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_e253b208ad8b2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d4dabe-e663-47c0-870c-598c5b7d2803",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
