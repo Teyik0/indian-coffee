@@ -1,4 +1,4 @@
-import type { Dish } from "./rechop";
+import type { Dish } from "./api";
 
 const priceFormatter = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",

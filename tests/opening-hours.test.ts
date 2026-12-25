@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import type { Place } from "../src/lib/api";
 import {
   formatOpenState,
   formatPeriod,
   openState,
   weekLines,
-} from "@/lib/opening-hours";
-import type { Place } from "@/lib/rechop";
+} from "../src/lib/opening-hours";
 
 const day = [{ closes: "22:30", opens: "11:00" }];
 const night = [{ closes: "24:00", opens: "18:00" }];

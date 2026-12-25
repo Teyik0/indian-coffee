@@ -1,10 +1,10 @@
 import type { ErrorProps } from "@teyik0/furin";
 import { PhoneIcon, RotateCcwIcon } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { site } from "@/content/site";
-import { telHref } from "@/lib/format";
+import { site } from "../content/site";
+import { telHref } from "../lib/format";
+import { Button, buttonVariants } from "./ui/button";
 
-export function PublicError({ error, reset }: ErrorProps) {
+export function SiteError({ error, reset }: ErrorProps) {
   return (
     <section
       className="maison-madras mx-auto flex min-h-[65vh] max-w-3xl flex-col items-center justify-center px-5 text-center"

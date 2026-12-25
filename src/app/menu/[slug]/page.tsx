@@ -1,23 +1,11 @@
 import { defineRoute, notFound } from "@teyik0/furin";
-import { renderServerComponent } from "@teyik0/furin/rsc";
+import { Link } from "@teyik0/furin/link";
 import { t } from "elysia";
-import { pageHead } from "@/lib/head";
-import { getMenu } from "@/lib/rechop";
-import { breadcrumbJsonLd, jsonLd } from "@/lib/structured-data";
-import { MenuCategoryHero } from "../_components/menu-category-hero";
-import { MenuView } from "../_components/menu-view.client";
-
-/** Search engines know these pages: without their category, they lead to the menu. */
-const KNOWN_SLUGS = [
-  "boissons",
-  "desserts",
-  "entrees",
-  "menus",
-  "plats",
-  "plats-vegetariens",
-  "specialites",
-  "vins",
-];
+import { getMenu } from "../../../lib/api";
+import { pageHead } from "../../../lib/head";
+import { breadcrumbJsonLd, jsonLd } from "../../../lib/structured-data";
+import { Menu } from "../components/menu";
+import { KNOWN_SLUGS } from "../constants";
 
 export const route = defineRoute("/menu/$slug/")
   .config({
@@ -31,12 +19,7 @@ export const route = defineRoute("/menu/$slug/")
     if (!category) {
       throw KNOWN_SLUGS.includes(slug) ? redirect("/menu", 308) : notFound();
     }
-    return {
-      category,
-      hero: await renderServerComponent(
-        <MenuCategoryHero title={category.name} />
-      ),
-    };
+    return { category };
   })
   .head(({ category: { name, slug } }) => ({
     ...pageHead({
@@ -55,9 +38,38 @@ export const route = defineRoute("/menu/$slug/")
       ),
     ],
   }))
-  .page(({ category, hero }) => (
+  .page(({ category }) => (
     <>
-      {hero}
-      <MenuView categories={[category]} />
+      <CategoryHero title={category.name} />
+      <Menu categories={[category]} />
     </>
   ));
+
+function CategoryHero({ title }: { title: string }) {
+  return (
+    <section className="madras-page-hero madras-page-hero-compact grain">
+      <div className="madras-page-hero-inner">
+        <div className="madras-page-hero-copy">
+          <nav aria-label="Fil d’Ariane" className="mb-6">
+            <ol className="flex flex-wrap items-center gap-2 text-paper/70 text-sm">
+              <li>
+                <Link className="hover:text-saffron" to="/">
+                  Accueil
+                </Link>
+              </li>
+              <li aria-hidden>/</li>
+              <li>
+                <Link className="hover:text-saffron" to="/menu">
+                  La carte
+                </Link>
+              </li>
+              <li aria-hidden>/</li>
+              <li aria-current="page">{title}</li>
+            </ol>
+          </nav>
+          <h1>{title}</h1>
+        </div>
+      </div>
+    </section>
+  );
+}

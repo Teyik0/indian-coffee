@@ -1,5 +1,5 @@
 import type { CSSProperties, ImgHTMLAttributes } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 
 export interface ImageSource {
   alt: string;

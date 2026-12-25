@@ -7,20 +7,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { MediaImage } from "@/components/public/responsive-image";
-import { Button } from "@/components/ui/button";
+import { MediaImage } from "../../../components/image";
+import { Button } from "../../../components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import type { GalleryImage } from "@/content/gallery";
+} from "../../../components/ui/dialog";
+import type { GalleryImage } from "../../../content/gallery";
 
 const PAGE_SIZE = 12;
 
-export function GalleryView({ images }: { images: GalleryImage[] }) {
+export function Gallery({ images }: { images: GalleryImage[] }) {
   const [visiblePage, setVisiblePage] = useState(1);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);

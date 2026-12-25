@@ -1,7 +1,7 @@
-import { site } from "@/content/site";
+import { site } from "../content/site";
+import type { Dish, MenuCategory, Place } from "./api";
 import type { Range } from "./opening-hours";
 import { WEEKDAYS } from "./opening-hours";
-import type { Dish, MenuCategory, Place } from "./rechop";
 
 const SCHEMA_DAYS = {
   fri: "Friday",

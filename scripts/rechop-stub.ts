@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Place, Seller } from "../src/lib/rechop";
+import type { Place, Seller } from "../src/lib/api";
 import type { paths } from "../src/lib/rechop-openapi";
 
 /**

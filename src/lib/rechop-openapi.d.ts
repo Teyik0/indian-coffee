@@ -292,8 +292,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description When the withdrawal was received. */
-                        receivedAt: unknown | string | number;
+                        /**
+                         * Format: date-time
+                         * @description When the withdrawal was received.
+                         */
+                        receivedAt: string;
                         /**
                          * @description SENDING: the receipt leaves now. SENT_BEFORE: this same withdrawal was already received, on that date, and its receipt sent. HELD: recorded, but this email already sent too many withdrawals in the last 24 hours, so its receipt does not leave by itself: the merchant can send it.
                          * @enum {string}
@@ -620,8 +623,10 @@ export interface operations {
                         /** @enum {string} */
                         stockState: "in" | "low" | "out";
                         variantCount: number;
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         /** Format: uuid */
                         categoryId: ((string | null) | null) | null;
                         name: string;
@@ -719,8 +724,10 @@ export interface operations {
                         /** @enum {string} */
                         stockState: "in" | "low" | "out";
                         variantCount: number;
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         /** Format: uuid */
                         categoryId: string;
                         images: {
@@ -736,8 +743,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
                         collectionIds: string[];
                         name: string;
@@ -803,8 +812,10 @@ export interface operations {
                         /** @enum {string} */
                         stockState: "in" | "low" | "out";
                         variantCount: number;
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         categoryId: null;
                         category: null;
                         images: {
@@ -820,8 +831,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
                         collectionIds: string[];
                         name: string;
@@ -967,8 +980,10 @@ export interface operations {
                         /** @enum {string} */
                         stockState: "in" | "low" | "out";
                         variantCount: number;
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         /** Format: uuid */
                         categoryId: string;
                         images: {
@@ -984,8 +999,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
                         collectionIds: string[];
                         name: string;
@@ -1051,8 +1068,10 @@ export interface operations {
                         /** @enum {string} */
                         stockState: "in" | "low" | "out";
                         variantCount: number;
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         categoryId: null;
                         category: null;
                         images: {
@@ -1068,8 +1087,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
                         collectionIds: string[];
                         name: string;
@@ -1289,8 +1310,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         };
                         attributes: {
                             /** Format: uuid */
@@ -1300,14 +1323,20 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 value: string;
-                                createdAt: unknown | string | number;
-                                updatedAt: unknown | string | number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** Format: date-time */
+                                updatedAt: string;
                             }[];
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                     }[];
                 };
             };
@@ -1401,8 +1430,10 @@ export interface operations {
                             urlMedium: string;
                             /** Format: url */
                             urlLarge: string;
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         };
                         attributes: {
                             /** Format: uuid */
@@ -1412,14 +1443,20 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 value: string;
-                                createdAt: unknown | string | number;
-                                updatedAt: unknown | string | number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** Format: date-time */
+                                updatedAt: string;
                             }[];
-                            createdAt: unknown | string | number;
-                            updatedAt: unknown | string | number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
-                        createdAt: unknown | string | number;
-                        updatedAt: unknown | string | number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                     };
                 };
             };

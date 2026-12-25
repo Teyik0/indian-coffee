@@ -1,14 +1,15 @@
-import { WeekHours } from "@/components/public/opening-hours";
-import { site } from "@/content/site";
-import { telHref } from "@/lib/format";
-import type { Place } from "@/lib/rechop";
+import { Link } from "@teyik0/furin/link";
+import { site } from "../content/site";
+import type { Place } from "../lib/api";
+import { telHref } from "../lib/format";
+import { WeekHours } from "./opening-hours";
 
 const socials = [
   { href: site.instagramUrl, label: "Instagram" },
   { href: site.facebookUrl, label: "Facebook" },
 ];
 
-export function PublicFooter({
+export function SiteFooter({
   contact: { email, phone },
   place,
 }: {
@@ -89,28 +90,26 @@ export function PublicFooter({
 
         <div className="flex flex-col gap-3">
           <p className="eyebrow text-saffron">Explorer</p>
-          <a className="hover:text-saffron" href="/menu">
+          <Link className="hover:text-saffron" to="/menu">
             La carte
-          </a>
-          <a className="hover:text-saffron" href="/galerie">
+          </Link>
+          <Link className="hover:text-saffron" to="/galerie">
             Galerie
-          </a>
-          <a className="hover:text-saffron" href="/contact">
+          </Link>
+          <Link className="hover:text-saffron" to="/contact">
             Contact et accès
-          </a>
-          <a className="hover:text-saffron" href="/legal">
+          </Link>
+          <Link className="hover:text-saffron" to="/legal">
             Mentions légales
-          </a>
-          <a className="hover:text-saffron" href="/privacy">
+          </Link>
+          <Link className="hover:text-saffron" to="/privacy">
             Confidentialité
-          </a>
+          </Link>
         </div>
       </div>
 
       <div className="relative flex flex-col justify-between gap-2 border-paper/15 border-t px-5 py-5 text-paper/60 text-xs uppercase tracking-[0.12em] sm:flex-row lg:px-8">
-        <span>
-          © {new Date().getFullYear()} {site.name}
-        </span>
+        <span>© {site.name}</span>
         <span>Savigny-le-Temple · Sri Lanka</span>
       </div>
     </footer>

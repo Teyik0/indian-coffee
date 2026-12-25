@@ -1,4 +1,4 @@
-import type { Place } from "./rechop";
+import type { Place } from "./api";
 
 export type Week = Place["hours"]["week"];
 export type Range = Week["mon"][number];

@@ -11,7 +11,7 @@ const currentMinute = () => Math.floor(Date.now() / MINUTE_MS);
 const unknown = () => null;
 
 /** The current minute in the browser, null in the cached HTML. */
-export function useNow() {
+export function useMinute() {
   const minute = useSyncExternalStore<number | null>(
     subscribe,
     currentMinute,

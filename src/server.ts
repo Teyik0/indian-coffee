@@ -1,32 +1,37 @@
 import { furin } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { site } from "@/content/site";
-import { env } from "@/lib/env";
-import { getMenu } from "@/lib/rechop";
+import { site } from "./content/site";
+import { getMenu } from "./lib/api";
 
 initLogger({ env: { service: "indian-coffee" } });
 
 const PAGES = ["/", "/menu", "/galerie", "/contact", "/legal", "/privacy"];
 
-const app = new Elysia({ name: "indian-coffee" })
-  .get(
-    "/robots.txt",
-    () => `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`
-  )
-  .get("/sitemap.xml", async ({ set }) => {
+const app = new Elysia()
+  .get("/sitemap.xml", async () => {
     const menu = await getMenu();
     const urls = [...PAGES, ...menu.map(({ slug }) => `/menu/${slug}`)].map(
       (path) => `<url><loc>${new URL(path, site.url).href}</loc></url>`
     );
-    set.headers["content-type"] = "application/xml; charset=utf-8";
-    return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`;
+    return new Response(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>
+`,
+      { headers: { "content-type": "application/xml; charset=utf-8" } }
+    );
   })
+  .get(
+    "/robots.txt",
+    () => `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`
+  )
   .use(await furin({ style: "nextjs" }));
 
-if (import.meta.main) {
-  app.listen(env.PORT);
-  console.log(`server_started on http://localhost:${env.PORT}`);
-}
+export const port = Number(Bun.env.PORT ?? 3000);
 
+if (import.meta.main) {
+  app.listen(port, (server) => {
+    console.info(`Indian Coffee : http://localhost:${server.port}`);
+  });
+}
 export default app;

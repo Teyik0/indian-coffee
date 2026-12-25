@@ -1,4 +1,4 @@
-import { ResponsiveImage } from "./responsive-image";
+import { ResponsiveImage } from "./image";
 
 /** The longest side Rechop gives its medium photos; it keeps their ratio. */
 const MEDIUM_SIDE = 500;

@@ -1,22 +1,22 @@
 import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import { type ReactNode, useDeferredValue, useState } from "react";
-import { DishPhoto } from "@/components/public/dish-photo";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DishPhoto } from "../../../components/dish-photo";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/input-group";
-import { formatPrice } from "@/lib/format";
-import type { Dish, MenuCategory } from "@/lib/rechop";
-import { cn } from "@/lib/utils";
+} from "../../../components/ui/input-group";
+import type { Dish, MenuCategory } from "../../../lib/api";
+import { formatPrice } from "../../../lib/format";
+import { cn } from "../../../lib/utils";
 
 /** Lets « epinards » find « épinards ». */
 const searchable = (text: string) =>
   text.toLocaleLowerCase("fr-FR").normalize("NFD").replaceAll(/\p{M}/gu, "");
 
-export function MenuView({ categories }: { categories: MenuCategory[] }) {
+export function Menu({ categories }: { categories: MenuCategory[] }) {
   const [activeId, setActiveId] = useState<string>();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(searchable(search.trim()));

@@ -25,6 +25,26 @@ bun run dev           # http://localhost:3000
 
 None of them is a secret.
 
+## Layout
+
+The same as the apps of Rechop:
+
+```text
+src/
+  app/                  # Next.js style routes: layout.tsx, page.tsx, [slug]
+    <route>/page.tsx    # the route and what only it shows
+    <route>/components/ # its larger pieces
+    <route>/constants.ts
+    globals.css
+  components/           # shared by several routes
+    ui/                 # shadcn
+  content/              # texts and photos
+  hooks/  lib/
+  server.ts
+```
+
+Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
+
 ## Where things come from
 
 | On the site                                  | Source                                                              |
@@ -33,12 +53,13 @@ None of them is a secret.
 | Signatures on the home page                  | Rechop, the first three products of the collection `signatures`     |
 | Address, hours, closures                     | Rechop, the first location that publishes its hours                 |
 | Legal notice, phone, email                   | Rechop, the legal settings of the merchant                          |
-| Texts, social links, host, fallback contact  | [src/content/site.ts](./src/content/site.ts)                        |
+| Texts, social links, fallback contact        | [src/content/site.ts](./src/content/site.ts)                        |
+| Host named in the legal notice               | [src/app/legal/constants.ts](./src/app/legal/constants.ts)          |
 | Gallery                                      | [src/content/gallery.ts](./src/content/gallery.ts), until Rechop serves one per store |
 
 To replace a photo of the gallery, put the file in `public/gallery` and change its line in `src/content/gallery.ts`.
 
-[src/lib/rechop.ts](./src/lib/rechop.ts) is the only module that calls Rechop. Its types come from the public OpenAPI document: `bun run rechop:types` writes them again.
+[src/lib/api.ts](./src/lib/api.ts) is the only module that calls Rechop. Its types come from the public OpenAPI document: `bun run rechop:types` writes them again.
 
 ## Caching
 

@@ -10,8 +10,6 @@ export const site = {
       "Currys mijotés, tandoor brûlant et recettes de famille : une table vivante où les épices racontent une histoire.",
     lead: "Le goût du Sud",
   },
-  /** To change with the hosting: the law asks to name the host. */
-  host: "Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis.",
   instagramUrl: "https://www.instagram.com/indiancoffee77/",
   mapUrl:
     "https://www.google.com/maps/search/?api=1&query=Indian+Coffee+Savigny-le-Temple",

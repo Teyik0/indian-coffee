@@ -1,19 +1,14 @@
 import "@teyik0/furin/server-only";
+import { t } from "elysia";
+import { Value } from "typebox/value";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-
-function storeId() {
-  const id = process.env.RECHOP_STORE_ID ?? "";
-  if (!UUID.test(id)) {
-    throw new Error(
-      "RECHOP_STORE_ID must be the id of the Indian Coffee store in Rechop."
-    );
+export const env = Value.Parse(
+  t.Object({
+    RECHOP_API_URL: t.String({ format: "uri", pattern: "[^/]$" }),
+    RECHOP_STORE_ID: t.String({ format: "uuid" }),
+  }),
+  {
+    RECHOP_API_URL: process.env.RECHOP_API_URL ?? "https://api.rechop.app",
+    RECHOP_STORE_ID: process.env.RECHOP_STORE_ID,
   }
-  return id;
-}
-
-export const env = {
-  PORT: Number(process.env.PORT ?? 3000),
-  RECHOP_API_URL: process.env.RECHOP_API_URL ?? "https://api.rechop.app",
-  RECHOP_STORE_ID: storeId(),
-};
+);

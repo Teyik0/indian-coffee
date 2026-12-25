@@ -5,7 +5,7 @@ const rechop = startStub();
 process.env.RECHOP_API_URL = rechop.url;
 process.env.RECHOP_STORE_ID = STUB_STORE_ID;
 const { getMenu, getPlace, getSeller, getSignatures, slugOf } = await import(
-  "@/lib/rechop"
+  "../src/lib/api"
 );
 
 beforeEach(() => {

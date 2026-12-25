@@ -1,4 +1,4 @@
-import { site } from "@/content/site";
+import { site } from "../content/site";
 
 /** Furin takes links as records of strings, without optional keys. */
 const link = (attributes: {

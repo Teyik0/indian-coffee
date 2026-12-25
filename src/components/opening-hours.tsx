@@ -1,6 +1,5 @@
-"use client";
-
-import { useNow } from "@/hooks/use-now";
+import { useMinute } from "../hooks/use-minute";
+import type { Place } from "../lib/api";
 import {
   formatOpenState,
   formatPeriod,
@@ -8,9 +7,8 @@ import {
   localNow,
   openState,
   weekLines,
-} from "@/lib/opening-hours";
-import type { Place } from "@/lib/rechop";
-import { cn } from "@/lib/utils";
+} from "../lib/opening-hours";
+import { cn } from "../lib/utils";
 
 const SHOWN_EXCEPTIONS = 3;
 const NO_BREAK_SPACE = "\u00A0";
@@ -23,7 +21,7 @@ export function OpenStatus({
   className?: string;
   place: Place;
 }) {
-  const now = useNow();
+  const now = useMinute();
   const state = now && openState(place, now);
   const text = state ? formatOpenState(state) : NO_BREAK_SPACE;
   return (
@@ -49,7 +47,7 @@ export function WeekHours({
   place: Place;
   todayClassName: string;
 }) {
-  const now = useNow();
+  const now = useMinute();
   const today = now && localNow(hours.timeZone, now);
   const coming = exceptions
     .filter(({ endsOn }) => !today || today.date <= endsOn)

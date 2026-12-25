@@ -1,8 +1,8 @@
 import { Link } from "@teyik0/furin/link";
 import { ArrowLeftIcon, PhoneIcon, UtensilsIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "./ui/button";
 
-export function PublicNotFound() {
+export function SiteNotFound() {
   return (
     <section className="mx-auto flex min-h-[65vh] max-w-4xl flex-col items-center justify-center px-5 py-20 text-center">
       <p className="eyebrow text-primary">Erreur 404</p>

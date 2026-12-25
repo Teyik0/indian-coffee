@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 
 type Tone = "paper" | "warm" | "ink";
 type Rhythm = "tight" | "normal" | "loose" | "none";
