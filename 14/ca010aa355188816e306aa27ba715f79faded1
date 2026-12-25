@@ -1,0 +1,136 @@
+src/components/public/dish-photo.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 1-22
+src/lib/env.ts
+  s_293d31b1635c92::t_4ff13b31c2b149 3
+  s_293d31b1635c92::t_546c2d802f6b69 1-2,4-19
+src/pages/menu/page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 3-5,10-20,23
+src/pages/legal/page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 3,7-11,13-21
+package.json
+  s_293d31b1635c92::t_f57ddf9122fe6b 14-15,25,30-32,34,39
+src/content/gallery.ts
+  s_293d31b1635c92::t_1ab35eae0a1eae 1-25,27-52
+  s_293d31b1635c92::t_0a9fbb611ecdfd 26
+src/pages/menu/_menu-view.client.tsx
+  s_293d31b1635c92::t_ed1ca40a29d07d 20,35-36,74,91,93
+  s_293d31b1635c92::t_4ff13b31c2b149 1-3,11-12,15-17,19,22-34,38-40,42,46-49,53,58-61,73,78-82,84,87,111-118,125-127,134,147-150,157-171,178,185-186,195-196,199-201,205-207,209,212,226
+src/styles/public.css
+  s_293d31b1635c92::t_f143c2457ff7c5 243
+src/pages/menu/_menu-hero.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 15-16
+src/pages/_layout/public-header.client.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 13,19-20,63,119,127
+src/pages/page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 3-5,9-14,18,22-23,25-27,31
+src/lib/opening-hours.ts
+  s_293d31b1635c92::t_1ab35eae0a1eae 1-95,98,102-115,119-156
+  s_293d31b1635c92::t_4ff13b31c2b149 116-118
+  s_293d31b1635c92::t_44afc79a27b0b7 96-97,99-101
+src/pages/layout.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 9-11,15,18,20-33,35-37,44
+src/components/public/opening-hours.tsx
+  s_293d31b1635c92::t_1ab35eae0a1eae 1-27,29-37,39-86
+  s_293d31b1635c92::t_8f939ca66443c9 28,38
+tsconfig.json
+  s_293d31b1635c92::t_4ff13b31c2b149 26
+tests/opening-hours.test.ts
+  s_293d31b1635c92::t_8b991cf6760f2b 3-31,33-53,55-69,71-75,79-87,90-91,93
+  s_293d31b1635c92::t_44afc79a27b0b7 54,92
+src/pages/_error.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-8,13-36
+  s_293d31b1635c92::t_8b991cf6760f2b 9-12
+biome.json
+  s_293d31b1635c92::t_aca21baf2256cf 5-10,30
+src/pages/legal/_legal-page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 1-15,18-23,29-66,68,70-72,74-75,80,82-85,87,89-90,92-93,95,97-113,115-117,123,127-146
+src/pages/menu/_menu-category-hero.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 1
+src/hooks/use-now.ts
+  s_293d31b1635c92::t_1ab35eae0a1eae 1-10,12-14,20-21
+  s_293d31b1635c92::t_44afc79a27b0b7 11,15-19
+src/pages/galerie/page.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-32
+scripts/rechop-stub.ts
+  s_293d31b1635c92::t_8f939ca66443c9 1-148,152-154,159-162,164-165,177,179-190,192-279,284-340
+  s_293d31b1635c92::t_219d5f1ddd2bb0 149-151,155-158,163,166-176,178,191
+  s_293d31b1635c92::t_732789dd781076 280-283
+src/lib/rechop-openapi.d.ts
+  s_293d31b1635c92::t_140e9ccb8a547b 100,168,185,202,656,1252,1330,1366
+  s_293d31b1635c92::t_22a88a4b9f87f0 1-99,101-167,169-184,186-201,203-655,657-1251,1253-1329,1331-1365,1367-1819
+src/pages/contact/_google-map.tsx
+  s_293d31b1635c92::t_ed1ca40a29d07d 15,17
+  s_293d31b1635c92::t_140e9ccb8a547b 14
+src/pages/privacy/_privacy-page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 1-2,6-10,18-19,25-26,36,40-44,47-48,51-53,59-61,63-64,72,76-77
+src/server.ts
+  s_293d31b1635c92::t_aca21baf2256cf 4-6,10-11,17-23,25,29
+  s_293d31b1635c92::t_4ff13b31c2b149 13-16
+src/pages/_not-found.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-40
+src/pages/contact/page.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 2-3,7-11,13-22
+scripts/smoke.ts
+  s_293d31b1635c92::t_8b991cf6760f2b 2,4-7,9-11,16-17,19-20,23-30,32,36-57,59-67,71,73-74,77-79,82-88,90-91
+furin-env.d.ts
+  s_293d31b1635c92::t_219d5f1ddd2bb0 19,21,56
+tests/rechop.test.ts
+  s_293d31b1635c92::t_8b991cf6760f2b 1-26,28-32,34-67
+  s_293d31b1635c92::t_f143c2457ff7c5 27,33
+src/lib/structured-data.ts
+  s_293d31b1635c92::t_aca21baf2256cf 1-4,6-14,16-23,25-32,34-37,39,41-51,53-67,69,71-76,78-80,84-108,110-124
+src/lib/rechop.ts
+  s_293d31b1635c92::t_546c2d802f6b69 1-3,13,17-18,20-91,93-101,103-128,130-140,142-171
+  s_293d31b1635c92::t_f143c2457ff7c5 102,141
+  s_293d31b1635c92::t_4ff13b31c2b149 129
+  s_293d31b1635c92::t_04e3f7498776b7 4-12,14-16,19,92
+src/lib/format.ts
+  s_293d31b1635c92::t_aca21baf2256cf 1,8,10-16,18-20,23-24
+src/pages/_layout/public-footer.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-4,6-9,11-17,27,34,36,62-70,72-73,79-87,95,99,112
+  s_293d31b1635c92::t_4ff13b31c2b149 37-57
+furin.config.ts
+  s_293d31b1635c92::t_aca21baf2256cf 6
+src/pages/galerie/_gallery-view.client.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-156,158-191
+  s_293d31b1635c92::t_4ff13b31c2b149 157
+README.md
+  s_293d31b1635c92::t_f143c2457ff7c5 1,3,5,9,16-17,20-24,26,28,30-37,39,41,43,45,47,49,51,56,58,61
+src/content/site.ts
+  s_293d31b1635c92::t_1ab35eae0a1eae 1-12,15-27
+  s_293d31b1635c92::t_4ff13b31c2b149 13-14
+src/pages/_home/home-shell.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 2,4,11-14,17-18,20-21,24-26,30,44,46,48,55,86,88,94,122-125,127,129-130,137,150-168,177-183,188,201,209-218,225,231,236-238,240-242,248,264-271
+src/pages/menu/[slug]/page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 1,3-6,10-20,25-26,28-32,35,37,41-46,49-55,58,61
+.env.example
+  s_293d31b1635c92::t_140e9ccb8a547b 3
+  s_293d31b1635c92::t_aca21baf2256cf 1-2,4-5
+src/pages/privacy/page.tsx
+  s_293d31b1635c92::t_4ff13b31c2b149 3,7-14,16-24
+src/lib/head.ts
+  s_293d31b1635c92::t_aca21baf2256cf 1,10,13-14,19-20,23-26,29-45
+  s_293d31b1635c92::t_219d5f1ddd2bb0 3-4,8,27-28
+  s_293d31b1635c92::t_6cad6f6d642f8b 2
+src/pages/contact/_contact-shell.tsx
+  s_293d31b1635c92::t_140e9ccb8a547b 1-3,13-15,19-20,22-23,30,37-38,40-45,62,66,68-69,73-76,78-83,85-95,97-99,103-118,120,122-123,125,131-149
+  s_293d31b1635c92::t_be437894283409 150-151
+bun.lock
+  s_293d31b1635c92::t_c7bf36169f3737 11,16-18,20,25,138,376,484,486,488,490,492,494,496,498,500,502,504,506,508,512,664,722,724,876,964,1032-1033,1036-1037,1156,1250,1318,1320-1322,1358-1359,1368,1432-1433,1462-1463,1468-1469
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "14ca010aa355188816e306aa27ba715f79faded1",
+  "prompts": {},
+  "sessions": {
+    "s_293d31b1635c92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24a016a5-2bed-4ff4-9b7d-5bba7d992b05",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
