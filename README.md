@@ -79,4 +79,6 @@ bun run doctor
 bun run build && bun run smoke   # the compiled server, against the stand-in
 ```
 
+[CI](./.github/workflows/ci.yaml) runs them on every pull request, but for `doctor`.
+
 `bun run build:vercel` writes `.vercel/output`. It renders the pages, so Rechop has to answer during the build.
