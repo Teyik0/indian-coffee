@@ -3,10 +3,6 @@
   "ignore": {
     "overrides": [
       {
-        "files": ["src/api/modules/jobs/service.ts"],
-        "rules": ["react-doctor/async-await-in-loop"]
-      },
-      {
         "files": [".furin/build/bun/server.js"],
         "rules": ["react-doctor/artifact-env-leak"]
       }

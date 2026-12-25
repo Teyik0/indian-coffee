@@ -5,6 +5,3 @@ env = "FURIN_PUBLIC_*"
 [install]
 linker = "hoisted"
 peer = false
-
-[test]
-preload = ["./tests/preload.ts"]
