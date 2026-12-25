@@ -1,11 +1,20 @@
-import type { SiteContent } from "@/api/modules/content/model";
+import { WeekHours } from "@/components/public/opening-hours";
+import { site } from "@/content/site";
+import { telHref } from "@/lib/format";
+import type { Place } from "@/lib/rechop";
 
-export function PublicFooter({ content }: { content: SiteContent }) {
-  const socials = [
-    { href: content.instagramUrl, label: "Instagram" },
-    { href: content.facebookUrl, label: "Facebook" },
-  ].filter((entry) => Boolean(entry.href));
+const socials = [
+  { href: site.instagramUrl, label: "Instagram" },
+  { href: site.facebookUrl, label: "Facebook" },
+];
 
+export function PublicFooter({
+  contact: { email, phone },
+  place,
+}: {
+  contact: { email: string; phone: string };
+  place: Place | null;
+}) {
   return (
     <footer className="madras-footer grain relative mt-24 overflow-hidden bg-tamarind pb-24 text-paper lg:pb-0">
       <p aria-hidden className="madras-footer-mark">
@@ -15,76 +24,67 @@ export function PublicFooter({ content }: { content: SiteContent }) {
         <div className="flex max-w-md flex-col gap-4">
           <div className="flex items-center gap-3">
             <img
-              alt="logo-indian-coffee"
+              alt=""
               className="size-12 rounded-full"
               height={56}
               loading="lazy"
               src="/public/optimized/indian-coffee-logo-96.webp"
               width={56}
             />
-            <p className="font-display text-3xl">{content.restaurantName}</p>
+            <p className="font-display text-3xl">{site.name}</p>
           </div>
-          <p className="text-paper/75">{content.tagline}</p>
-          {socials.length > 0 ? (
-            <ul className="mt-2 flex gap-4">
-              {socials.map((social) => (
-                <li key={social.label}>
-                  <a
-                    aria-label={social.label}
-                    className="flex size-11 items-center justify-center rounded-full border border-paper/30 text-paper transition-colors hover:border-saffron hover:bg-saffron hover:text-tamarind focus-visible:outline-2 focus-visible:outline-saffron focus-visible:outline-offset-4"
-                    href={social.href}
-                    rel="noreferrer me"
-                    target="_blank"
-                  >
-                    {social.label === "Instagram" ? (
-                      <InstagramIcon />
-                    ) : (
-                      <span aria-hidden className="font-semibold text-sm">
-                        f
-                      </span>
-                    )}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <p className="text-paper/75">{site.tagline}</p>
+          <ul className="mt-2 flex gap-4">
+            {socials.map((social) => (
+              <li key={social.label}>
+                <a
+                  aria-label={social.label}
+                  className="flex size-11 items-center justify-center rounded-full border border-paper/30 text-paper transition-colors hover:border-saffron hover:bg-saffron hover:text-tamarind focus-visible:outline-2 focus-visible:outline-saffron focus-visible:outline-offset-4"
+                  href={social.href}
+                  rel="noreferrer me"
+                  target="_blank"
+                >
+                  {social.label === "Instagram" ? (
+                    <InstagramIcon />
+                  ) : (
+                    <span aria-hidden className="font-semibold text-sm">
+                      f
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="flex flex-col gap-3">
           <p className="eyebrow text-saffron">Nous trouver</p>
-          <address className="text-paper/80 not-italic">
-            {content.addressLine}
-            <br />
-            {content.postalCode} {content.city}
-          </address>
-          <a
-            className="hover:text-saffron"
-            href={`tel:${content.phone.replace(/[^\d+]/g, "")}`}
-          >
-            {content.phone}
+          {place?.address ? (
+            <address className="text-paper/80 not-italic">
+              {place.address.line1}
+              <br />
+              {place.address.postalCode} {place.address.city}
+            </address>
+          ) : null}
+          <a className="hover:text-saffron" href={telHref(phone)}>
+            {phone}
           </a>
-          <a className="hover:text-saffron" href={`mailto:${content.email}`}>
-            {content.email}
+          <a className="hover:text-saffron" href={`mailto:${email}`}>
+            {email}
           </a>
         </div>
 
         <div className="flex flex-col gap-3">
           <p className="eyebrow text-saffron">Horaires</p>
-          <dl className="flex flex-col gap-1.5 text-paper/80 text-sm">
-            {content.hours.map((slot) => (
-              <div
-                className={
-                  slot.isoDays.includes(content.todayIsoDay)
-                    ? "flex justify-between gap-3 font-semibold text-paper"
-                    : "flex justify-between gap-3"
-                }
-                key={slot.day}
-              >
-                <dt>{slot.day}</dt>
-                <dd className="numeric">{slot.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {place ? (
+            <WeekHours
+              className="text-paper/80 text-sm"
+              place={place}
+              todayClassName="font-semibold text-paper"
+            />
+          ) : (
+            <p className="text-paper/80 text-sm">Par téléphone.</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3">
@@ -92,11 +92,11 @@ export function PublicFooter({ content }: { content: SiteContent }) {
           <a className="hover:text-saffron" href="/menu">
             La carte
           </a>
-          <a className="hover:text-saffron" href="/gallery">
+          <a className="hover:text-saffron" href="/galerie">
             Galerie
           </a>
           <a className="hover:text-saffron" href="/contact">
-            Réserver une table
+            Contact et accès
           </a>
           <a className="hover:text-saffron" href="/legal">
             Mentions légales
@@ -109,7 +109,7 @@ export function PublicFooter({ content }: { content: SiteContent }) {
 
       <div className="relative flex flex-col justify-between gap-2 border-paper/15 border-t px-5 py-5 text-paper/60 text-xs uppercase tracking-[0.12em] sm:flex-row lg:px-8">
         <span>
-          © {new Date().getFullYear()} {content.restaurantName}
+          © {new Date().getFullYear()} {site.name}
         </span>
         <span>Savigny-le-Temple · Sri Lanka</span>
       </div>

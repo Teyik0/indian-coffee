@@ -10,81 +10,15 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/pages/layout").route;
       pathParams: {};
     };
-    "/admin/": {
-      kind: "page";
-      pattern: "/admin";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/content/": {
-      kind: "page";
-      pattern: "/admin/content";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/forbidden/": {
-      kind: "page";
-      pattern: "/admin/forbidden";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/gallery/": {
-      kind: "page";
-      pattern: "/admin/gallery";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/hours/": {
-      kind: "page";
-      pattern: "/admin/hours";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/login/": {
-      kind: "page";
-      pattern: "/admin/login";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/menu/": {
-      kind: "page";
-      pattern: "/admin/menu";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/menu/$id/": {
-      kind: "page";
-      pattern: "/admin/menu/:id";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: { id: string };
-    };
-    "/admin/reservations/": {
-      kind: "page";
-      pattern: "/admin/reservations";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
-    "/admin/reservations/$id/": {
-      kind: "page";
-      pattern: "/admin/reservations/:id";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: { id: string };
-    };
-    "/admin/users/": {
-      kind: "page";
-      pattern: "/admin/users";
-      parent: typeof import("./src/admin/layout").route;
-      pathParams: {};
-    };
     "/contact/": {
       kind: "page";
       pattern: "/contact";
       parent: typeof import("./src/pages/layout").route;
       pathParams: {};
     };
-    "/gallery/": {
+    "/galerie/": {
       kind: "page";
-      pattern: "/gallery";
+      pattern: "/galerie";
       parent: typeof import("./src/pages/layout").route;
       pathParams: {};
     };
@@ -112,12 +46,6 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/pages/layout").route;
       pathParams: {};
     };
-    "/visuals/": {
-      kind: "page";
-      pattern: "/visuals";
-      parent: typeof import("./src/pages/layout").route;
-      pathParams: {};
-    };
   }
 }
 
@@ -125,11 +53,10 @@ declare module "@teyik0/furin/routes" {
   interface RouteMap {
     "/": typeof import("./src/pages/page").route;
     "/contact": typeof import("./src/pages/contact/page").route;
-    "/gallery": typeof import("./src/pages/gallery/page").route;
+    "/galerie": typeof import("./src/pages/galerie/page").route;
     "/legal": typeof import("./src/pages/legal/page").route;
     "/menu": typeof import("./src/pages/menu/page").route;
     "/menu/:slug": typeof import("./src/pages/menu/[slug]/page").route;
     "/privacy": typeof import("./src/pages/privacy/page").route;
-    "/visuals": typeof import("./src/pages/visuals/page").route;
   }
 }

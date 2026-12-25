@@ -1,74 +1,63 @@
-import { defineRoute } from "@teyik0/furin";
+import { defineRoute, notFound } from "@teyik0/furin";
 import { renderServerComponent } from "@teyik0/furin/rsc";
-import * as v from "valibot";
-import { env } from "@/api/lib/env";
-import { api } from "@/lib/client";
-import { headLinks, socialMeta } from "@/lib/head";
-import { routeParams } from "@/lib/route-params";
-import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { t } from "elysia";
+import { pageHead } from "@/lib/head";
+import { getMenu } from "@/lib/rechop";
+import { breadcrumbJsonLd, jsonLd } from "@/lib/structured-data";
 import { MenuCategoryHero } from "../_menu-category-hero";
 import { MenuView } from "../_menu-view.client";
 
-const paramsSchema = routeParams(v.object({ slug: v.string() }));
+/** Search engines know these pages: without their category, they lead to the menu. */
+const KNOWN_SLUGS = [
+  "boissons",
+  "desserts",
+  "entrees",
+  "menus",
+  "plats",
+  "plats-vegetariens",
+  "specialites",
+  "vins",
+];
 
 export const route = defineRoute("/menu/$slug/")
   .config({
     mode: "isr",
-    params: paramsSchema,
-    revalidate: 300,
+    params: t.Object({ slug: t.String() }),
+    revalidate: 60,
   })
-  .loader(async ({ params }) => {
-    const { slug } = params;
-    const { data: categories, error } = await api.menu.get.live({
-      query: { category: slug },
-    });
-    if (error) {
-      throw error;
+  .loader(async ({ params: { slug }, redirect }) => {
+    const menu = await getMenu();
+    const category = menu.find((entry) => entry.slug === slug);
+    if (!category) {
+      throw KNOWN_SLUGS.includes(slug) ? redirect("/menu", 308) : notFound();
     }
-    const title = categories[0]?.name ?? "La carte";
-    const description = categories[0]?.description ?? "";
     return {
-      categories,
-      description,
+      category,
       hero: await renderServerComponent(
-        <MenuCategoryHero description={description} title={title} />
+        <MenuCategoryHero title={category.name} />
       ),
-      slug,
-      title,
     };
   })
-  .head(({ title, description, slug }) => ({
-    links: headLinks({
-      href: `${env.APP_URL}/menu/${slug}`,
-      rel: "canonical",
-    }),
-    meta: socialMeta({
-      description:
-        description ||
-        `Découvrez notre sélection « ${title} » chez Indian Coffee à Savigny-le-Temple.`,
-      image: `${env.APP_URL}/public/thali.webp`,
-      title: `${title} · Indian Coffee`,
-      url: `${env.APP_URL}/menu/${slug}`,
+  .head(({ category: { name, slug } }) => ({
+    ...pageHead({
+      description: `${name} : la sélection et les prix d’Indian Coffee, restaurant indien à Savigny-le-Temple.`,
+      image: "/public/thali.webp",
+      path: `/menu/${slug}`,
+      title: `${name} · Indian Coffee`,
     }),
     scripts: [
-      {
-        children: JSON.stringify(
-          breadcrumbJsonLd(
-            [
-              { name: "Accueil", path: "/" },
-              { name: "La carte", path: "/menu" },
-              { name: title, path: `/menu/${slug}` },
-            ],
-            env.APP_URL
-          )
-        ).replaceAll("<", "\\u003c"),
-        type: "application/ld+json",
-      },
+      jsonLd(
+        breadcrumbJsonLd([
+          { name: "Accueil", path: "/" },
+          { name: "La carte", path: "/menu" },
+          { name, path: `/menu/${slug}` },
+        ])
+      ),
     ],
   }))
-  .page(({ categories, hero }) => (
+  .page(({ category, hero }) => (
     <>
       {hero}
-      <MenuView categories={categories} />
+      <MenuView categories={[category]} />
     </>
   ));

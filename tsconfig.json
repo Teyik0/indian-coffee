@@ -23,12 +23,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": [
-    "src/**/*",
-    "scripts/**/*",
-    "tests/**/*",
-    "furin-env.d.ts",
-    "drizzle.config.ts"
-  ],
+  "include": ["src/**/*", "scripts/**/*", "tests/**/*", "furin-env.d.ts"],
   "exclude": ["node_modules", "dist", ".furin"]
 }

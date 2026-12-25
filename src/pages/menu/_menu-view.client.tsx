@@ -1,14 +1,6 @@
-import { FlameIcon, ImageIcon, SearchIcon, XIcon } from "lucide-react";
-import type { ChangeEvent, MouseEvent, ReactNode } from "react";
-import {
-  Fragment,
-  useCallback,
-  useDeferredValue,
-  useMemo,
-  useState,
-} from "react";
-import type { MenuCategoryView, MenuItemView } from "@/api/modules/menu/model";
-import { ResponsiveImage } from "@/components/public/responsive-image";
+import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
+import { type ReactNode, useDeferredValue, useState } from "react";
+import { DishPhoto } from "@/components/public/dish-photo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,115 +8,57 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { formatPriceCents, SPICE_LABELS } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import type { Dish, MenuCategory } from "@/lib/rechop";
 import { cn } from "@/lib/utils";
 
-interface Match {
-  categoryId: string;
-  categoryName: string;
-  categorySlug: string;
-  count: number;
-  sections: MenuCategoryView["sections"];
-}
+/** Lets « epinards » find « épinards ». */
+const searchable = (text: string) =>
+  text.toLocaleLowerCase("fr-FR").normalize("NFD").replaceAll(/\p{M}/gu, "");
 
-export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
-  const [firstCategory] = categories;
-  const [activeSlug, setActiveSlug] = useState(
-    firstCategory ? firstCategory.slug : ""
-  );
+export function MenuView({ categories }: { categories: MenuCategory[] }) {
+  const [activeId, setActiveId] = useState<string>();
   const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(
-    search.trim().toLocaleLowerCase("fr-FR")
+  const query = useDeferredValue(searchable(search.trim()));
+  const searching = query.length > 0;
+
+  const matches = searching
+    ? categories
+        .map((category) => ({
+          ...category,
+          dishes: category.dishes.filter(({ description, name }) =>
+            searchable(`${name} ${description}`).includes(query)
+          ),
+        }))
+        .filter(({ dishes }) => dishes.length > 0)
+    : [];
+  const matchedDishes = new Map(
+    matches.map(({ dishes, id }) => [id, dishes.length])
   );
-
-  const matches = useMemo<Match[]>(() => {
-    if (!deferredSearch) {
-      return [];
-    }
-    return categories.flatMap((category) => {
-      const sections = category.sections.flatMap((section) => {
-        const items = section.items.filter((item) =>
-          `${item.name} ${item.description}`
-            .toLocaleLowerCase("fr-FR")
-            .includes(deferredSearch)
-        );
-        return items.length > 0
-          ? [
-              {
-                ...section,
-                items,
-              },
-            ]
-          : [];
-      });
-      const count = sections.reduce(
-        (total, section) => total + section.items.length,
-        0
-      );
-      return count > 0
-        ? [
-            {
-              categoryId: category.id,
-              categoryName: category.name,
-              categorySlug: category.slug,
-              count,
-              sections,
-            },
-          ]
-        : [];
-    });
-  }, [categories, deferredSearch]);
-
-  const totalMatches = matches.reduce((total, entry) => total + entry.count, 0);
-  const searching = deferredSearch.length > 0;
-  const current =
-    categories.find((category) => category.slug === activeSlug) ??
-    categories[0];
-
-  const hasDietaryInfo = categories.some((category) =>
-    category.sections.some((section) =>
-      section.items.some(
-        (item) => item.dietaryFlags.length > 0 || item.spiceLevel
-      )
-    )
+  const totalMatches = matches.reduce(
+    (total, { dishes }) => total + dishes.length,
+    0
   );
-
-  const selectCategory = useCallback((event: MouseEvent<HTMLButtonElement>) => {
-    const { slug } = event.currentTarget.dataset;
-    if (slug) {
-      setActiveSlug(slug);
-      setSearch("");
-    }
-  }, []);
-
-  const updateSearch = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    setSearch(event.currentTarget.value);
-  }, []);
-
-  const clearSearch = useCallback(() => {
-    setSearch("");
-  }, []);
+  const current = categories.find(({ id }) => id === activeId) ?? categories[0];
 
   let menuContent: ReactNode;
   if (!searching) {
-    menuContent = (
-      <div className="flex flex-col gap-14">
-        <MenuSections sections={current?.sections ?? []} />
-      </div>
+    menuContent = current ? (
+      <DishList dishes={current.dishes} />
+    ) : (
+      <EmptyMenu>La carte est en cours de mise à jour.</EmptyMenu>
     );
   } else if (matches.length === 0) {
     menuContent = (
-      <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-        Aucun plat ne correspond à « {search.trim()} ».
-      </p>
+      <EmptyMenu>Aucun plat ne correspond à « {search.trim()} ».</EmptyMenu>
     );
   } else {
     menuContent = (
       <div className="flex flex-col gap-14">
-        {matches.map((match) => (
-          <section key={match.categoryId}>
-            <h3 className="mb-6 font-display text-2xl">{match.categoryName}</h3>
-            <MenuSections sections={match.sections} />
+        {matches.map(({ dishes, id, name }) => (
+          <section key={id}>
+            <h3 className="mb-6 font-display text-2xl">{name}</h3>
+            <DishList dishes={dishes} />
           </section>
         ))}
       </div>
@@ -136,30 +70,27 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
       <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">
         <aside className="print-hidden min-w-0 max-w-full lg:sticky lg:top-24 lg:h-fit">
           <div className="madras-menu-nav flex max-w-full gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible">
-            {categories.map((category) => {
-              const matched = matches.find(
-                (entry) => entry.categoryId === category.id
-              );
+            {categories.map(({ id, name }) => {
+              const matched = matchedDishes.get(id) ?? 0;
               return (
                 <Button
                   className="shrink-0 justify-start gap-2"
-                  data-slug={category.slug}
-                  key={category.slug}
-                  onClick={selectCategory}
+                  key={id}
+                  onClick={() => {
+                    setActiveId(id);
+                    setSearch("");
+                  }}
                   variant={
-                    !searching && category.slug === current?.slug
-                      ? "default"
-                      : "ghost"
+                    !searching && id === current?.id ? "default" : "ghost"
                   }
                 >
-                  {category.name}
-
+                  {name}
                   {searching ? (
                     <Badge
                       className="ml-auto"
-                      variant={matched ? "secondary" : "outline"}
+                      variant={matched > 0 ? "secondary" : "outline"}
                     >
-                      {matched?.count ?? 0}
+                      {matched}
                     </Badge>
                   ) : null}
                 </Button>
@@ -177,27 +108,30 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
                   ? `Résultats pour « ${search.trim()} »`
                   : current?.name}
               </h2>
-              <p className="mt-3 max-w-2xl text-muted-foreground">
-                {searching
-                  ? `${totalMatches} plat${totalMatches > 1 ? "s" : ""} sur l’ensemble de la carte.`
-                  : current?.description}
-              </p>
+              {searching ? (
+                <p
+                  aria-live="polite"
+                  className="mt-3 max-w-2xl text-muted-foreground"
+                >
+                  {totalMatches} plat{totalMatches > 1 ? "s" : ""}
+                </p>
+              ) : null}
             </div>
             <InputGroup className="print-hidden w-full md:max-w-xs">
               <InputGroupAddon>
                 <SearchIcon />
               </InputGroupAddon>
               <InputGroupInput
-                aria-label="Rechercher un plat dans toute la carte"
-                onChange={updateSearch}
-                placeholder="Rechercher dans toute la carte…"
+                aria-label="Rechercher un plat"
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                placeholder="Rechercher un plat…"
                 value={search}
               />
               {search ? (
                 <InputGroupAddon align="inline-end">
                   <Button
                     aria-label="Effacer la recherche"
-                    onClick={clearSearch}
+                    onClick={() => setSearch("")}
                     size="icon-sm"
                     variant="ghost"
                   >
@@ -208,93 +142,48 @@ export function MenuView({ categories }: { categories: MenuCategoryView[] }) {
             </InputGroup>
           </div>
 
-          <p aria-live="polite" className="sr-only">
-            {searching
-              ? `${totalMatches} résultat${totalMatches > 1 ? "s" : ""}`
-              : ""}
-          </p>
-
           {menuContent}
 
-          {hasDietaryInfo ? (
-            <div className="mt-14 rounded-xl border bg-card/60 p-6">
-              <h3 className="font-display text-lg">Repères</h3>
-              <p className="mt-2 text-muted-foreground text-sm">
-                Les mentions de régime sont indicatives. Pour une allergie,
-                signalez-le en salle ou par téléphone : la cuisine adapte quand
-                c’est possible.
-              </p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                <li>
-                  <Badge className="gap-1" variant="secondary">
-                    <FlameIcon className="size-3" />
-                    Niveau d’épice
-                  </Badge>
-                </li>
-                <li>
-                  <Badge variant="outline">Régime ou allergène</Badge>
-                </li>
-              </ul>
-            </div>
-          ) : null}
+          <p className="mt-14 rounded-xl border bg-card/60 p-6 text-muted-foreground text-sm">
+            Une allergie ou un régime ? Dites-le-nous en salle ou par téléphone
+            avant de commander.
+          </p>
         </div>
       </div>
     </div>
   );
 }
 
-function MenuSections({
-  sections,
-}: {
-  sections: MenuCategoryView["sections"];
-}) {
-  if (sections.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-        Cette partie de la carte est en cours de mise à jour.
-      </p>
-    );
-  }
+const EmptyMenu = ({ children }: { children: ReactNode }) => (
+  <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
+    {children}
+  </p>
+);
 
-  return (
-    <>
-      {sections.map((section) => (
-        <section id={`section-${section.id}`} key={section.id}>
-          <div className="mb-6">
-            <h4 className="font-display text-2xl">{section.name}</h4>
-            {section.description ? (
-              <p className="mt-1 text-muted-foreground text-sm">
-                {section.description}
-              </p>
-            ) : null}
-          </div>
-          <div className="grid gap-x-10 md:grid-cols-2">
-            {section.items.map((item) => (
-              <MenuItemCard item={item} key={item.id} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </>
-  );
-}
+const DishList = ({ dishes }: { dishes: Dish[] }) => (
+  <div className="grid gap-x-10 md:grid-cols-2">
+    {dishes.map((dish) => (
+      <DishRow dish={dish} key={dish.id} />
+    ))}
+  </div>
+);
 
-function MenuItemCard({ item }: { item: MenuItemView }) {
+function DishRow({ dish }: { dish: Dish }) {
   const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
     <article
       className={cn(
         "madras-menu-item print-break-avoid relative border-border border-t py-5",
-        item.status === "UNAVAILABLE" && "opacity-70"
+        dish.soldOut && "opacity-70"
       )}
       data-preview-open={previewOpen}
     >
       <div className="flex items-start justify-between gap-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h5 className="font-semibold text-lg">{item.name}</h5>
-            {item.media ? (
+            <h3 className="font-semibold text-lg">{dish.name}</h3>
+            {dish.imgMedium ? (
               <Badge
                 className="gap-1 border-primary/25 text-primary"
                 variant="outline"
@@ -303,48 +192,24 @@ function MenuItemCard({ item }: { item: MenuItemView }) {
                 Photo
               </Badge>
             ) : null}
-            {item.status === "UNAVAILABLE" ? (
-              <Badge variant="destructive">Indisponible aujourd’hui</Badge>
+            {dish.soldOut ? (
+              <Badge variant="destructive">Indisponible</Badge>
             ) : null}
           </div>
-          {item.description ? (
-            <p className="mt-1 text-muted-foreground text-sm">
-              {item.description}
+          {dish.description ? (
+            <p className="mt-1 whitespace-pre-line text-muted-foreground text-sm">
+              {dish.description}
             </p>
           ) : null}
-          {item.spiceLevel || item.dietaryFlags.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {item.spiceLevel ? (
-                <Badge className="gap-1" variant="secondary">
-                  <FlameIcon className="size-3" />
-                  {SPICE_LABELS[item.spiceLevel]}
-                </Badge>
-              ) : null}
-              {item.dietaryFlags.map((flag) => (
-                <Badge key={flag} variant="outline">
-                  {flag}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
         </div>
-        <div className="numeric grid shrink-0 grid-cols-[max-content_max-content] items-baseline justify-end gap-x-3 gap-y-1 font-semibold">
-          {item.variants.map((variant) => (
-            <Fragment key={variant.id}>
-              <span className="text-left font-normal text-muted-foreground text-xs">
-                {variant.label}
-              </span>
-              <span className="whitespace-nowrap text-right">
-                {formatPriceCents(variant.priceCents)}
-              </span>
-            </Fragment>
-          ))}
-        </div>
+        <p className="numeric shrink-0 whitespace-nowrap text-right font-semibold">
+          {formatPrice(dish)}
+        </p>
       </div>
-      {item.media ? (
+      {dish.imgMedium ? (
         <>
           <button
-            aria-label={`Afficher la photo de ${item.name}`}
+            aria-label={`Afficher la photo de ${dish.name}`}
             className="madras-menu-item-image-trigger print-hidden absolute inset-0 cursor-pointer"
             onBlur={() => setPreviewOpen(false)}
             onPointerUp={(event) => {
@@ -358,16 +223,7 @@ function MenuItemCard({ item }: { item: MenuItemView }) {
             aria-hidden="true"
             className="madras-menu-item-preview print-hidden"
           >
-            <ResponsiveImage
-              alt=""
-              className="size-full"
-              height={item.media.mediumHeight}
-              placeholder={item.media.placeholder}
-              sizes="(max-width: 640px) 90vw, 20rem"
-              src={item.media.mediumUrl}
-              srcSet={`${item.media.thumbUrl} ${item.media.thumbWidth}w, ${item.media.mediumUrl} ${item.media.mediumWidth}w`}
-              width={item.media.mediumWidth}
-            />
+            <DishPhoto alt="" className="size-full" src={dish.imgMedium} />
           </figure>
         </>
       ) : null}

@@ -11,8 +11,10 @@ export function GoogleMap({
     <div className="overflow-hidden bg-tamarind text-paper">
       <iframe
         allowFullScreen
-        className="h-64 w-full border border-border"
+        className="h-96 w-full border border-border"
+        loading="lazy"
         referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-popups allow-same-origin allow-scripts"
         src={embedUrl}
         title="Carte Google Maps du restaurant Indian Coffee"
       />

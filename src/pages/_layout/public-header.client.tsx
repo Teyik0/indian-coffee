@@ -10,13 +10,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { telHref } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { label: "Accueil", to: "/" },
   { label: "La carte", to: "/menu" },
-  { label: "Galerie", to: "/gallery" },
-  { label: "Réserver", to: "/contact" },
+  { label: "Galerie", to: "/galerie" },
+  { label: "Contact", to: "/contact" },
 ] as const;
 
 function isActivePath(pathname: string, target: string): boolean {
@@ -29,8 +30,6 @@ export function Header({ phone }: { phone: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { currentHref } = useRouter();
   const currentPath = currentHref.split("?")[0] ?? "/";
-
-  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "/contact";
 
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
@@ -61,7 +60,7 @@ export function Header({ phone }: { phone: string }) {
       </nav>
 
       <div className="hidden items-center gap-3 lg:flex">
-        <a className={buttonVariants()} href={telHref}>
+        <a className={buttonVariants()} href={telHref(phone)}>
           <PhoneIcon data-icon="inline-start" />
           Appeler
         </a>
@@ -117,7 +116,7 @@ export function Header({ phone }: { phone: string }) {
       </div>
 
       <div className="print-hidden fixed inset-x-0 bottom-0 z-40 flex gap-2 border-paper/15 border-t bg-tamarind p-3 text-paper lg:hidden">
-        <a className={cn(buttonVariants(), "flex-1")} href={telHref}>
+        <a className={cn(buttonVariants(), "flex-1")} href={telHref(phone)}>
           <PhoneIcon data-icon="inline-start" />
           Appeler
         </a>
@@ -125,7 +124,7 @@ export function Header({ phone }: { phone: string }) {
           className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
           to="/contact"
         >
-          Réserver une table
+          Nous trouver
         </Link>
       </div>
     </>

@@ -1,38 +1,32 @@
 import { furin } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
-import { apiPlugin } from "@/api";
-import { assertDatabaseReady } from "@/api/lib/db";
-import { env } from "@/api/lib/env";
-import { auth } from "@/api/plugins/better-auth.plugin";
-import { sync } from "@/sync";
+import { site } from "@/content/site";
+import { env } from "@/lib/env";
+import { getMenu } from "@/lib/rechop";
 
 initLogger({ env: { service: "indian-coffee" } });
 
+const PAGES = ["/", "/menu", "/galerie", "/contact", "/legal", "/privacy"];
+
 const app = new Elysia({ name: "indian-coffee" })
-  .onStart(async () => {
-    await assertDatabaseReady();
+  .get(
+    "/robots.txt",
+    () => `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`
+  )
+  .get("/sitemap.xml", async ({ set }) => {
+    const menu = await getMenu();
+    const urls = [...PAGES, ...menu.map(({ slug }) => `/menu/${slug}`)].map(
+      (path) => `<url><loc>${new URL(path, site.url).href}</loc></url>`
+    );
+    set.headers["content-type"] = "application/xml; charset=utf-8";
+    return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`;
   })
-  .mount("/api/auth", (request) => {
-    const url = new URL(request.url);
-    url.pathname = `/api/auth${url.pathname === "/" ? "" : url.pathname}`;
-    return auth.handler(new Request(url, request));
-  })
-  .use(apiPlugin)
-  .use(await furin({ pagesDir: "./src/pages", style: "nextjs", sync }))
-  .guard({ adminPath: true })
-  .use(
-    await furin({
-      pagesDir: "./src/admin",
-      prefix: "/admin",
-      style: "nextjs",
-      sync,
-    })
-  );
+  .use(await furin({ pagesDir: "./src/pages", style: "nextjs" }));
 
 if (import.meta.main) {
   app.listen(env.PORT);
-  console.log(`server_started on ${env.APP_URL}`);
+  console.log(`server_started on http://localhost:${env.PORT}`);
 }
 
 export default app;

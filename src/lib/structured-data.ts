@@ -1,123 +1,124 @@
-import type { SiteContent } from "@/api/modules/content/model";
-import type { MenuCategoryView } from "@/api/modules/menu/model";
+import { site } from "@/content/site";
+import type { Range } from "./opening-hours";
+import { WEEKDAYS } from "./opening-hours";
+import type { Dish, MenuCategory, Place } from "./rechop";
 
-type RestaurantContent = Pick<
-  SiteContent,
-  | "restaurantName"
-  | "tagline"
-  | "phone"
-  | "email"
-  | "addressLine"
-  | "postalCode"
-  | "city"
-  | "mapUrl"
-  | "instagramUrl"
-  | "facebookUrl"
-  | "week"
->;
+const SCHEMA_DAYS = {
+  fri: "Friday",
+  mon: "Monday",
+  sat: "Saturday",
+  sun: "Sunday",
+  thu: "Thursday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+} as const;
 
-const WEEKDAY_SCHEMA = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-] as const;
-
-function pad(minutes: number) {
-  const hour = Math.floor(minutes / 60);
-  const minute = minutes % 60;
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
-export function restaurantJsonLd(content: RestaurantContent, origin: string) {
-  return {
+/** Escaped, so no text of the catalogue can close the script element. */
+export const jsonLd = (data: object) => ({
+  children: JSON.stringify({
     "@context": "https://schema.org",
-    "@id": `${origin}/#restaurant`,
+    ...data,
+  }).replaceAll("<", "\\u003c"),
+  type: "application/ld+json",
+});
+
+const hoursOf = ({ closes, opens }: Range) => ({
+  "@type": "OpeningHoursSpecification",
+  closes: closes === "24:00" ? "23:59" : closes,
+  opens,
+});
+
+/** How schema.org says closed all day. */
+const CLOSED: Range = { closes: "00:00", opens: "00:00" };
+
+export function restaurantJsonLd(
+  contact: { email: string; phone: string },
+  place: Place | null
+) {
+  return {
+    "@id": `${site.url}/#restaurant`,
     "@type": "Restaurant",
-    acceptsReservations: `${origin}/contact`,
-    address: {
-      "@type": "PostalAddress",
-      addressCountry: "FR",
-      addressLocality: content.city,
-      postalCode: content.postalCode,
-      streetAddress: content.addressLine,
-    },
+    address: place?.address
+      ? {
+          "@type": "PostalAddress",
+          addressCountry: place.address.country,
+          addressLocality: place.address.city,
+          postalCode: place.address.postalCode,
+          streetAddress: [place.address.line1, place.address.line2]
+            .filter(Boolean)
+            .join(", "),
+        }
+      : undefined,
     currenciesAccepted: "EUR",
-    description: content.tagline,
-    email: content.email,
-    hasMap: content.mapUrl,
-    image: [`${origin}/public/cover.webp`],
-    logo: `${origin}/public/indian-coffee-logo.webp`,
-    name: content.restaurantName,
-    openingHoursSpecification: content.week.flatMap((day) =>
-      day.ranges.map((range) => ({
-        "@type": "OpeningHoursSpecification",
-        closes: pad(range.closesAt),
-        dayOfWeek: `https://schema.org/${WEEKDAY_SCHEMA[day.isoDay - 1]}`,
-        opens: pad(range.opensAt),
-      }))
-    ),
+    description: site.tagline,
+    email: contact.email,
+    hasMap: site.mapUrl,
+    hasMenu: `${site.url}/menu`,
+    image: [`${site.url}/public/cover.webp`],
+    logo: `${site.url}/public/indian-coffee-logo.webp`,
+    name: site.name,
+    openingHoursSpecification: place
+      ? WEEKDAYS.flatMap((day) =>
+          place.hours.week[day].map((range) => ({
+            ...hoursOf(range),
+            dayOfWeek: `https://schema.org/${SCHEMA_DAYS[day]}`,
+          }))
+        )
+      : undefined,
     priceRange: "€€",
-    sameAs: [content.instagramUrl, content.facebookUrl].filter(
-      (value): value is string => Boolean(value)
-    ),
+    sameAs: [site.instagramUrl, site.facebookUrl],
     servesCuisine: ["Indienne", "Sri-lankaise"],
-    telephone: content.phone,
-    url: origin,
-  };
-}
-
-export function menuJsonLd(
-  categories: MenuCategoryView[],
-  content: { restaurantName: string },
-  origin: string
-) {
-  return {
-    "@context": "https://schema.org",
-    "@id": `${origin}/menu#menu`,
-    "@type": "Menu",
-    hasMenuSection: categories.map((category) => ({
-      "@type": "MenuSection",
-      description: category.description || undefined,
-      hasMenuItem: category.sections.flatMap((section) =>
-        section.items.map((item) => ({
-          "@type": "MenuItem",
-          description: item.description || undefined,
-          name: item.name,
-          offers: item.variants.map((variant) => ({
-            "@type": "Offer",
-            availability:
-              item.status === "AVAILABLE"
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock",
-            name: variant.label || undefined,
-            price: (variant.priceCents / 100).toFixed(2),
-            priceCurrency: "EUR",
-          })),
+    specialOpeningHoursSpecification: place?.exceptions.flatMap(
+      ({ endsOn, ranges, startsOn }) =>
+        (ranges.length > 0 ? ranges : [CLOSED]).map((range) => ({
+          ...hoursOf(range),
+          validFrom: startsOn,
+          validThrough: endsOn,
         }))
-      ),
-      name: category.name,
-    })),
-    inLanguage: "fr-FR",
-    name: `Carte ${content.restaurantName}`,
+    ),
+    telephone: contact.phone,
+    url: site.url,
   };
 }
 
-export function breadcrumbJsonLd(
-  trail: Array<{ name: string; path: string }>,
-  origin: string
-) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: trail.map((entry, index) => ({
-      "@type": "ListItem",
-      item: `${origin}${entry.path}`,
-      name: entry.name,
-      position: index + 1,
+const offerOf = ({ priceMax, priceMin, soldOut }: Dish) =>
+  priceMin === null
+    ? undefined
+    : {
+        ...(priceMax === null || priceMax === priceMin
+          ? { "@type": "Offer", price: (priceMin / 100).toFixed(2) }
+          : {
+              "@type": "AggregateOffer",
+              highPrice: (priceMax / 100).toFixed(2),
+              lowPrice: (priceMin / 100).toFixed(2),
+            }),
+        availability: `https://schema.org/${soldOut ? "OutOfStock" : "InStock"}`,
+        priceCurrency: "EUR",
+      };
+
+export const menuJsonLd = (categories: MenuCategory[]) => ({
+  "@id": `${site.url}/menu#menu`,
+  "@type": "Menu",
+  hasMenuSection: categories.map(({ dishes, name }) => ({
+    "@type": "MenuSection",
+    hasMenuItem: dishes.map((dish) => ({
+      "@type": "MenuItem",
+      description: dish.description || undefined,
+      name: dish.name,
+      offers: offerOf(dish),
     })),
-  };
-}
+    name,
+  })),
+  inLanguage: "fr-FR",
+  name: `Carte ${site.name}`,
+});
+
+export const breadcrumbJsonLd = (trail: { name: string; path: string }[]) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: trail.map(({ name, path }, index) => ({
+    "@type": "ListItem",
+    item: new URL(path, site.url).href,
+    name,
+    position: index + 1,
+  })),
+});

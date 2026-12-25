@@ -12,8 +12,8 @@ export function MenuHero() {
             <em>au fil des saisons.</em>
           </h1>
           <p>
-            Tout est préparé sur place. Les plats marqués indisponibles
-            reviendront : la carte est mise à jour au fil du service.
+            Tout est préparé sur place, et la carte est mise à jour au fil du
+            service.
           </p>
         </div>
         <div className="madras-page-hero-image">

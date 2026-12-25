@@ -1,244 +1,94 @@
 import { describe, expect, test } from "bun:test";
-import * as v from "valibot";
 import {
-  addDays,
-  formatFrenchTime,
-  isoWeekday,
-  minutesToTime,
-  parisDateTimeToUtc,
-  parisDayKey,
-  timeToMinutes,
-} from "@/api/lib/paris-time";
-import {
-  SpecialHoursSchema,
-  WeeklyHoursSchema,
-} from "@/api/modules/content/model";
-import {
-  applyException,
-  groupWeekForDisplay,
-  initialWeeklyHours,
-  type ResolvedDay,
-} from "@/api/modules/content/opening-hours.service";
+  formatOpenState,
+  formatPeriod,
+  openState,
+  weekLines,
+} from "@/lib/opening-hours";
+import type { Place } from "@/lib/rechop";
 
-function day(
-  isoDay: number,
-  ranges: [string, string][],
-  dayName = `J${isoDay}`
-): ResolvedDay {
-  return {
-    dayName,
-    exception: null,
-    isClosed: ranges.length === 0,
-    isoDay,
-    ranges: ranges.map(([opensAt, closesAt]) => ({
-      closesAt: timeToMinutes(closesAt),
-      label: null,
-      opensAt: timeToMinutes(opensAt),
-    })),
-  };
-}
+const day = [{ closes: "22:30", opens: "11:00" }];
+const night = [{ closes: "24:00", opens: "18:00" }];
 
-describe("conversions horaires parisiennes", () => {
-  test("convertit une heure locale en UTC en tenant compte de l'heure d'été", () => {
-    expect(parisDateTimeToUtc("2026-07-27", "19:30")?.toISOString()).toBe(
-      "2026-07-27T17:30:00.000Z"
-    );
-
-    expect(parisDateTimeToUtc("2026-01-15", "19:30")?.toISOString()).toBe(
-      "2026-01-15T18:30:00.000Z"
-    );
-  });
-
-  test("rejette une date malformée au lieu de produire un instant invalide", () => {
-    expect(parisDateTimeToUtc("pas-une-date", "19:30")).toBeNull();
-    expect(parisDateTimeToUtc("2026-07-27", "midi")).toBeNull();
-  });
-
-  test("donne le jour civil parisien, pas le jour UTC", () => {
-    expect(parisDayKey(new Date("2026-07-27T23:30:00Z"))).toBe("2026-07-28");
-  });
-
-  test("numérote les jours en ISO, dimanche compris", () => {
-    expect(isoWeekday("2026-07-27")).toBe(1);
-    expect(isoWeekday("2026-08-02")).toBe(7);
-  });
-
-  test("décale un jour civil sans dériver au changement de mois", () => {
-    expect(addDays("2026-07-31", 1)).toBe("2026-08-01");
-    expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
-  });
-
-  test("formate les minutes dans les deux notations attendues", () => {
-    expect(minutesToTime(690)).toBe("11:30");
-    expect(formatFrenchTime(690)).toBe("11h30");
-    expect(timeToMinutes("22:30:00")).toBe(1350);
-  });
-});
-
-describe("validation des horaires exceptionnels", () => {
-  const base = { day: "2026-10-04", kind: "OPENING" as const };
-
-  test("accepte une ouverture en deux services séparés", () => {
-    expect(
-      v.safeParse(SpecialHoursSchema, {
-        ...base,
-        ranges: [
-          { opensAt: "12:00", closesAt: "14:30" },
-          { opensAt: "19:00", closesAt: "22:30" },
-        ],
-      }).success
-    ).toBe(true);
-  });
-
-  test("refuse des services chevauchants et une ouverture sans service", () => {
-    expect(
-      v.safeParse(SpecialHoursSchema, {
-        ...base,
-        ranges: [
-          { opensAt: "12:00", closesAt: "19:00" },
-          { opensAt: "18:00", closesAt: "22:30" },
-        ],
-      }).success
-    ).toBe(false);
-    expect(
-      v.safeParse(SpecialHoursSchema, { ...base, ranges: [] }).success
-    ).toBe(false);
-  });
-
-  test("une ouverture exceptionnelle remplace le jour fermé par deux plages", () => {
-    const resolved = applyException(day(7, [], "Dimanche"), {
-      id: crypto.randomUUID(),
-      day: "2026-10-04",
-      kind: "OPENING",
-      label: "Service spécial",
-      ranges: [
-        { opensAt: "12:00", closesAt: "14:30" },
-        { opensAt: "19:00", closesAt: "22:30" },
+const place: Place = {
+  address: null,
+  exceptions: [
+    {
+      endsOn: "2027-01-02",
+      id: "closed",
+      label: "Congés",
+      ranges: [],
+      startsOn: "2027-01-01",
+    },
+  ],
+  hours: {
+    timeZone: "Europe/Paris",
+    week: {
+      fri: night,
+      mon: day,
+      sat: [
+        { closes: "01:00", opens: "00:00" },
+        { closes: "23:00", opens: "12:00" },
       ],
-    });
-    expect(resolved.isClosed).toBe(false);
+      sun: [],
+      thu: day,
+      tue: day,
+      wed: day,
+    },
+  },
+  id: "place",
+  name: "Indian Coffee",
+  pickup: null,
+};
+
+const saidAt = (instant: string, where = place) =>
+  formatOpenState(openState(where, new Date(instant)));
+
+describe("open state, in the time of the restaurant", () => {
+  test.each([
+    ["2026-12-28T09:59:00Z", "Fermé, ouvre aujourd’hui à 11h00"],
+    ["2026-12-28T10:00:00Z", "Ouvert, ferme à 22h30"],
+    ["2026-07-27T09:00:00Z", "Ouvert, ferme à 22h30"],
+    ["2026-12-28T21:30:00Z", "Fermé, ouvre demain à 11h00"],
+    ["2026-12-18T22:59:00Z", "Ouvert, ferme à 01h00"],
+    ["2026-12-19T22:30:00Z", "Fermé, ouvre lundi 21 décembre à 11h00"],
+    ["2026-12-31T22:00:00Z", "Fermé, ouvre lundi 4 janvier à 11h00"],
+  ])("%s: %s", (instant, said) => {
+    expect(saidAt(instant)).toBe(said);
+  });
+
+  test("a place that never opens is closed, without a next time", () => {
+    const week = {
+      fri: [],
+      mon: [],
+      sat: [],
+      sun: [],
+      thu: [],
+      tue: [],
+      wed: [],
+    };
     expect(
-      resolved.ranges.map((range) => [range.opensAt, range.closesAt])
-    ).toEqual([
-      [720, 870],
-      [1140, 1350],
-    ]);
+      saidAt("2026-12-28T10:00:00Z", {
+        ...place,
+        hours: { ...place.hours, week },
+      })
+    ).toBe("Fermé");
   });
 });
 
-describe("regroupement d'affichage des horaires", () => {
-  test("fusionne les jours consécutifs identiques", () => {
-    const week = [
-      day(1, [["11:00", "22:30"]], "Lundi"),
-      day(2, [["11:00", "22:30"]], "Mardi"),
-      day(3, [["11:00", "22:30"]], "Mercredi"),
-      day(4, [["11:00", "22:30"]], "Jeudi"),
-      day(5, [["11:00", "23:00"]], "Vendredi"),
-      day(6, [["11:00", "23:00"]], "Samedi"),
-      day(7, [["12:00", "22:30"]], "Dimanche"),
-    ];
-    expect(groupWeekForDisplay(week)).toEqual([
-      { day: "Lundi — Jeudi", isoDays: [1, 2, 3, 4], value: "11h00 — 22h30" },
-      { day: "Vendredi — Samedi", isoDays: [5, 6], value: "11h00 — 23h00" },
-      { day: "Dimanche", isoDays: [7], value: "12h00 — 22h30" },
-    ]);
-  });
-
-  test("affiche « Fermé » et n'agrège pas par-dessus une coupure", () => {
-    const week = [
-      day(1, [], "Lundi"),
-      day(2, [["11:00", "22:30"]], "Mardi"),
-      day(3, [], "Mercredi"),
-      day(4, [["11:00", "22:30"]], "Jeudi"),
-      day(5, [["11:00", "22:30"]], "Vendredi"),
-      day(6, [["11:00", "22:30"]], "Samedi"),
-      day(7, [["11:00", "22:30"]], "Dimanche"),
-    ];
-    const groups = groupWeekForDisplay(week);
-    expect(groups[0]).toEqual({
-      day: "Lundi",
-      isoDays: [1],
-      value: "Fermé",
-    });
-
-    expect(groups[1]).toEqual({
-      day: "Mardi",
-      isoDays: [2],
-      value: "11h00 — 22h30",
-    });
-    expect(groups[3]).toEqual({
-      day: "Jeudi — Dimanche",
-      isoDays: [4, 5, 6, 7],
-      value: "11h00 — 22h30",
-    });
-  });
-
-  test("rend les deux services d'une même journée", () => {
-    const groups = groupWeekForDisplay([
-      day(
-        1,
-        [
-          ["12:00", "14:30"],
-          ["19:00", "22:30"],
-        ],
-        "Lundi"
-      ),
-    ]);
-    expect(groups[0]?.value).toBe("12h00 — 14h30 · 19h00 — 22h30");
-  });
+test("days with the same hours share a line", () => {
+  expect(
+    weekLines(place.hours.week).map(({ label, ranges }) => [label, ranges])
+  ).toEqual([
+    ["Lundi — Jeudi", "11h00 — 22h30"],
+    ["Vendredi", "18h00 — minuit"],
+    ["Samedi", "00h00 — 01h00 · 12h00 — 23h00"],
+    ["Dimanche", "Fermé"],
+  ]);
 });
 
-describe("grille de départ du seed", () => {
-  test("couvre les sept jours, condition de la validation des réservations", () => {
-    expect(initialWeeklyHours).toHaveLength(7);
-    expect(initialWeeklyHours.map((slot) => slot.dayOfWeek)).toEqual([
-      1, 2, 3, 4, 5, 6, 7,
-    ]);
-    expect(initialWeeklyHours.every((slot) => !slot.isClosed)).toBe(true);
-  });
-});
-
-describe("validation des services hebdomadaires", () => {
-  function parseMonday(ranges: Array<{ opensAt: string; closesAt: string }>) {
-    return v.safeParse(WeeklyHoursSchema, {
-      days: Array.from({ length: 7 }, (_, index) => ({
-        dayOfWeek: index + 1,
-        isClosed: index !== 0,
-        ranges: index === 0 ? ranges : [],
-      })),
-    });
-  }
-
-  test("refuse deux services qui se chevauchent", () => {
-    expect(
-      parseMonday([
-        { opensAt: "11:00", closesAt: "22:30" },
-        { opensAt: "19:00", closesAt: "22:30" },
-      ]).success
-    ).toBe(false);
-  });
-
-  test("accepte une coupure et deux services qui se touchent", () => {
-    expect(
-      parseMonday([
-        { opensAt: "11:00", closesAt: "14:30" },
-        { opensAt: "19:00", closesAt: "22:30" },
-      ]).success
-    ).toBe(true);
-    expect(
-      parseMonday([
-        { opensAt: "11:00", closesAt: "14:30" },
-        { opensAt: "14:30", closesAt: "22:30" },
-      ]).success
-    ).toBe(true);
-  });
-
-  test("refuse des services saisis hors ordre", () => {
-    expect(
-      parseMonday([
-        { opensAt: "19:00", closesAt: "22:30" },
-        { opensAt: "11:00", closesAt: "14:30" },
-      ]).success
-    ).toBe(false);
-  });
+test("periods read as dates", () => {
+  expect(formatPeriod({ endsOn: "2027-01-02", startsOn: "2027-01-01" })).toBe(
+    "Du 1er janvier au 2 janvier"
+  );
 });

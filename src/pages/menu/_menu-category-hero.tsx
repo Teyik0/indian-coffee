@@ -1,10 +1,4 @@
-export function MenuCategoryHero({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
+export function MenuCategoryHero({ title }: { title: string }) {
   return (
     <section className="madras-page-hero madras-page-hero-compact grain">
       <div className="madras-page-hero-inner">
@@ -27,7 +21,6 @@ export function MenuCategoryHero({
             </ol>
           </nav>
           <h1>{title}</h1>
-          {description ? <p>{description}</p> : null}
         </div>
       </div>
     </section>

@@ -1,39 +1,46 @@
-export interface HeadLink {
+import { site } from "@/content/site";
+
+/** Furin takes links as records of strings, without optional keys. */
+const link = (attributes: {
   href: string;
   rel: string;
   [key: string]: string;
-}
+}) => attributes;
 
-export function headLinks(...entries: HeadLink[]): HeadLink[] {
-  return entries;
-}
-
-export function socialMeta({
-  title,
+export function pageHead({
   description,
-  url,
   image,
+  path,
+  title,
   type = "website",
 }: {
-  title: string;
   description: string;
-  url: string;
   image: string;
+  path: string;
+  title: string;
   type?: string;
 }) {
-  return [
-    { title },
-    { content: description, name: "description" },
-    { content: type, property: "og:type" },
-    { content: title, property: "og:title" },
-    { content: description, property: "og:description" },
-    { content: image, property: "og:image" },
-    { content: url, property: "og:url" },
-    { content: "fr_FR", property: "og:locale" },
-    { content: "Indian Coffee", property: "og:site_name" },
-    { content: "summary_large_image", name: "twitter:card" },
-    { content: title, name: "twitter:title" },
-    { content: description, name: "twitter:description" },
-    { content: image, name: "twitter:image" },
-  ];
+  const url = new URL(path, site.url).href;
+  const imageUrl = new URL(image, site.url).href;
+  return {
+    links: [
+      link({ href: "/public/favicon.webp", rel: "icon", type: "image/webp" }),
+      link({ href: url, rel: "canonical" }),
+    ],
+    meta: [
+      { title },
+      { content: description, name: "description" },
+      { content: type, property: "og:type" },
+      { content: title, property: "og:title" },
+      { content: description, property: "og:description" },
+      { content: imageUrl, property: "og:image" },
+      { content: url, property: "og:url" },
+      { content: "fr_FR", property: "og:locale" },
+      { content: site.name, property: "og:site_name" },
+      { content: "summary_large_image", name: "twitter:card" },
+      { content: title, name: "twitter:title" },
+      { content: description, name: "twitter:description" },
+      { content: imageUrl, name: "twitter:image" },
+    ],
+  };
 }
