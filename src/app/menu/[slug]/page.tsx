@@ -4,8 +4,8 @@ import { t } from "elysia";
 import { pageHead } from "@/lib/head";
 import { getMenu } from "@/lib/rechop";
 import { breadcrumbJsonLd, jsonLd } from "@/lib/structured-data";
-import { MenuCategoryHero } from "../_menu-category-hero";
-import { MenuView } from "../_menu-view.client";
+import { MenuCategoryHero } from "../_components/menu-category-hero";
+import { MenuView } from "../_components/menu-view.client";
 
 /** Search engines know these pages: without their category, they lead to the menu. */
 const KNOWN_SLUGS = [

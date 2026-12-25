@@ -6,8 +6,8 @@ import {
 import type { ReactNode } from "react";
 import { gallery } from "@/content/gallery";
 import { pageHead } from "@/lib/head";
-import { GalleryShell } from "./_gallery-shell";
-import { GalleryView } from "./_gallery-view.client";
+import { GalleryShell } from "./_components/gallery-shell";
+import { GalleryView } from "./_components/gallery-view.client";
 
 export const route = defineRoute("/galerie/")
   .config({ mode: "isr", revalidate: 60 })

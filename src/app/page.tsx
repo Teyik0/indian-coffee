@@ -3,7 +3,7 @@ import { renderServerComponent } from "@teyik0/furin/rsc";
 import { pageHead } from "@/lib/head";
 import { getSignatures } from "@/lib/rechop";
 import { jsonLd, restaurantJsonLd } from "@/lib/structured-data";
-import { HomeShell } from "./_home/home-shell";
+import { HomeShell } from "./_components/home-shell";
 
 export const route = defineRoute("/")
   .config({ mode: "isr", revalidate: 60 })

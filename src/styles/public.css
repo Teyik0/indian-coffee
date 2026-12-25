@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./theme.css";
 
-@source "../pages";
+@source "../app";
 @source "../components/public";
 @source "../components/ui";
 

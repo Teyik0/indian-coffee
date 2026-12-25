@@ -8,11 +8,11 @@ import {
 import type { ReactNode } from "react";
 import { site } from "@/content/site";
 import { getPlace, getSeller } from "@/lib/rechop";
-import { PublicError } from "./_error";
-import { HeaderShell } from "./_layout/header-shell";
-import { PublicFooter } from "./_layout/public-footer";
-import { Header } from "./_layout/public-header.client";
-import { PublicNotFound } from "./_not-found";
+import { PublicError } from "./_components/error";
+import { HeaderShell } from "./_components/header-shell";
+import { PublicNotFound } from "./_components/not-found";
+import { PublicFooter } from "./_components/public-footer";
+import { Header } from "./_components/public-header.client";
 
 export const route = defineRootRoute()
   .config({ mode: "isr", revalidate: 60 })

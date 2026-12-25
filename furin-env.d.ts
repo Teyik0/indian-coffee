@@ -7,43 +7,43 @@ declare module "@teyik0/furin/routes" {
     "/": {
       kind: "page";
       pattern: "/";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
     "/contact/": {
       kind: "page";
       pattern: "/contact";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
     "/galerie/": {
       kind: "page";
       pattern: "/galerie";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
     "/legal/": {
       kind: "page";
       pattern: "/legal";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
     "/menu/": {
       kind: "page";
       pattern: "/menu";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
     "/menu/$slug/": {
       kind: "page";
       pattern: "/menu/:slug";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: { slug: string };
     };
     "/privacy/": {
       kind: "page";
       pattern: "/privacy";
-      parent: typeof import("./src/pages/layout").route;
+      parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
   }
@@ -51,12 +51,12 @@ declare module "@teyik0/furin/routes" {
 
 declare module "@teyik0/furin/routes" {
   interface RouteMap {
-    "/": typeof import("./src/pages/page").route;
-    "/contact": typeof import("./src/pages/contact/page").route;
-    "/galerie": typeof import("./src/pages/galerie/page").route;
-    "/legal": typeof import("./src/pages/legal/page").route;
-    "/menu": typeof import("./src/pages/menu/page").route;
-    "/menu/:slug": typeof import("./src/pages/menu/[slug]/page").route;
-    "/privacy": typeof import("./src/pages/privacy/page").route;
+    "/": typeof import("./src/app/page").route;
+    "/contact": typeof import("./src/app/contact/page").route;
+    "/galerie": typeof import("./src/app/galerie/page").route;
+    "/legal": typeof import("./src/app/legal/page").route;
+    "/menu": typeof import("./src/app/menu/page").route;
+    "/menu/:slug": typeof import("./src/app/menu/[slug]/page").route;
+    "/privacy": typeof import("./src/app/privacy/page").route;
   }
 }

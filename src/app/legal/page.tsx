@@ -1,7 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import { renderServerComponent } from "@teyik0/furin/rsc";
 import { pageHead } from "@/lib/head";
-import { LegalPage } from "./_legal-page";
+import { LegalPage } from "./_components/legal-page";
 
 export const route = defineRoute("/legal/")
   .config({ mode: "isr", revalidate: 60 })

@@ -1,7 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import { renderServerComponent } from "@teyik0/furin/rsc";
 import { pageHead } from "@/lib/head";
-import { PrivacyPage } from "./_privacy-page";
+import { PrivacyPage } from "./_components/privacy-page";
 
 export const route = defineRoute("/privacy/")
   .config({ mode: "isr", revalidate: 60 })

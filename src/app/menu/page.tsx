@@ -3,8 +3,8 @@ import { renderServerComponent } from "@teyik0/furin/rsc";
 import { pageHead } from "@/lib/head";
 import { getMenu } from "@/lib/rechop";
 import { jsonLd, menuJsonLd } from "@/lib/structured-data";
-import { MenuHero } from "./_menu-hero";
-import { MenuView } from "./_menu-view.client";
+import { MenuHero } from "./_components/menu-hero";
+import { MenuView } from "./_components/menu-view.client";
 
 export const route = defineRoute("/menu/")
   .config({ mode: "isr", revalidate: 60 })

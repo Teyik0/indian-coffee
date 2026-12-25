@@ -22,7 +22,7 @@ const app = new Elysia({ name: "indian-coffee" })
     set.headers["content-type"] = "application/xml; charset=utf-8";
     return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`;
   })
-  .use(await furin({ pagesDir: "./src/pages", style: "nextjs" }));
+  .use(await furin({ style: "nextjs" }));
 
 if (import.meta.main) {
   app.listen(env.PORT);

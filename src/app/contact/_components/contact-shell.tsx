@@ -13,7 +13,7 @@ import {
 import { site } from "@/content/site";
 import { telHref } from "@/lib/format";
 import type { Place } from "@/lib/rechop";
-import { GoogleMap } from "./_google-map";
+import { GoogleMap } from "./google-map";
 
 export function ContactShell({
   contact: { email, phone },

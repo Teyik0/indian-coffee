@@ -1,7 +1,7 @@
 import { defineRoute } from "@teyik0/furin";
 import { renderServerComponent } from "@teyik0/furin/rsc";
 import { pageHead } from "@/lib/head";
-import { ContactShell } from "./_contact-shell";
+import { ContactShell } from "./_components/contact-shell";
 
 export const route = defineRoute("/contact/")
   .config({ mode: "isr", revalidate: 60 })
