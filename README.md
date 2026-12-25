@@ -17,11 +17,11 @@ bun run rechop:stub   # a stand-in for Rechop, prints the two variables to put i
 bun run dev           # http://localhost:3000
 ```
 
-| Variable          | Meaning                                                                       |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `RECHOP_API_URL`  | The public API of Rechop. `https://api.rechop.app` by default.                |
+| Variable          | Meaning                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `RECHOP_API_URL`  | The public API of Rechop. `https://api.rechop.app` by default.                      |
 | `RECHOP_STORE_ID` | The id of the store. Required: without it, neither the build nor the server starts. |
-| `PORT`            | `3000` by default.                                                            |
+| `PORT`            | `3000` by default.                                                                  |
 
 None of them is a secret.
 
@@ -47,15 +47,15 @@ Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
 
 ## Where things come from
 
-| On the site                                  | Source                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| Menu, prices, photos of dishes, sold out     | Rechop, products and categories                                     |
-| Signatures on the home page                  | Rechop, the first three products of the collection `signatures`     |
-| Address, hours, closures                     | Rechop, the first location that publishes its hours                 |
-| Legal notice, phone, email                   | Rechop, the legal settings of the merchant                          |
-| Texts, social links, fallback contact        | [src/content/site.ts](./src/content/site.ts)                        |
-| Host named in the legal notice               | [src/app/legal/constants.ts](./src/app/legal/constants.ts)          |
-| Gallery                                      | [src/content/gallery.ts](./src/content/gallery.ts), until Rechop serves one per store |
+| On the site                              | Source                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| Menu, prices, photos of dishes, sold out | Rechop, products and categories                                                       |
+| Signatures on the home page              | Rechop, the first three products of the collection `signatures`                       |
+| Address, hours, closures                 | Rechop, the first location that publishes its hours                                   |
+| Legal notice, phone, email               | Rechop, the legal settings of the merchant                                            |
+| Texts, social links, fallback contact    | [src/content/site.ts](./src/content/site.ts)                                          |
+| Host named in the legal notice           | [src/app/legal/constants.ts](./src/app/legal/constants.ts)                            |
+| Gallery                                  | [src/content/gallery.ts](./src/content/gallery.ts), until Rechop serves one per store |
 
 To replace a photo of the gallery, put the file in `public/gallery` and change its line in `src/content/gallery.ts`.
 
@@ -72,8 +72,8 @@ Pages are cached for a minute, as Rechop's own answers are. When Rechop does not
 ## Checks
 
 ```bash
-bunx ultracite check
-bun run tscheck
+bun run ultracite check           # the rules of biome.jsonc and lint/
+bun check                         # the types
 bun run test
 bun run doctor
 bun run build && bun run smoke   # the compiled server, against the stand-in

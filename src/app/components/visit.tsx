@@ -55,8 +55,8 @@ export function Visit({
         </div>
 
         {place ? (
-          <div className="md:border-paper/15 md:border-l md:pl-10">
-            <h3 className="eyebrow mb-4 text-saffron">Horaires</h3>
+          <div className="md:border-l md:border-paper/15 md:pl-10">
+            <h3 className="mb-4 eyebrow text-saffron">Horaires</h3>
             <WeekHours
               className="text-paper/78"
               place={place}

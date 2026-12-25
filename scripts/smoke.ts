@@ -20,14 +20,19 @@ const site = Bun.spawn(["./.furin/build/bun/server"], {
   stdout: "ignore",
 });
 
+async function answers() {
+  try {
+    const { ok } = await fetch(`${origin}/robots.txt`);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 async function waitUntilReady(deadline: number): Promise<void> {
   assert.equal(site.exitCode, null, "The server exited before being ready");
   assert.ok(Date.now() < deadline, "The server was not ready in time");
-  const ready = await fetch(`${origin}/robots.txt`).then(
-    ({ ok }) => ok,
-    () => false
-  );
-  if (!ready) {
+  if (!(await answers())) {
     await Bun.sleep(100);
     await waitUntilReady(deadline);
   }

@@ -1,5 +1,6 @@
 import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
-import { type ReactNode, useDeferredValue, useState } from "react";
+import type { ReactNode } from "react";
+import { useDeferredValue, useState } from "react";
 import { DishPhoto } from "../../../components/dish-photo";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -68,7 +69,7 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
   return (
     <div className="madras-menu mx-auto max-w-[90rem] px-5 py-16 lg:px-8 lg:py-20">
       <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">
-        <aside className="print-hidden min-w-0 max-w-full lg:sticky lg:top-24 lg:h-fit">
+        <aside className="print-hidden max-w-full min-w-0 lg:sticky lg:top-24 lg:h-fit">
           <div className="madras-menu-nav flex max-w-full gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible">
             {categories.map(({ id, name }) => {
               const matched = matchedDishes.get(id) ?? 0;
@@ -100,9 +101,9 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
         </aside>
 
         <div className="min-w-0">
-          <div className="mb-10 flex flex-col gap-6 border-border border-b pb-8 md:flex-row md:items-end md:justify-between">
+          <div className="mb-10 flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="eyebrow mb-2 text-primary">La carte</p>
+              <p className="mb-2 eyebrow text-primary">La carte</p>
               <h2 className="font-display text-title">
                 {searching
                   ? `Résultats pour « ${search.trim()} »`
@@ -144,7 +145,7 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
 
           {menuContent}
 
-          <p className="mt-14 rounded-xl border bg-card/60 p-6 text-muted-foreground text-sm">
+          <p className="mt-14 rounded-xl border bg-card/60 p-6 text-sm text-muted-foreground">
             Une allergie ou un régime ? Dites-le-nous en salle ou par téléphone
             avant de commander.
           </p>
@@ -174,7 +175,7 @@ function DishRow({ dish }: { dish: Dish }) {
   return (
     <article
       className={cn(
-        "madras-menu-item print-break-avoid relative border-border border-t py-5",
+        "madras-menu-item print-break-avoid relative border-t border-border py-5",
         dish.soldOut && "opacity-70"
       )}
       data-preview-open={previewOpen}
@@ -182,7 +183,7 @@ function DishRow({ dish }: { dish: Dish }) {
       <div className="flex items-start justify-between gap-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-lg">{dish.name}</h3>
+            <h3 className="text-lg font-semibold">{dish.name}</h3>
             {dish.imgMedium ? (
               <Badge
                 className="gap-1 border-primary/25 text-primary"
@@ -197,12 +198,12 @@ function DishRow({ dish }: { dish: Dish }) {
             ) : null}
           </div>
           {dish.description ? (
-            <p className="mt-1 whitespace-pre-line text-muted-foreground text-sm">
+            <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
               {dish.description}
             </p>
           ) : null}
         </div>
-        <p className="numeric shrink-0 whitespace-nowrap text-right font-semibold">
+        <p className="shrink-0 text-right numeric font-semibold whitespace-nowrap">
           {formatPrice(dish)}
         </p>
       </div>

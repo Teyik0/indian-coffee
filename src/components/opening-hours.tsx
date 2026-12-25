@@ -64,7 +64,7 @@ export function WeekHours({
             key={label}
           >
             <dt>{label}</dt>
-            <dd className="numeric text-right">{ranges}</dd>
+            <dd className="text-right numeric">{ranges}</dd>
           </div>
         ))}
       </dl>

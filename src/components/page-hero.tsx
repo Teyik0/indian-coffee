@@ -19,7 +19,7 @@ export function PageHero({
     <section className="madras-page-hero grain">
       <div className="madras-page-hero-inner">
         <div className="madras-page-hero-copy">
-          <p className="eyebrow mb-5 text-saffron">{eyebrow}</p>
+          <p className="mb-5 eyebrow text-saffron">{eyebrow}</p>
           <h1>
             {title}
             <br />

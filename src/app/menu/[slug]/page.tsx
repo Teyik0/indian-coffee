@@ -51,7 +51,7 @@ function CategoryHero({ title }: { title: string }) {
       <div className="madras-page-hero-inner">
         <div className="madras-page-hero-copy">
           <nav aria-label="Fil d’Ariane" className="mb-6">
-            <ol className="flex flex-wrap items-center gap-2 text-paper/70 text-sm">
+            <ol className="flex flex-wrap items-center gap-2 text-sm text-paper/70">
               <li>
                 <Link className="hover:text-saffron" to="/">
                   Accueil

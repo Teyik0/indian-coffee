@@ -1,0 +1,86 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
+  "plugins": [
+    "./lint/no-promise-chains.grit",
+    "./lint/elysia-type-builder.grit"
+  ],
+  "files": {
+    "includes": [
+      "!.furin",
+      "!furin-env.d.ts",
+      "!public",
+      "!src/lib/rechop-openapi.d.ts"
+    ]
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "useSortedKeys": "off"
+      }
+    }
+  },
+  "javascript": {
+    "globals": ["Bun"]
+  },
+  "tailwind": {
+    "stylesheet": "./src/app/globals.css"
+  },
+  "linter": {
+    "rules": {
+      "performance": {
+        "noJsxPropsBind": "off"
+      },
+      "suspicious": {
+        "useBaseline": {
+          "level": "error",
+          "options": {
+            "allowProperties": ["text-wrap"],
+            "allowSelectors": ["selection"]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/components/ui/**"],
+      "linter": { "enabled": false }
+    },
+    {
+      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+      "plugins": ["./lint/route-definition-first.grit"]
+    },
+    {
+      "includes": ["src/**", "!src/components/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "openapi-fetch": "Only src/lib/api.ts calls Rechop: add a function there."
+                },
+                "patterns": [
+                  {
+                    "group": ["@/**"],
+                    "message": "Use a relative import: only the shadcn files keep the @/ alias."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/api.ts"],
+      "linter": {
+        "rules": {
+          "style": { "noRestrictedImports": "off" }
+        }
+      }
+    }
+  ]
+}

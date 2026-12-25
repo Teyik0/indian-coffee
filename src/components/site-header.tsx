@@ -35,7 +35,7 @@ export function SiteHeader({ phone }: { phone: string }) {
       >
         Aller au contenu
       </a>
-      <header className="madras-header sticky top-0 z-40 border-paper/15 border-b bg-tamarind text-paper">
+      <header className="madras-header sticky top-0 z-40 border-b border-paper/15 bg-tamarind text-paper">
         <div className="mx-auto flex h-20 max-w-[90rem] items-center justify-between gap-4 px-5 lg:px-8">
           <Link className="group flex items-center gap-3" to="/">
             <img
@@ -46,10 +46,10 @@ export function SiteHeader({ phone }: { phone: string }) {
               width={48}
             />
             <span className="flex flex-col">
-              <span className="font-display font-semibold text-xl leading-none tracking-tight transition group-hover:text-saffron">
+              <span className="font-display text-xl leading-none font-semibold tracking-tight transition group-hover:text-saffron">
                 Indian Coffee
               </span>
-              <span className="mt-1 hidden text-[0.62rem] text-paper/55 uppercase tracking-[0.18em] sm:block">
+              <span className="mt-1 hidden text-[0.62rem] tracking-[0.18em] text-paper/55 uppercase sm:block">
                 Maison depuis 2012
               </span>
             </span>
@@ -151,7 +151,7 @@ function Navigation({ phone }: { phone: string }) {
         </Sheet>
       </div>
 
-      <div className="print-hidden fixed inset-x-0 bottom-0 z-40 flex gap-2 border-paper/15 border-t bg-tamarind p-3 text-paper lg:hidden">
+      <div className="print-hidden fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-paper/15 bg-tamarind p-3 text-paper lg:hidden">
         <a className={cn(buttonVariants(), "flex-1")} href={telHref(phone)}>
           <PhoneIcon data-icon="inline-start" />
           Appeler

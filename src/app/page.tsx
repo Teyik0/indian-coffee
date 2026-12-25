@@ -73,7 +73,7 @@ function Facts() {
             <Icon className="shrink-0 text-primary" />
             <span>
               <strong className="block">{title}</strong>
-              <span className="text-muted-foreground text-sm">{detail}</span>
+              <span className="text-sm text-muted-foreground">{detail}</span>
             </span>
           </li>
         ))}
@@ -98,7 +98,7 @@ function Story() {
           />
           <div className="madras-story-year hidden bg-primary px-6 py-5 text-primary-foreground shadow-panel lg:block">
             <p className="font-display text-4xl leading-none">2012</p>
-            <p className="mt-1 text-primary-foreground/70 text-xs">
+            <p className="mt-1 text-xs text-primary-foreground/70">
               Ouverture de la maison
             </p>
           </div>

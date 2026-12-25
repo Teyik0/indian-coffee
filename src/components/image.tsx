@@ -12,7 +12,7 @@ export interface ImageSource {
 }
 
 const widePublicImages = new Set(["cover1", "cover2", "cover5"]);
-const PUBLIC_WEBP_PATTERN = /^\/public\/[^/]+\.webp$/;
+const PUBLIC_WEBP_PATTERN = /^\/public\/[^/]+\.webp$/u;
 
 export function publicImageSources(src: string) {
   if (!PUBLIC_WEBP_PATTERN.test(src)) {

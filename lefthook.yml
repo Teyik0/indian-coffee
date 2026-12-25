@@ -3,13 +3,11 @@ pre-commit:
     - name: react-doctor
       run: bun run doctor --staged --no-score --blocking error
 
-    - run: bun x ultracite fix {staged_files}
-      glob:
-        - "**/*.js"
-        - "**/*.jsx"
-        - "**/*.ts"
-        - "**/*.tsx"
-        - "**/*.json"
-        - "**/*.jsonc"
-        - "**/*.css"
+    - name: lint and format
+      run: bun run ultracite fix {staged_files}
+      glob: "*.{js,jsx,ts,tsx,json,jsonc,css}"
       stage_fixed: true
+
+    - name: types
+      run: bun check
+      glob: "*.{ts,tsx}"

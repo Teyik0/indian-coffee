@@ -125,7 +125,7 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
           >
             <button
               aria-label={`Agrandir : ${image.alt}`}
-              className="group block size-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="group block size-full overflow-hidden text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               data-index={index}
               onClick={openImage}
               type="button"

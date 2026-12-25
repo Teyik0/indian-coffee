@@ -40,7 +40,7 @@ export function Signatures({ dishes }: { dishes: Dish[] }) {
                 <h3 className="font-display text-2xl leading-tight">
                   {dish.name}
                 </h3>
-                <span className="numeric shrink-0 font-display text-lg text-primary">
+                <span className="shrink-0 font-display numeric text-lg text-primary">
                   {formatPrice(dish)}
                 </span>
               </div>

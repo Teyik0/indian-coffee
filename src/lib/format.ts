@@ -21,4 +21,4 @@ export function formatPrice({
 }
 
 export const telHref = (phone: string) =>
-  `tel:${phone.replace("(0)", "").replaceAll(/[^\d+]/g, "")}`;
+  `tel:${phone.replace("(0)", "").replaceAll(/[^\d+]/gu, "")}`;

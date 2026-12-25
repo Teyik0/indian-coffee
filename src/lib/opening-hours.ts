@@ -87,7 +87,7 @@ export function openState(place: Place, now: Date) {
       return { next: { ahead, at: next.opens, on }, open: false as const };
     }
   }
-  return { open: false as const };
+  return { next: undefined, open: false as const };
 }
 
 const formatTime = (time: string) =>

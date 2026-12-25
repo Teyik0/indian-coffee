@@ -1,11 +1,6 @@
 import { defineRoute } from "@teyik0/furin";
-import {
-  Clock3Icon,
-  type LucideIcon,
-  MailIcon,
-  MapPinIcon,
-  PhoneIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Clock3Icon, MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { OpenStatus, WeekHours } from "../../components/opening-hours";
 import { PageHero } from "../../components/page-hero";
@@ -52,7 +47,7 @@ export const route = defineRoute("/contact/")
         </p>
         {place ? (
           <OpenStatus
-            className="madras-open-status mt-6 self-start rounded-full border px-3 py-1 font-medium text-sm"
+            className="madras-open-status mt-6 self-start rounded-full border px-3 py-1 text-sm font-medium"
             place={place}
           />
         ) : null}

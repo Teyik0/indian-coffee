@@ -40,7 +40,7 @@ export function SiteFooter({
               <li key={social.label}>
                 <a
                   aria-label={social.label}
-                  className="flex size-11 items-center justify-center rounded-full border border-paper/30 text-paper transition-colors hover:border-saffron hover:bg-saffron hover:text-tamarind focus-visible:outline-2 focus-visible:outline-saffron focus-visible:outline-offset-4"
+                  className="flex size-11 items-center justify-center rounded-full border border-paper/30 text-paper transition-colors hover:border-saffron hover:bg-saffron hover:text-tamarind focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-saffron"
                   href={social.href}
                   rel="noreferrer me"
                   target="_blank"
@@ -48,7 +48,7 @@ export function SiteFooter({
                   {social.label === "Instagram" ? (
                     <InstagramIcon />
                   ) : (
-                    <span aria-hidden className="font-semibold text-sm">
+                    <span aria-hidden className="text-sm font-semibold">
                       f
                     </span>
                   )}
@@ -79,12 +79,12 @@ export function SiteFooter({
           <p className="eyebrow text-saffron">Horaires</p>
           {place ? (
             <WeekHours
-              className="text-paper/80 text-sm"
+              className="text-sm text-paper/80"
               place={place}
               todayClassName="font-semibold text-paper"
             />
           ) : (
-            <p className="text-paper/80 text-sm">Par téléphone.</p>
+            <p className="text-sm text-paper/80">Par téléphone.</p>
           )}
         </div>
 
@@ -108,7 +108,7 @@ export function SiteFooter({
         </div>
       </div>
 
-      <div className="relative flex flex-col justify-between gap-2 border-paper/15 border-t px-5 py-5 text-paper/60 text-xs uppercase tracking-[0.12em] sm:flex-row lg:px-8">
+      <div className="relative flex flex-col justify-between gap-2 border-t border-paper/15 px-5 py-5 text-xs tracking-[0.12em] text-paper/60 uppercase sm:flex-row lg:px-8">
         <span>© {site.name}</span>
         <span>Savigny-le-Temple · Sri Lanka</span>
       </div>
