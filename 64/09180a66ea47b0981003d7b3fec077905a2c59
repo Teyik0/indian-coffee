@@ -1,0 +1,107 @@
+src/lib/opening-hours.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1
+src/app/menu/[slug]/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2,4-8,22,41,43-44,47-75
+src/app/menu/constants.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 1-11
+src/lib/env.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 2-3,5-12,14
+README.md
+  s_293d31b1635c92::t_39b3f7733836cc 28-47,56-57
+  s_293d31b1635c92::t_96d83fceb712e0 62
+src/app/globals.css
+  s_293d31b1635c92::t_96d83fceb712e0 1-991
+src/components/section.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-132
+src/app/contact/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-23,36-150
+src/app/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-9,11-20,24,36-125,131,146
+  s_293d31b1635c92::t_599cf813421252 10
+  s_293d31b1635c92::t_0b16dc6708ec81 126-130,132-145
+src/app/menu/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-6,10,21,23-39
+src/components/site-footer.tsx
+  s_293d31b1635c92::t_39b3f7733836cc 112
+  s_293d31b1635c92::t_96d83fceb712e0 1-3,6-111,113-141
+  s_293d31b1635c92::t_c9754e40e7c8df 4-5
+src/app/layout.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 1,3-8,15,17-19,25,27
+src/app/privacy/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-3,16-95
+scripts/rechop-stub.ts
+  s_293d31b1635c92::t_96d83fceb712e0 2
+src/components/error.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-4,6-36
+  s_293d31b1635c92::t_c9754e40e7c8df 5
+tests/api.test.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1-67
+src/server.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 4-5,11-12,17-22,24-27,30-31,33-35
+src/app/galerie/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-6,19-45
+src/components/opening-hours.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1,3-84
+  s_293d31b1635c92::t_c9754e40e7c8df 2
+src/hooks/use-minute.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1-21
+src/components/image.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-101
+src/components/page-hero.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 1-44
+src/lib/rechop-openapi.d.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 296-299,626-629,727-730,746-749,815-818,834-837,983-986,1002-1005,1071-1074,1090-1093,1313-1316,1326-1329,1331-1334,1336-1339,1433-1436,1446-1449,1451-1454,1456-1459
+  s_293d31b1635c92::t_48cf66c5a25eac 295
+src/app/components/hero.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 1-61
+src/app/menu/components/menu.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 12
+  s_293d31b1635c92::t_96d83fceb712e0 1-11,13-232
+src/app/legal/page.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 2-8,21-155
+src/components/site-header.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 4-5
+  s_293d31b1635c92::t_96d83fceb712e0 1-3,6-168
+src/app/components/visit.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 1-70
+src/app/galerie/components/gallery.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-191
+src/lib/format.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1
+src/app/components/signatures.tsx
+  s_293d31b1635c92::t_c9754e40e7c8df 1-5,7-12,56
+  s_293d31b1635c92::t_599cf813421252 6
+  s_293d31b1635c92::t_0b16dc6708ec81 13-55
+components.json
+  s_293d31b1635c92::t_96d83fceb712e0 8
+src/components/not-found.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-40
+src/lib/structured-data.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1
+  s_293d31b1635c92::t_c9754e40e7c8df 2
+tests/opening-hours.test.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 2
+  s_293d31b1635c92::t_96d83fceb712e0 8
+src/app/legal/constants.ts
+  s_293d31b1635c92::t_c9754e40e7c8df 1-5
+src/components/dish-photo.tsx
+  s_293d31b1635c92::t_96d83fceb712e0 1-22
+src/lib/head.ts
+  s_293d31b1635c92::t_96d83fceb712e0 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6409180a66ea47b0981003d7b3fec077905a2c59",
+  "prompts": {},
+  "sessions": {
+    "s_293d31b1635c92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24a016a5-2bed-4ff4-9b7d-5bba7d992b05",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
