@@ -1,0 +1,52 @@
+scripts/rechop-stub.ts
+  s_485ec8cd46d25f::t_6e583828b485c4 20,23,32-50,110-124,139,141-157,160-163,299-310,320-322,354,373,377-379
+  s_485ec8cd46d25f::t_f727ca1c5440a9 311-319,337-339,345,353,355,357,359
+src/components/gallery-photo.tsx
+  s_485ec8cd46d25f::t_6e583828b485c4 1-29
+README.md
+  s_485ec8cd46d25f::t_6e583828b485c4 50-62
+src/lib/api.ts
+  s_485ec8cd46d25f::t_6e583828b485c4 23-30,80-85,93-94,108,114,143,170-184,195-197
+src/app/galerie/components/gallery.tsx
+  s_485ec8cd46d25f::t_ae2b898ad62f6c 158
+  s_485ec8cd46d25f::t_6e583828b485c4 10,19,23,124,127,133,137-142,160,165,167
+src/app/menu/components/menu.tsx
+  s_485ec8cd46d25f::t_6e583828b485c4 16,18-22
+tests/api.test.ts
+  s_485ec8cd46d25f::t_6e583828b485c4 7-8,17,23-25,29,53-70,77
+src/components/image.tsx
+  s_485ec8cd46d25f::t_91aa51112e1ff5 44,46
+  s_485ec8cd46d25f::t_6e583828b485c4 1,31,38-43,45,47-49
+src/app/page.tsx
+  s_485ec8cd46d25f::t_6e583828b485c4 9-10,14-15,25-31,43,49,131-134,143-144,148-150
+src/app/galerie/page.tsx
+  s_485ec8cd46d25f::t_6e583828b485c4 4-5,11,21,45-55
+scripts/smoke.ts
+  s_485ec8cd46d25f::t_6e583828b485c4 49-55,61-62
+src/lib/rechop-openapi.d.ts
+  s_e835eb0f337e79::t_ac49bf99089e3c 31,75-91,184,343-345,400-427,480,489-490,636-684,1706-1707
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb05bcd8d0fd21d1e71cb8d291037f131767f2b9",
+  "prompts": {},
+  "sessions": {
+    "s_485ec8cd46d25f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e9a6ebb-746e-42f4-b96c-6ba1e2d0a02d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_e835eb0f337e79": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5291dda7-ffc1-4ca8-afde-47a6d30800d2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
