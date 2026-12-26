@@ -13,9 +13,13 @@ import type { Dish, MenuCategory } from "../../../lib/api";
 import { formatPrice } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
 
-/** Lets « epinards » find « épinards ». */
+/** Lets « epinards » find « épinards », and « l'ail » find « l’ail ». */
 const searchable = (text: string) =>
-  text.toLocaleLowerCase("fr-FR").normalize("NFD").replaceAll(/\p{M}/gu, "");
+  text
+    .toLocaleLowerCase("fr-FR")
+    .normalize("NFD")
+    .replaceAll(/\p{M}/gu, "")
+    .replaceAll("’", "'");
 
 export function Menu({ categories }: { categories: MenuCategory[] }) {
   const [activeId, setActiveId] = useState<string>();

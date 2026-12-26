@@ -1,15 +1,5 @@
-import type { CSSProperties, ImgHTMLAttributes } from "react";
+import type { ImgHTMLAttributes } from "react";
 import { cn } from "../lib/utils";
-
-export interface ImageSource {
-  alt: string;
-  height: number;
-
-  placeholder?: string | null;
-  src: string;
-  srcSet?: string;
-  width: number;
-}
 
 const widePublicImages = new Set(["cover1", "cover2", "cover5"]);
 const PUBLIC_WEBP_PATTERN = /^\/public\/[^/]+\.webp$/u;
@@ -36,66 +26,24 @@ type ResponsiveImageProps = Omit<
   alt: string;
   src: string;
   priority?: boolean;
-  placeholder?: string | null;
 };
 
-export function ResponsiveImage({
+export const ResponsiveImage = ({
   alt,
   className,
   height,
-  placeholder,
   priority = false,
-  style,
   width,
   ...props
-}: ResponsiveImageProps) {
-  const blurStyle: CSSProperties | undefined = placeholder
-    ? {
-        backgroundImage: `url("${placeholder}")`,
-        backgroundPosition: "center",
-        backgroundSize: "cover",
-        ...style,
-      }
-    : style;
-
-  return (
-    <img
-      alt={alt}
-      className={cn("block object-cover", className)}
-      decoding={priority ? "sync" : "async"}
-      fetchPriority={priority ? "high" : "low"}
-      height={height}
-      loading={priority ? "eager" : "lazy"}
-      style={blurStyle}
-      width={width}
-      {...props}
-    />
-  );
-}
-
-export function MediaImage({
-  media,
-  className,
-  sizes,
-  priority = false,
-}: {
-  media: ImageSource;
-  className?: string;
-  sizes?: string;
-  priority?: boolean;
-}) {
-  const sources = publicImageSources(media.src);
-  return (
-    <ResponsiveImage
-      alt={media.alt}
-      className={className}
-      height={media.height}
-      placeholder={media.placeholder}
-      priority={priority}
-      sizes={sizes}
-      src={sources.src}
-      srcSet={sources.srcSet ?? media.srcSet}
-      width={media.width}
-    />
-  );
-}
+}: ResponsiveImageProps) => (
+  <img
+    alt={alt}
+    className={cn("block object-cover", className)}
+    decoding={priority ? "sync" : "async"}
+    fetchPriority={priority ? "high" : "low"}
+    height={height}
+    loading={priority ? "eager" : "lazy"}
+    width={width}
+    {...props}
+  />
+);
