@@ -15,10 +15,16 @@ type Product = Answer<"/stores/{storeId}/products">[number];
 export type Place = Answer<"/stores/{storeId}/locations">[number];
 export type Seller = NonNullable<Answer<"/stores/{storeId}/legal">["seller"]>;
 
-export type Dish = Pick<
+/** A dish as the list gives it: how many variants it has, but not which ones. */
+type ListedDish = Pick<
   Product,
-  "description" | "id" | "imgMedium" | "name" | "priceMax" | "priceMin"
+  "description" | "id" | "imgMedium" | "name" | "priceMin" | "variantCount"
 > & { soldOut: boolean };
+
+/** `choices` is empty for a dish with a single price, which is `priceMin`. */
+export type Dish = ListedDish & {
+  choices: { id: string; label: string; price: number; soldOut: boolean }[];
+};
 
 export interface GalleryPhoto {
   /** Empty when the photo has no caption: it is then decorative. */
@@ -28,8 +34,8 @@ export interface GalleryPhoto {
   medium: string;
 }
 
-export interface MenuCategory {
-  dishes: Dish[];
+export interface MenuCategory<Item extends ListedDish = Dish> {
+  dishes: Item[];
   id: string;
   name: string;
   slug: string;
@@ -98,21 +104,74 @@ const dishOf = ({
   id,
   imgMedium,
   name,
-  priceMax,
   priceMin,
   stockState,
-}: Product): Dish => ({
+  variantCount,
+}: Product): ListedDish => ({
   description,
   id,
   imgMedium,
   name: displayName(name),
-  priceMax,
   priceMin,
   soldOut: stockState === "out",
+  variantCount,
 });
 
+const MEASURE = /^\d/u;
+
+/** Says « Rouge 25 cl » whatever the order of the attributes, and « 62,5 cl ». */
+const choiceLabel = (values: string[]) =>
+  displayName(
+    values
+      .toSorted((a, b) => Number(MEASURE.test(a)) - Number(MEASURE.test(b)))
+      .join(" ")
+  ).replaceAll(/(?<=\d)\.(?=\d)/gu, ",");
+
+/** Only the page of a product names its variants: read it when there are some. */
+async function withChoices(dish: ListedDish): Promise<Dish> {
+  if (dish.variantCount < 2) {
+    return { ...dish, choices: [] };
+  }
+  const product = await read(
+    client.GET("/stores/{storeId}/products/{id}", {
+      params: { path: { ...store, id: dish.id }, query: { locale: LOCALE } },
+    })
+  );
+  const choices =
+    product.kind === "BUNDLE"
+      ? product.variants.map(({ fromPrice, id, name, stockState }) => ({
+          id,
+          label: displayName(name),
+          price: fromPrice,
+          soldOut: stockState === "out",
+        }))
+      : product.variants.map(({ attributeValues, id, price, stockState }) => ({
+          id,
+          label: choiceLabel(attributeValues.map(({ value }) => value)),
+          price,
+          soldOut: stockState === "out",
+        }));
+  return { ...dish, choices };
+}
+
+const detailed = async (
+  category: MenuCategory<ListedDish>
+): Promise<MenuCategory> => ({
+  ...category,
+  dishes: await Promise.all(category.dishes.map(withChoices)),
+});
+
+export const getMenu = async () =>
+  Promise.all((await getCategories()).map(detailed));
+
+/** One category of the menu, without reading the choices of the others. */
+export async function getCategory(slug: string) {
+  const category = (await getCategories()).find((entry) => entry.slug === slug);
+  return category && detailed(category);
+}
+
 /** The categories that hold a dish, in the order the restaurant gave them in Rechop. */
-export async function getMenu(): Promise<MenuCategory[]> {
+export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
   const [categories, products] = await Promise.all([
     everyPage((page) =>
       read(
@@ -164,7 +223,7 @@ export async function getSignatures() {
       },
     })
   );
-  return products.map(dishOf);
+  return Promise.all(products.map(dishOf).map(withChoices));
 }
 
 /** The photos of the restaurant, in the order it gave them in Rechop. */

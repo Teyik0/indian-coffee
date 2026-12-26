@@ -16,6 +16,7 @@ type Answer<Path extends keyof paths> = paths[Path] extends {
   : never;
 
 type Product = Answer<"/stores/{storeId}/products">[number];
+type ProductPage = Answer<"/stores/{storeId}/products/{id}">;
 type Category = Answer<"/stores/{storeId}/categories">[number];
 type Photo = Answer<"/stores/{storeId}/gallery">[number];
 
@@ -23,8 +24,12 @@ export const STUB_STORE_ID = "00000000-0000-4000-8000-000000000001";
 const PHOTOS = join(import.meta.dir, "../public/gallery");
 const SIGNATURES = ["butter chicken", "biryani agneau", "gambas tandoori"];
 
+type Choice = [values: string[], price: number, stock?: "out"];
+
 type Dish = Pick<Product, "description" | "name"> &
-  Partial<Pick<Product, "kind" | "priceMax" | "stockState">> & {
+  Partial<Pick<Product, "kind" | "stockState">> & {
+    /** The values of its attributes, in the order Rechop gives them. */
+    choices?: Choice[];
     photo?: string;
     price: number;
   };
@@ -61,7 +66,11 @@ const MENU: Record<string, Dish[]> = {
       name: "badji",
       photo: "starters/4",
       price: 500,
-      priceMax: 750,
+      choices: [
+        [["aubergines 3 pièces"], 500],
+        [["pommes de terre"], 500, "out"],
+        [["crevettes 3 pièces"], 750],
+      ],
     },
     {
       description: "Gambas marinées, au four tandoor",
@@ -104,7 +113,11 @@ const MENU: Record<string, Dish[]> = {
       description: "Sauce relevée, sans accompagnement",
       name: "vindaloo",
       price: 1100,
-      priceMax: 1500,
+      choices: [
+        [["poulet"], 1100],
+        [["agneau"], 1300],
+        [["gambas"], 1500],
+      ],
     },
   ],
   spécialités: [
@@ -160,6 +173,16 @@ const MENU: Record<string, Dish[]> = {
   boissons: [
     { description: "Yaourt, mangue", name: "lassi mangue", price: 500 },
     { description: "Thé aux épices", name: "thé masala", price: 300 },
+    {
+      description: "Vin rouge ou rosé en pichet",
+      name: "pichet de vin",
+      price: 600,
+      choices: [
+        [["25 cl", "rouge"], 650],
+        [["62.5 cl", "rouge"], 1200],
+        [["25 cl", "rosé"], 600],
+      ],
+    },
   ],
 };
 
@@ -223,22 +246,68 @@ const productOf =
       kind: dish.kind ?? "SINGLE",
       name: dish.name,
       pieces: dish.kind === "BUNDLE" ? 4 : null,
-      priceMax: dish.priceMax ?? dish.price,
+      priceMax: Math.max(
+        dish.price,
+        ...(dish.choices ?? []).map(([, price]) => price)
+      ),
       priceMin: dish.price,
       slug: dish.name.replaceAll(" ", "-"),
       status: "PUBLISHED",
       stockState: dish.stockState ?? "in",
-      variantCount: dish.priceMax ? 2 : 1,
+      variantCount: dish.choices?.length ?? 1,
     };
   };
 
-const catalogue = (origin: string) =>
-  [
-    ...names.flatMap((name, index) =>
-      (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
-    ),
-    ...PACKS.map((dish) => ({ categoryId: null, dish })),
-  ].map(productOf(origin));
+const DISHES = [
+  ...names.flatMap((name, index) =>
+    (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
+  ),
+  ...PACKS.map((dish) => ({ categoryId: null, dish })),
+];
+
+const catalogue = (origin: string) => DISHES.map(productOf(origin));
+
+/** The page of a single product, the only answer that names its variants. */
+function productPage(productId: string, origin: string): ProductPage | null {
+  const index = catalogue(origin).findIndex((entry) => entry.id === productId);
+  const { categoryId, dish } = DISHES[index] ?? {};
+  if (!(dish && categoryId)) {
+    return null;
+  }
+  const product = productOf(origin)({ categoryId, dish }, index);
+  const choices: Choice[] = dish.choices ?? [[[], dish.price]];
+  return {
+    ...TIMES,
+    bundles: [],
+    category: { attributes: [], id: categoryId, name: "" },
+    categoryId,
+    collectionIds: [],
+    description: product.description,
+    id: product.id,
+    images: [],
+    kind: "SINGLE",
+    name: product.name,
+    priceMax: product.priceMax,
+    priceMin: product.priceMin,
+    slug: product.slug,
+    status: product.status,
+    stockState: product.stockState,
+    variantCount: product.variantCount,
+    variants: choices.map(([values, price, stock], position) => ({
+      attributeValues: values.map((value, attribute) => ({
+        attributeId: id(7, attribute),
+        id: id(8, attribute),
+        value,
+      })),
+      currency: "EUR",
+      id: id(9, index * 10 + position),
+      images: [],
+      price,
+      sku: null,
+      stockState: stock ?? "in",
+    })),
+  };
+}
 
 const day = [{ closes: "22:30", opens: "11:00" }];
 const weekend = [{ closes: "23:00", opens: "11:00" }];
@@ -333,9 +402,17 @@ export function startStub(port = 0) {
     empty: false,
   };
 
-  const answer = (path: string, query: URLSearchParams, origin: string) => {
+  const answer = (
+    path: string,
+    query: URLSearchParams,
+    origin: string,
+    productId?: string
+  ) => {
     if (state.empty) {
       return EMPTY.get(path) ?? null;
+    }
+    if (productId) {
+      return path === "products" ? productPage(productId, origin) : null;
     }
     const skip = Number(query.get("skip") ?? 0);
     const page = <Item>(items: Item[]) =>
@@ -373,13 +450,13 @@ export function startStub(port = 0) {
           Bun.file(join(PHOTOS, pathname.slice("/photos/".length)))
         );
       }
-      const [, stores, store, path = ""] = pathname.split("/");
+      const [, stores, store, path = "", productId] = pathname.split("/");
       if (TRANSLATED.has(path) && !searchParams.has("locale")) {
         return refused(422, "Unprocessable Content");
       }
       const body =
         stores === "stores" && store === STUB_STORE_ID
-          ? answer(path, searchParams, origin)
+          ? answer(path, searchParams, origin, productId)
           : null;
       return body
         ? Response.json(body, {
