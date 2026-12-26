@@ -4,8 +4,15 @@ import { STUB_STORE_ID, startStub } from "../scripts/rechop-stub";
 const rechop = startStub();
 process.env.RECHOP_API_URL = rechop.url;
 process.env.RECHOP_STORE_ID = STUB_STORE_ID;
-const { getGallery, getMenu, getPlace, getSeller, getSignatures, slugOf } =
-  await import("../src/lib/api");
+const {
+  getCategory,
+  getGallery,
+  getMenu,
+  getPlace,
+  getSeller,
+  getSignatures,
+  slugOf,
+} = await import("../src/lib/api");
 
 beforeEach(() => {
   rechop.state.down = false;
@@ -40,7 +47,6 @@ test("a dish keeps its prices, its photo and its stock", async () => {
   const dishes = (await getMenu()).flatMap((category) => category.dishes);
   expect(dishes.find(({ name }) => name === "Badji")).toMatchObject({
     imgMedium: `${rechop.url}/photos/starters/4.webp`,
-    priceMax: 750,
     priceMin: 500,
     soldOut: false,
   });
@@ -48,6 +54,31 @@ test("a dish keeps its prices, its photo and its stock", async () => {
   expect(dishes.find(({ name }) => name === "Paneer tikka")?.imgMedium).toBe(
     null
   );
+});
+
+test("a dish names its choices, each with its price and its stock", async () => {
+  const dishes = (await getMenu()).flatMap((category) => category.dishes);
+  const choicesOf = (dish: string) =>
+    dishes
+      .find(({ name }) => name === dish)
+      ?.choices.map(({ label, price, soldOut }) => [label, price, soldOut]);
+  expect(choicesOf("Badji")).toEqual([
+    ["Aubergines 3 pièces", 500, false],
+    ["Pommes de terre", 500, true],
+    ["Crevettes 3 pièces", 750, false],
+  ]);
+  expect(choicesOf("Butter chicken")).toEqual([]);
+});
+
+test("a measure comes after what it measures, with a decimal comma", async () => {
+  const drinks = await getCategory("boissons");
+  const jug = drinks?.dishes.find(({ name }) => name === "Pichet de vin");
+  expect(jug?.choices.map(({ label }) => label)).toEqual([
+    "Rouge 25 cl",
+    "Rouge 62,5 cl",
+    "Rosé 25 cl",
+  ]);
+  expect(await getCategory("inconnue")).toBeUndefined();
 });
 
 test("a name keeps its digits and takes a typographic apostrophe", async () => {

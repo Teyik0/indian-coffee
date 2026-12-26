@@ -1,7 +1,7 @@
 import { defineRoute, notFound } from "@teyik0/furin";
 import { Link } from "@teyik0/furin/link";
 import { t } from "elysia";
-import { getMenu } from "../../../lib/api";
+import { getCategory } from "../../../lib/api";
 import { pageHead } from "../../../lib/head";
 import { breadcrumbJsonLd, jsonLd } from "../../../lib/structured-data";
 import { Menu } from "../components/menu";
@@ -14,8 +14,7 @@ export const route = defineRoute("/menu/$slug/")
     revalidate: 60,
   })
   .loader(async ({ params: { slug }, redirect }) => {
-    const menu = await getMenu();
-    const category = menu.find((entry) => entry.slug === slug);
+    const category = await getCategory(slug);
     if (!category) {
       throw KNOWN_SLUGS.includes(slug) ? redirect("/menu", 308) : notFound();
     }

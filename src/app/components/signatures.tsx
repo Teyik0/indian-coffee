@@ -1,4 +1,5 @@
 import { Link } from "@teyik0/furin/link";
+import { DishChoices } from "../../components/dish-choices";
 import { DishPhoto } from "../../components/dish-photo";
 import { Section, SectionHeader } from "../../components/section";
 import { buttonVariants } from "../../components/ui/button";
@@ -40,13 +41,16 @@ export function Signatures({ dishes }: { dishes: Dish[] }) {
                 <h3 className="font-display text-2xl leading-tight">
                   {dish.name}
                 </h3>
-                <span className="shrink-0 font-display numeric text-lg text-primary">
-                  {formatPrice(dish)}
-                </span>
+                {dish.choices.length === 0 && dish.priceMin !== null ? (
+                  <span className="shrink-0 font-display numeric text-lg text-primary">
+                    {formatPrice(dish.priceMin)}
+                  </span>
+                ) : null}
               </div>
               {dish.description ? (
                 <p className="text-muted-foreground">{dish.description}</p>
               ) : null}
+              <DishChoices choices={dish.choices} dishName={dish.name} />
             </div>
           </article>
         ))}

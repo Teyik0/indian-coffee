@@ -2,7 +2,7 @@ import { furin } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import { site } from "./content/site";
-import { getMenu } from "./lib/api";
+import { getCategories } from "./lib/api";
 
 initLogger({ env: { service: "indian-coffee" } });
 
@@ -10,10 +10,11 @@ const PAGES = ["/", "/menu", "/galerie", "/contact", "/legal", "/privacy"];
 
 const app = new Elysia()
   .get("/sitemap.xml", async () => {
-    const menu = await getMenu();
-    const urls = [...PAGES, ...menu.map(({ slug }) => `/menu/${slug}`)].map(
-      (path) => `<url><loc>${new URL(path, site.url).href}</loc></url>`
-    );
+    const categories = await getCategories();
+    const urls = [
+      ...PAGES,
+      ...categories.map(({ slug }) => `/menu/${slug}`),
+    ].map((path) => `<url><loc>${new URL(path, site.url).href}</loc></url>`);
     return new Response(
       `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>

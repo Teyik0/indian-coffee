@@ -50,6 +50,7 @@ Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
 | On the site                              | Source                                                                     |
 | ---------------------------------------- | -------------------------------------------------------------------------- |
 | Menu, prices, photos of dishes, sold out | Rechop, products and categories, in the order of the categories            |
+| Choices of a dish, each with its price   | Rechop, the variants of the product                                        |
 | Signatures on the home page              | Rechop, the first three products of the collection `signatures`            |
 | Address, hours, closures                 | Rechop, the first location that publishes its hours                        |
 | Legal notice, phone, email               | Rechop, the legal settings of the merchant                                 |

@@ -81,20 +81,22 @@ export function restaurantJsonLd(
   };
 }
 
-const offerOf = ({ priceMax, priceMin, soldOut }: Dish) =>
-  priceMin === null
-    ? undefined
-    : {
-        ...(priceMax === null || priceMax === priceMin
-          ? { "@type": "Offer", price: (priceMin / 100).toFixed(2) }
-          : {
-              "@type": "AggregateOffer",
-              highPrice: (priceMax / 100).toFixed(2),
-              lowPrice: (priceMin / 100).toFixed(2),
-            }),
-        availability: `https://schema.org/${soldOut ? "OutOfStock" : "InStock"}`,
-        priceCurrency: "EUR",
-      };
+const offer = (price: number, soldOut: boolean, name?: string) => ({
+  "@type": "Offer",
+  availability: `https://schema.org/${soldOut ? "OutOfStock" : "InStock"}`,
+  name,
+  price: (price / 100).toFixed(2),
+  priceCurrency: "EUR",
+});
+
+const offersOf = ({ choices, priceMin, soldOut }: Dish) => {
+  if (choices.length > 0) {
+    return choices.map((choice) =>
+      offer(choice.price, choice.soldOut, choice.label)
+    );
+  }
+  return priceMin === null ? undefined : offer(priceMin, soldOut);
+};
 
 export const menuJsonLd = (categories: MenuCategory[]) => ({
   "@id": `${site.url}/menu#menu`,
@@ -105,7 +107,7 @@ export const menuJsonLd = (categories: MenuCategory[]) => ({
       "@type": "MenuItem",
       description: dish.description || undefined,
       name: dish.name,
-      offers: offerOf(dish),
+      offers: offersOf(dish),
     })),
     name,
   })),

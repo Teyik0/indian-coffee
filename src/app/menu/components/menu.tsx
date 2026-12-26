@@ -1,6 +1,7 @@
 import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useDeferredValue, useState } from "react";
+import { DishChoices } from "../../../components/dish-choices";
 import { DishPhoto } from "../../../components/dish-photo";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -13,6 +14,8 @@ import type { Dish, MenuCategory } from "../../../lib/api";
 import { formatPrice } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
 
+const SPACES = /\s+/u;
+
 /** Lets « epinards » find « épinards », and « l'ail » find « l’ail ». */
 const searchable = (text: string) =>
   text
@@ -21,19 +24,26 @@ const searchable = (text: string) =>
     .replaceAll(/\p{M}/gu, "")
     .replaceAll("’", "'");
 
+const searchedText = ({ choices, description, name }: Dish) =>
+  searchable(
+    [name, description, ...choices.map(({ label }) => label)].join(" ")
+  );
+
 export function Menu({ categories }: { categories: MenuCategory[] }) {
   const [activeId, setActiveId] = useState<string>();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(searchable(search.trim()));
   const searching = query.length > 0;
+  const words = query.split(SPACES);
 
   const matches = searching
     ? categories
         .map((category) => ({
           ...category,
-          dishes: category.dishes.filter(({ description, name }) =>
-            searchable(`${name} ${description}`).includes(query)
-          ),
+          dishes: category.dishes.filter((dish) => {
+            const text = searchedText(dish);
+            return words.every((word) => text.includes(word));
+          }),
         }))
         .filter(({ dishes }) => dishes.length > 0)
     : [];
@@ -207,10 +217,13 @@ function DishRow({ dish }: { dish: Dish }) {
             </p>
           ) : null}
         </div>
-        <p className="shrink-0 text-right numeric font-semibold whitespace-nowrap">
-          {formatPrice(dish)}
-        </p>
+        {dish.choices.length === 0 && dish.priceMin !== null ? (
+          <p className="shrink-0 text-right numeric font-semibold whitespace-nowrap">
+            {formatPrice(dish.priceMin)}
+          </p>
+        ) : null}
       </div>
+      <DishChoices choices={dish.choices} dishName={dish.name} />
       {dish.imgMedium ? (
         <>
           <button
