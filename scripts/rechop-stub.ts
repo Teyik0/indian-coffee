@@ -17,9 +17,10 @@ type Answer<Path extends keyof paths> = paths[Path] extends {
 
 type Product = Answer<"/stores/{storeId}/products">[number];
 type Category = Answer<"/stores/{storeId}/categories">[number];
+type Photo = Answer<"/stores/{storeId}/gallery">[number];
 
 export const STUB_STORE_ID = "00000000-0000-4000-8000-000000000001";
-const GALLERY = join(import.meta.dir, "../public/gallery");
+const PHOTOS = join(import.meta.dir, "../public/gallery");
 const SIGNATURES = ["butter chicken", "biryani agneau", "gambas tandoori"];
 
 type Dish = Pick<Product, "description" | "name"> &
@@ -28,32 +29,26 @@ type Dish = Pick<Product, "description" | "name"> &
     price: number;
   };
 
+/** One page of the gallery and a bit more; a photo may have no caption. */
+const GALLERY: [photo: string, caption: string | null][] = [
+  ["specialties/2", "Butter chicken et riz basmati"],
+  ["starters/6", "Assortiment de grillades tandoori"],
+  ["vegetarian/1", "Thali végétarien"],
+  ["main-courses/6", null],
+  ["starters/5", "Gambas tandoori"],
+  ["starters/2", "Agneau tikka grillé"],
+  ["starters/8", "Poulet tikka et citron"],
+  ["starters/1", "Assiette de samossas"],
+  ["starters/3", "Badji aux aubergines"],
+  ["starters/4", "Badji aux oignons"],
+  ["dessert/6", "Deux faloodas à la rose"],
+  ["dessert/7", "Gulab jamun"],
+  ["dessert/8", "Kessari, gâteau de semoule"],
+  ["dessert/5", "Salade de fruits frais"],
+];
+
+/** In the order the restaurant shows them, which is not by name. */
 const MENU: Record<string, Dish[]> = {
-  boissons: [
-    { description: "Yaourt, mangue", name: "lassi mangue", price: 500 },
-    { description: "Thé aux épices", name: "thé masala", price: 300 },
-  ],
-  desserts: [
-    {
-      description: "Lait à la rose, vermicelles, glace",
-      name: "falooda",
-      photo: "dessert/6",
-      price: 750,
-    },
-    {
-      description: "Beignets au lait, sirop à la rose",
-      name: "gulab jamun",
-      photo: "dessert/7",
-      price: 450,
-    },
-    {
-      description: "Gâteau de semoule aux noix de cajou",
-      name: "kessari",
-      photo: "dessert/8",
-      price: 450,
-      stockState: "out",
-    },
-  ],
   entrées: [
     {
       description: "Chausson de viande, petits pois et pommes de terre",
@@ -112,6 +107,21 @@ const MENU: Record<string, Dish[]> = {
       priceMax: 1500,
     },
   ],
+  spécialités: [
+    {
+      description: "Galette hachée, légumes, œuf et poulet",
+      name: "kottu roti",
+      photo: "main-courses/6",
+      price: 1400,
+    },
+    {
+      description: "Poulet frit et épicé",
+      name: "chicken 65",
+      photo: "specialties/1",
+      price: 900,
+    },
+    { description: "Pain naan à l'ail", name: "naan à l'ail", price: 350 },
+  ],
   "plats végétariens": [
     {
       description: "Cinq légumes en sauce, riz basmati",
@@ -126,13 +136,30 @@ const MENU: Record<string, Dish[]> = {
       price: 1100,
     },
   ],
-  spécialités: [
+  desserts: [
     {
-      description: "Galette hachée, légumes, œuf et poulet",
-      name: "kottu roti",
-      photo: "main-courses/6",
-      price: 1400,
+      description: "Lait à la rose, vermicelles, glace",
+      name: "falooda",
+      photo: "dessert/6",
+      price: 750,
     },
+    {
+      description: "Beignets au lait, sirop à la rose",
+      name: "gulab jamun",
+      photo: "dessert/7",
+      price: 450,
+    },
+    {
+      description: "Gâteau de semoule aux noix de cajou",
+      name: "kessari",
+      photo: "dessert/8",
+      price: 450,
+      stockState: "out",
+    },
+  ],
+  boissons: [
+    { description: "Yaourt, mangue", name: "lassi mangue", price: 500 },
+    { description: "Thé aux épices", name: "thé masala", price: 300 },
   ],
 };
 
@@ -269,6 +296,30 @@ const seller: Seller = {
   vatNumber: null,
 };
 
+const photosOf = (origin: string) =>
+  GALLERY.map(([photo, caption], index): Photo => {
+    const url = `${origin}/photos/${photo}.webp`;
+    return {
+      caption,
+      id: id(6, index),
+      urlLarge: url,
+      urlMedium: url,
+      urlThumb: url,
+    };
+  });
+
+/** What a store with nothing filled in answers. */
+const EMPTY = new Map<string, unknown>([
+  ["categories", []],
+  ["gallery", []],
+  ["legal", { privacy: null, seller: null, terms: null }],
+  ["locations", []],
+  ["products", []],
+]);
+
+/** Rechop refuses these without the language of the texts. */
+const TRANSLATED = new Set(["categories", "gallery", "legal", "products"]);
+
 const refused = (status: number, title: string) =>
   Response.json(
     { status, title },
@@ -283,12 +334,15 @@ export function startStub(port = 0) {
   };
 
   const answer = (path: string, query: URLSearchParams, origin: string) => {
+    if (state.empty) {
+      return EMPTY.get(path) ?? null;
+    }
     const skip = Number(query.get("skip") ?? 0);
     const page = <Item>(items: Item[]) =>
       items.slice(skip, skip + Number(query.get("take") ?? 25));
     switch (path) {
       case "products": {
-        const products = state.empty ? [] : catalogue(origin);
+        const products = catalogue(origin);
         return page(
           query.get("collection") === "signatures"
             ? products.filter(({ name }) => SIGNATURES.includes(name))
@@ -296,11 +350,13 @@ export function startStub(port = 0) {
         );
       }
       case "categories":
-        return state.empty ? [] : page(categories);
+        return page(categories);
+      case "gallery":
+        return photosOf(origin);
       case "locations":
-        return state.empty ? [] : [place];
+        return [place];
       case "legal":
-        return { seller: state.empty ? null : seller };
+        return { privacy: null, seller, terms: null };
       default:
         return null;
     }
@@ -314,10 +370,13 @@ export function startStub(port = 0) {
       }
       if (pathname.startsWith("/photos/")) {
         return new Response(
-          Bun.file(join(GALLERY, pathname.slice("/photos/".length)))
+          Bun.file(join(PHOTOS, pathname.slice("/photos/".length)))
         );
       }
       const [, stores, store, path = ""] = pathname.split("/");
+      if (TRANSLATED.has(path) && !searchParams.has("locale")) {
+        return refused(422, "Unprocessable Content");
+      }
       const body =
         stores === "stores" && store === STUB_STORE_ID
           ? answer(path, searchParams, origin)

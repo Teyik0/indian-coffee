@@ -47,19 +47,19 @@ Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
 
 ## Where things come from
 
-| On the site                              | Source                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| Menu, prices, photos of dishes, sold out | Rechop, products and categories                                                       |
-| Signatures on the home page              | Rechop, the first three products of the collection `signatures`                       |
-| Address, hours, closures                 | Rechop, the first location that publishes its hours                                   |
-| Legal notice, phone, email               | Rechop, the legal settings of the merchant                                            |
-| Texts, social links, fallback contact    | [src/content/site.ts](./src/content/site.ts)                                          |
-| Host named in the legal notice           | [src/app/legal/constants.ts](./src/app/legal/constants.ts)                            |
-| Gallery                                  | [src/content/gallery.ts](./src/content/gallery.ts), until Rechop serves one per store |
+| On the site                              | Source                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| Menu, prices, photos of dishes, sold out | Rechop, products and categories, in the order of the categories            |
+| Signatures on the home page              | Rechop, the first three products of the collection `signatures`            |
+| Address, hours, closures                 | Rechop, the first location that publishes its hours                        |
+| Legal notice, phone, email               | Rechop, the legal settings of the merchant                                 |
+| Texts, social links, fallback contact    | [src/content/site.ts](./src/content/site.ts)                               |
+| Host named in the legal notice           | [src/app/legal/constants.ts](./src/app/legal/constants.ts)                 |
+| Gallery, also previewed on the home page | Rechop, the gallery of the store: the caption of a photo is its `alt` text |
 
-To replace a photo of the gallery, put the file in `public/gallery` and change its line in `src/content/gallery.ts`.
+`public/gallery` only feeds the stand-in: the site does not read it.
 
-[src/lib/api.ts](./src/lib/api.ts) is the only module that calls Rechop. Its types come from the public OpenAPI document: `bun run rechop:types` writes them again.
+[src/lib/api.ts](./src/lib/api.ts) is the only module that calls Rechop. Its types come from the public OpenAPI document: `bun run rechop:types` writes them again. Until that API is open, start Rechop locally and give `openapi-typescript` its `/openapi/public`.
 
 ## Caching
 

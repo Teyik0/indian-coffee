@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Who sells in this shop: the business, its address, its contact and the mediator a customer can turn to. */
+        /** @description Who sells in this shop (the business, its address, its contact and the mediator a customer can turn to), its terms of sale and its privacy policy, in one of the shop's languages. Read it before checkout_cart: give the customer the terms, and send terms.id as termsId only once they said they accept them. */
         get: operations["get_legal"];
         put?: never;
         post?: never;
@@ -64,6 +64,23 @@ export interface paths {
         };
         /** @description List the places of this shop a customer can visit: name, address, weekly opening hours in the time zone of the place, the current and coming exceptions, such as holidays, and pickup, set where a customer can collect an order (within how many hours it is ready, and how). An exception replaces the weekly hours from startsOn to endsOn, both included, and empty ranges mean closed. Online orders stay open while a place is closed. */
         get: operations["list_locations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stores/{storeId}/gallery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The photos of the store, in the order to show them. */
+        get: operations["list_photos"];
         put?: never;
         post?: never;
         delete?: never;
@@ -164,7 +181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List the categories of the shop, to filter list_products by their ids. */
+        /** @description List the categories of the shop, in the order the merchant chose, to filter list_products by their ids. */
         get: operations["list_shop_categories"];
         put?: never;
         post?: never;
@@ -323,7 +340,9 @@ export interface operations {
     };
     get_legal: {
         parameters: {
-            query?: never;
+            query: {
+                locale: "ar" | "ca" | "da" | "de" | "el" | "en" | "es" | "eu" | "fi" | "fr" | "ga" | "hi" | "hu" | "hy" | "id" | "it" | "lt" | "nb" | "ne" | "nl" | "pt" | "ro" | "ru" | "sr" | "sv" | "ta" | "tr" | "yi";
+            };
             header?: never;
             path: {
                 storeId: string;
@@ -371,13 +390,40 @@ export interface operations {
                             /** @description The consumer mediator the merchant joined, whom a customer can turn to for free. */
                             mediator: {
                                 name: string;
-                                /** Format: url */
                                 url: string;
                             };
                             /** @description The unique identifier of the packaging scheme (REP emballages), such as FR123456_01ABCD. */
                             packagingId: ((string | null) | null) | null;
                             /** @description The SIREN of the business: 9 digits, without spaces. */
                             siren: string;
+                        } | null) | null) | null;
+                        /** @description The terms of sale in force in this language: checkout takes their id as termsId, once the customer accepted them. Null until the merchant publishes them: the store refuses checkout in this language until then. */
+                        terms: (({
+                            /** Format: uuid */
+                            id: string;
+                            /** @description Counted from 1 for each text and language. */
+                            version: number;
+                            /**
+                             * Format: date-time
+                             * @description When this version was published.
+                             */
+                            createdAt: string;
+                            /** @description Plain text: an empty line starts a new paragraph, and a line that starts with ## is a heading. */
+                            text: string;
+                        } | null) | null) | null;
+                        /** @description The privacy policy in force in this language. Null until the merchant publishes it: the store refuses checkout in this language until then. */
+                        privacy: (({
+                            /** Format: uuid */
+                            id: string;
+                            /** @description Counted from 1 for each text and language. */
+                            version: number;
+                            /**
+                             * Format: date-time
+                             * @description When this version was published.
+                             */
+                            createdAt: string;
+                            /** @description Plain text: an empty line starts a new paragraph, and a line that starts with ## is a heading. */
+                            text: string;
                         } | null) | null) | null;
                     };
                 };
@@ -431,7 +477,7 @@ export interface operations {
                             code: "ar" | "ca" | "da" | "de" | "el" | "en" | "es" | "eu" | "fi" | "fr" | "ga" | "hi" | "hu" | "hy" | "id" | "it" | "lt" | "nb" | "ne" | "nl" | "pt" | "ro" | "ru" | "sr" | "sv" | "ta" | "tr" | "yi";
                             isDefault: boolean;
                         }[];
-                        /** @description The countries the store ships to, each with its flat rate per order, whatever the number of parcels. Empty: the store ships nowhere, so it sells nothing. */
+                        /** @description The countries the store ships to, each with its flat rate per order, whatever the number of parcels, and its longest delivery time. Empty: the store ships nowhere, so it sells only to customers who collect their order. */
                         shipping: {
                             /**
                              * @description ISO 3166-1 alpha-2 code, such as FR or GB.
@@ -440,6 +486,8 @@ export interface operations {
                             country: "AD" | "AE" | "AF" | "AG" | "AI" | "AL" | "AM" | "AO" | "AQ" | "AR" | "AS" | "AT" | "AU" | "AW" | "AX" | "AZ" | "BA" | "BB" | "BD" | "BE" | "BF" | "BG" | "BH" | "BI" | "BJ" | "BL" | "BM" | "BN" | "BO" | "BQ" | "BR" | "BS" | "BT" | "BV" | "BW" | "BY" | "BZ" | "CA" | "CC" | "CD" | "CF" | "CG" | "CH" | "CI" | "CK" | "CL" | "CM" | "CN" | "CO" | "CR" | "CU" | "CV" | "CW" | "CX" | "CY" | "CZ" | "DE" | "DJ" | "DK" | "DM" | "DO" | "DZ" | "EC" | "EE" | "EG" | "EH" | "ER" | "ES" | "ET" | "FI" | "FJ" | "FK" | "FM" | "FO" | "FR" | "GA" | "GB" | "GD" | "GE" | "GF" | "GG" | "GH" | "GI" | "GL" | "GM" | "GN" | "GP" | "GQ" | "GR" | "GS" | "GT" | "GU" | "GW" | "GY" | "HK" | "HM" | "HN" | "HR" | "HT" | "HU" | "ID" | "IE" | "IL" | "IM" | "IN" | "IO" | "IQ" | "IR" | "IS" | "IT" | "JE" | "JM" | "JO" | "JP" | "KE" | "KG" | "KH" | "KI" | "KM" | "KN" | "KP" | "KR" | "KW" | "KY" | "KZ" | "LA" | "LB" | "LC" | "LI" | "LK" | "LR" | "LS" | "LT" | "LU" | "LV" | "LY" | "MA" | "MC" | "MD" | "ME" | "MF" | "MG" | "MH" | "MK" | "ML" | "MM" | "MN" | "MO" | "MP" | "MQ" | "MR" | "MS" | "MT" | "MU" | "MV" | "MW" | "MX" | "MY" | "MZ" | "NA" | "NC" | "NE" | "NF" | "NG" | "NI" | "NL" | "NO" | "NP" | "NR" | "NU" | "NZ" | "OM" | "PA" | "PE" | "PF" | "PG" | "PH" | "PK" | "PL" | "PM" | "PN" | "PR" | "PS" | "PT" | "PW" | "PY" | "QA" | "RE" | "RO" | "RS" | "RU" | "RW" | "SA" | "SB" | "SC" | "SD" | "SE" | "SG" | "SH" | "SI" | "SJ" | "SK" | "SL" | "SM" | "SN" | "SO" | "SR" | "SS" | "ST" | "SV" | "SX" | "SY" | "SZ" | "TC" | "TD" | "TF" | "TG" | "TH" | "TJ" | "TK" | "TL" | "TM" | "TN" | "TO" | "TR" | "TT" | "TV" | "TW" | "TZ" | "UA" | "UG" | "UM" | "US" | "UY" | "UZ" | "VA" | "VC" | "VE" | "VG" | "VI" | "VN" | "VU" | "WF" | "WS" | "YE" | "YT" | "ZA" | "ZM" | "ZW";
                             /** @description In the smallest unit of the store's currency, such as cents. */
                             amount: number;
+                            /** @description How long delivery takes at most, in calendar days from the order to the customer's door. Customers read it before they pay and in their confirmation email, and it binds the merchant. */
+                            maxDays: number;
                         }[];
                         /** @description The cart amount, after discounts, from which an automatic discount ships every order for free; null without one. */
                         freeShippingFrom: ((number | null) | null) | null;
@@ -566,6 +614,55 @@ export interface operations {
                             /** @description How to collect there, a floor or a doorbell: shown to customers as written in every language. */
                             instructions: ((string | null) | null) | null;
                         } | null) | null) | null;
+                    }[];
+                };
+            };
+            /** @description The call was refused. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        status: number;
+                        title: string;
+                        code?: string;
+                        detail?: string;
+                    };
+                };
+            };
+        };
+    };
+    list_photos: {
+        parameters: {
+            query: {
+                locale: "ar" | "ca" | "da" | "de" | "el" | "en" | "es" | "eu" | "fi" | "fr" | "ga" | "hi" | "hu" | "hy" | "id" | "it" | "lt" | "nb" | "ne" | "nl" | "pt" | "ro" | "ru" | "sr" | "sv" | "ta" | "tr" | "yi";
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response for status 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @description What the photo shows, in the language asked, to use as its alt text. Null when it has none: show the photo as decorative (an empty alt). */
+                        caption: ((string | null) | null) | null;
+                        /** Format: url */
+                        urlThumb: string;
+                        /** Format: url */
+                        urlMedium: string;
+                        /** Format: url */
+                        urlLarge: string;
                     }[];
                 };
             };
@@ -1606,6 +1703,8 @@ export interface operations {
                             country: "AD" | "AE" | "AF" | "AG" | "AI" | "AL" | "AM" | "AO" | "AQ" | "AR" | "AS" | "AT" | "AU" | "AW" | "AX" | "AZ" | "BA" | "BB" | "BD" | "BE" | "BF" | "BG" | "BH" | "BI" | "BJ" | "BL" | "BM" | "BN" | "BO" | "BQ" | "BR" | "BS" | "BT" | "BV" | "BW" | "BY" | "BZ" | "CA" | "CC" | "CD" | "CF" | "CG" | "CH" | "CI" | "CK" | "CL" | "CM" | "CN" | "CO" | "CR" | "CU" | "CV" | "CW" | "CX" | "CY" | "CZ" | "DE" | "DJ" | "DK" | "DM" | "DO" | "DZ" | "EC" | "EE" | "EG" | "EH" | "ER" | "ES" | "ET" | "FI" | "FJ" | "FK" | "FM" | "FO" | "FR" | "GA" | "GB" | "GD" | "GE" | "GF" | "GG" | "GH" | "GI" | "GL" | "GM" | "GN" | "GP" | "GQ" | "GR" | "GS" | "GT" | "GU" | "GW" | "GY" | "HK" | "HM" | "HN" | "HR" | "HT" | "HU" | "ID" | "IE" | "IL" | "IM" | "IN" | "IO" | "IQ" | "IR" | "IS" | "IT" | "JE" | "JM" | "JO" | "JP" | "KE" | "KG" | "KH" | "KI" | "KM" | "KN" | "KP" | "KR" | "KW" | "KY" | "KZ" | "LA" | "LB" | "LC" | "LI" | "LK" | "LR" | "LS" | "LT" | "LU" | "LV" | "LY" | "MA" | "MC" | "MD" | "ME" | "MF" | "MG" | "MH" | "MK" | "ML" | "MM" | "MN" | "MO" | "MP" | "MQ" | "MR" | "MS" | "MT" | "MU" | "MV" | "MW" | "MX" | "MY" | "MZ" | "NA" | "NC" | "NE" | "NF" | "NG" | "NI" | "NL" | "NO" | "NP" | "NR" | "NU" | "NZ" | "OM" | "PA" | "PE" | "PF" | "PG" | "PH" | "PK" | "PL" | "PM" | "PN" | "PR" | "PS" | "PT" | "PW" | "PY" | "QA" | "RE" | "RO" | "RS" | "RU" | "RW" | "SA" | "SB" | "SC" | "SD" | "SE" | "SG" | "SH" | "SI" | "SJ" | "SK" | "SL" | "SM" | "SN" | "SO" | "SR" | "SS" | "ST" | "SV" | "SX" | "SY" | "SZ" | "TC" | "TD" | "TF" | "TG" | "TH" | "TJ" | "TK" | "TL" | "TM" | "TN" | "TO" | "TR" | "TT" | "TV" | "TW" | "TZ" | "UA" | "UG" | "UM" | "US" | "UY" | "UZ" | "VA" | "VC" | "VE" | "VG" | "VI" | "VN" | "VU" | "WF" | "WS" | "YE" | "YT" | "ZA" | "ZM" | "ZW";
                             /** @description In the smallest unit of the store's currency, such as cents. */
                             amount: number;
+                            /** @description How long delivery takes at most, in calendar days from the order to the customer's door. Customers read it before they pay and in their confirmation email, and it binds the merchant. */
+                            maxDays: number;
                         } | null) | null) | null;
                         shippingAmount: number;
                         /** @description Where the customer can collect the cart for free instead of having it shipped; empty when the store offers no pickup. */

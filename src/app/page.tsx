@@ -6,12 +6,13 @@ import {
   SparklesIcon,
   UtensilsIcon,
 } from "lucide-react";
-import { MediaImage, publicImageSources } from "../components/image";
+import { GalleryPhoto } from "../components/gallery-photo";
+import { publicImageSources } from "../components/image";
 import { Section, SectionHeader } from "../components/section";
 import { buttonVariants } from "../components/ui/button";
-import { gallery } from "../content/gallery";
 import { site } from "../content/site";
-import { getSignatures } from "../lib/api";
+import type { GalleryPhoto as Photo } from "../lib/api";
+import { getGallery, getSignatures } from "../lib/api";
 import { pageHead } from "../lib/head";
 import { jsonLd, restaurantJsonLd } from "../lib/structured-data";
 import { cn } from "../lib/utils";
@@ -21,7 +22,13 @@ import { Visit } from "./components/visit";
 
 export const route = defineRoute("/")
   .config({ mode: "isr", revalidate: 60 })
-  .loader(async () => ({ signatures: await getSignatures() }))
+  .loader(async () => {
+    const [photos, signatures] = await Promise.all([
+      getGallery(),
+      getSignatures(),
+    ]);
+    return { photos: photos.slice(0, PREVIEWED_PHOTOS), signatures };
+  })
   .head(({ contact, place }) => ({
     ...pageHead({
       description:
@@ -33,13 +40,13 @@ export const route = defineRoute("/")
     }),
     scripts: [jsonLd(restaurantJsonLd(contact, place))],
   }))
-  .page(({ contact, place, signatures }) => (
+  .page(({ contact, photos, place, signatures }) => (
     <>
       <Hero place={place} />
       <Facts />
       <Story />
       <Signatures dishes={signatures} />
-      <Preview />
+      <Preview photos={photos} />
       <Visit phone={contact.phone} place={place} />
     </>
   ));
@@ -121,7 +128,10 @@ function Story() {
   );
 }
 
-function Preview() {
+function Preview({ photos }: { photos: Photo[] }) {
+  if (photos.length === 0) {
+    return null;
+  }
   return (
     <Section rhythm="loose">
       <SectionHeader
@@ -130,14 +140,14 @@ function Preview() {
         title="Un aperçu de notre table"
       />
       <div className="madras-gallery-grid grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-2">
-        {gallery.slice(0, PREVIEWED_PHOTOS).map((image, index) => (
-          <MediaImage
+        {photos.map((photo, index) => (
+          <GalleryPhoto
             className={`size-full rounded-xl ${
               index === 0 ? "md:col-span-2 md:row-span-2" : "aspect-square"
             }`}
-            key={image.src}
-            media={image}
-            sizes="(max-width: 768px) 50vw, 25vw"
+            key={photo.id}
+            photo={photo}
+            sizes={index === 0 ? "50vw" : "(max-width: 768px) 50vw, 25vw"}
           />
         ))}
       </div>

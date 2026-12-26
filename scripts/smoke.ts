@@ -46,13 +46,20 @@ async function visit(path: string, status = 200) {
 
 /** Text that each page has to show, most of it read in Rechop. */
 const PAGES: [path: string, ...texts: string[]][] = [
-  ["/", '"@type":"Restaurant"', "Butter chicken", "Orée du Bois"],
+  [
+    "/",
+    '"@type":"Restaurant"',
+    "Butter chicken",
+    "Orée du Bois",
+    "Thali végétarien",
+  ],
   ["/menu", "Samossa viande", '"lowPrice":"5.00"'],
   ["/menu/", "La carte"],
   ["/menu/entrees", "Gambas tandoori"],
   ["/menu/plats-vegetariens", "Thali"],
   ["/menu/menus", "Menu indian coffee"],
-  ["/galerie", "Salle du restaurant et son comptoir"],
+  ["/menu/specialites", "Chicken 65", "Naan à l’ail"],
+  ["/galerie", "Butter chicken et riz basmati", "Agrandir : photo 4"],
   ["/contact", "+33 1 00 00 00 00", "Orée du Bois", "11h00"],
   ["/legal", "Société d’exemple", "Médiateur d’exemple"],
   ["/privacy", "aucun cookie"],

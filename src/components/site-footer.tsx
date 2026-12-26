@@ -110,6 +110,7 @@ export function SiteFooter({
 
       <div className="relative flex flex-col justify-between gap-2 border-t border-paper/15 px-5 py-5 text-xs tracking-[0.12em] text-paper/60 uppercase sm:flex-row lg:px-8">
         <span>© {site.name}</span>
+        <span>Photos non contractuelles</span>
         <span>Savigny-le-Temple · Sri Lanka</span>
       </div>
     </footer>

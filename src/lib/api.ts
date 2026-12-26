@@ -20,6 +20,14 @@ export type Dish = Pick<
   "description" | "id" | "imgMedium" | "name" | "priceMax" | "priceMin"
 > & { soldOut: boolean };
 
+export interface GalleryPhoto {
+  /** Empty when the photo has no caption: it is then decorative. */
+  alt: string;
+  id: string;
+  large: string;
+  medium: string;
+}
+
 export interface MenuCategory {
   dishes: Dish[];
   id: string;
@@ -69,9 +77,12 @@ async function everyPage<Item>(
     : [...items, ...(await everyPage(page, skip + PAGE_SIZE))];
 }
 
-/** Rechop stores the names of dishes and categories in lowercase. */
-const capitalize = (name: string) =>
-  name.charAt(0).toLocaleUpperCase(LOCALE) + name.slice(1);
+/** Rechop stores names in lowercase, with straight apostrophes. */
+const displayName = (name: string) =>
+  (name.charAt(0).toLocaleUpperCase(LOCALE) + name.slice(1)).replaceAll(
+    "'",
+    "’"
+  );
 
 export const slugOf = (name: string) =>
   name
@@ -79,7 +90,8 @@ export const slugOf = (name: string) =>
     .replaceAll("œ", "oe")
     .normalize("NFD")
     .replaceAll(/\p{M}/gu, "")
-    .replaceAll(/[^a-z0-9]+/gu, "-");
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "");
 
 const dishOf = ({
   description,
@@ -93,13 +105,13 @@ const dishOf = ({
   description,
   id,
   imgMedium,
-  name: capitalize(name),
+  name: displayName(name),
   priceMax,
   priceMin,
   soldOut: stockState === "out",
 });
 
-/** The categories that hold a dish, in the order Rechop gives: by name. */
+/** The categories that hold a dish, in the order the restaurant gave them in Rechop. */
 export async function getMenu(): Promise<MenuCategory[]> {
   const [categories, products] = await Promise.all([
     everyPage((page) =>
@@ -128,7 +140,7 @@ export async function getMenu(): Promise<MenuCategory[]> {
   const menu = categories.map(({ id, name }) => ({
     dishes: products.filter(({ categoryId }) => categoryId === id).map(dishOf),
     id,
-    name: capitalize(name),
+    name: displayName(name),
     slug: slugOf(name),
   }));
   const setMenus = products
@@ -155,6 +167,21 @@ export async function getSignatures() {
   return products.map(dishOf);
 }
 
+/** The photos of the restaurant, in the order it gave them in Rechop. */
+export async function getGallery(): Promise<GalleryPhoto[]> {
+  const photos = await read(
+    client.GET("/stores/{storeId}/gallery", {
+      params: { path: store, query: { locale: LOCALE } },
+    })
+  );
+  return photos.map(({ caption, id, urlLarge, urlMedium }) => ({
+    alt: caption ?? "",
+    id,
+    large: urlLarge,
+    medium: urlMedium,
+  }));
+}
+
 /** The restaurant: the first location of the store that publishes its hours. */
 export async function getPlace(): Promise<Place | null> {
   const [place] = await read(
@@ -165,7 +192,9 @@ export async function getPlace(): Promise<Place | null> {
 
 export async function getSeller(): Promise<Seller | null> {
   const { seller } = await read(
-    client.GET("/stores/{storeId}/legal", { params: { path: store } })
+    client.GET("/stores/{storeId}/legal", {
+      params: { path: store, query: { locale: LOCALE } },
+    })
   );
   return seller;
 }

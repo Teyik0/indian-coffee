@@ -4,9 +4,8 @@ import { STUB_STORE_ID, startStub } from "../scripts/rechop-stub";
 const rechop = startStub();
 process.env.RECHOP_API_URL = rechop.url;
 process.env.RECHOP_STORE_ID = STUB_STORE_ID;
-const { getMenu, getPlace, getSeller, getSignatures, slugOf } = await import(
-  "../src/lib/api"
-);
+const { getGallery, getMenu, getPlace, getSeller, getSignatures, slugOf } =
+  await import("../src/lib/api");
 
 beforeEach(() => {
   rechop.state.down = false;
@@ -15,18 +14,19 @@ beforeEach(() => {
 
 afterAll(() => rechop.server.stop(true));
 
-test("the categories keep the addresses search engines know", async () => {
+test("the categories keep their order in Rechop and their known addresses", async () => {
   const menu = await getMenu();
   expect(menu.map(({ name, slug }) => [name, slug])).toEqual([
-    ["Boissons", "boissons"],
-    ["Desserts", "desserts"],
     ["Entrées", "entrees"],
     ["Plats", "plats"],
-    ["Plats végétariens", "plats-vegetariens"],
     ["Spécialités", "specialites"],
+    ["Plats végétariens", "plats-vegetariens"],
+    ["Desserts", "desserts"],
+    ["Boissons", "boissons"],
     ["Menus", "menus"],
   ]);
   expect(slugOf("bœuf & œufs")).toBe("boeuf-oeufs");
+  expect(slugOf("plats d'agneau st.")).toBe("plats-d-agneau-st");
 });
 
 test("dishes without a category are the set menus", async () => {
@@ -50,12 +50,31 @@ test("a dish keeps its prices, its photo and its stock", async () => {
   );
 });
 
+test("a name keeps its digits and takes a typographic apostrophe", async () => {
+  const names = (await getMenu())
+    .flatMap(({ dishes }) => dishes)
+    .map(({ name }) => name);
+  expect(names).toContain("Chicken 65");
+  expect(names).toContain("Naan à l’ail");
+});
+
+test("the gallery keeps its order, and a photo without caption is decorative", async () => {
+  const photos = await getGallery();
+  expect(photos).toHaveLength(14);
+  expect(photos[0]).toMatchObject({
+    alt: "Butter chicken et riz basmati",
+    large: `${rechop.url}/photos/specialties/2.webp`,
+  });
+  expect(photos[3]?.alt).toBe("");
+});
+
 test("the home page shows the signatures collection", async () => {
   expect(await getSignatures()).toHaveLength(3);
 });
 
 test("an empty store is an empty site, not an error", async () => {
   rechop.state.empty = true;
+  expect(await getGallery()).toEqual([]);
   expect(await getMenu()).toEqual([]);
   expect(await getPlace()).toBe(null);
   expect(await getSeller()).toBe(null);

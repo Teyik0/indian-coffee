@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MediaImage } from "../../../components/image";
+import { GalleryPhoto } from "../../../components/gallery-photo";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -16,11 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/ui/dialog";
-import type { GalleryImage } from "../../../content/gallery";
+import type { GalleryPhoto as Photo } from "../../../lib/api";
 
 const PAGE_SIZE = 12;
 
-export function Gallery({ images }: { images: GalleryImage[] }) {
+export function Gallery({ images }: { images: Photo[] }) {
   const [visiblePage, setVisiblePage] = useState(1);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -121,21 +121,25 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
             className={
               index % 7 === 0 ? "sm:col-span-2 sm:row-span-2" : undefined
             }
-            key={image.src}
+            key={image.id}
           >
             <button
-              aria-label={`Agrandir : ${image.alt}`}
+              aria-label={`Agrandir : ${image.alt || `photo ${index + 1}`}`}
               className="group block size-full overflow-hidden text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               data-index={index}
               onClick={openImage}
               type="button"
             >
-              <MediaImage
+              <GalleryPhoto
                 className={`size-full transition duration-500 group-hover:scale-[1.03] ${
                   index % 7 === 0 ? "aspect-square" : "aspect-4/3"
                 }`}
-                media={image}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                photo={image}
+                sizes={
+                  index % 7 === 0
+                    ? "(max-width: 640px) 50vw, (max-width: 1024px) 66vw, 50vw"
+                    : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                }
               />
             </button>
           </li>
@@ -151,16 +155,16 @@ export function Gallery({ images }: { images: GalleryImage[] }) {
       ) : null}
 
       <Dialog onOpenChange={closeViewer} open={selected !== null}>
-        <DialogContent className="max-w-5xl p-3" showCloseButton>
+        <DialogContent className="p-3 sm:max-w-5xl" showCloseButton>
           <DialogHeader className="sr-only">
-            <DialogTitle>{selected?.alt ?? "Photo Indian Coffee"}</DialogTitle>
+            <DialogTitle>{selected?.alt || "Photo Indian Coffee"}</DialogTitle>
             <DialogDescription>Galerie du restaurant</DialogDescription>
           </DialogHeader>
           {selected ? (
             <div className="relative">
-              <MediaImage
+              <GalleryPhoto
                 className="max-h-[80svh] w-full rounded-lg object-contain"
-                media={selected}
+                photo={selected}
                 priority
                 sizes="90vw"
               />
