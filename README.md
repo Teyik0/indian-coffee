@@ -60,7 +60,7 @@ Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
 
 `public/gallery` only feeds the stand-in: the site does not read it.
 
-[src/lib/api.ts](./src/lib/api.ts) is the only module that calls Rechop. Its types come from the public OpenAPI document: `bun run rechop:types` writes them again. Until that API is open, start Rechop locally and give `openapi-typescript` its `/openapi/public`.
+[src/lib/api.ts](./src/lib/api.ts) is the only module of the server that calls Rechop, with [`@rechop/sdk`](https://www.npmjs.com/package/@rechop/sdk), whose types come from Rechop itself.
 
 ## Caching
 

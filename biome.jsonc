@@ -6,12 +6,7 @@
     "./lint/elysia-type-builder.grit"
   ],
   "files": {
-    "includes": [
-      "!.furin",
-      "!furin-env.d.ts",
-      "!public",
-      "!src/lib/rechop-openapi.d.ts"
-    ]
+    "includes": ["!.furin", "!furin-env.d.ts", "!public"]
   },
   "assist": {
     "actions": {
@@ -60,7 +55,7 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "openapi-fetch": "Only src/lib/api.ts calls Rechop: add a function there."
+                  "@rechop/sdk": "Only src/lib/api.ts calls Rechop from the server: add a function there."
                 },
                 "patterns": [
                   {

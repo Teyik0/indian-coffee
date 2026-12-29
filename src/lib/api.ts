@@ -1,19 +1,11 @@
 import "@teyik0/furin/server-only";
-import createClient from "openapi-fetch";
+import type { Data, Problem, Route } from "@rechop/sdk";
+import { createRechop } from "@rechop/sdk";
 import { env } from "./env";
-import type { paths } from "./rechop-openapi";
 
-type Answer<Path extends keyof paths> = paths[Path] extends {
-  get: {
-    responses: { 200: { content: { "application/json": infer Body } } };
-  };
-}
-  ? Body
-  : never;
-
-type Product = Answer<"/stores/{storeId}/products">[number];
-export type Place = Answer<"/stores/{storeId}/locations">[number];
-export type Seller = NonNullable<Answer<"/stores/{storeId}/legal">["seller"]>;
+type Product = Data<"products">[number];
+export type Place = Data<"locations">[number];
+export type Seller = NonNullable<Data<"legal">["seller"]>;
 
 /** A dish as the list gives it: how many variants it has, but not which ones. */
 type ListedDish = Pick<
@@ -41,7 +33,6 @@ export interface MenuCategory<Item extends ListedDish = Dish> {
   slug: string;
 }
 
-const TIMEOUT_MS = 8000;
 const PAGE_SIZE = 100;
 const LOCALE = "fr";
 /** The handle of the Rechop collection shown on the home page. */
@@ -49,28 +40,25 @@ const SIGNATURES = "signatures";
 /** Packs have no category in Rechop: they are the set menus of the restaurant. */
 const SET_MENUS = { id: "menus", name: "Menus", slug: "menus" };
 
-const store = { storeId: env.RECHOP_STORE_ID };
-
-const client = createClient<paths>({
-  baseUrl: env.RECHOP_API_URL,
-  fetch: (request) =>
-    fetch(request, { signal: AbortSignal.timeout(TIMEOUT_MS) }),
+const rechop = createRechop({
+  apiUrl: env.RECHOP_API_URL,
+  storeId: env.RECHOP_STORE_ID,
 });
 
-async function read<Data>(
-  call: Promise<{
-    data?: Data;
-    error?: { code?: string; title: string };
-    response: Response;
-  }>
-) {
-  const { data, error, response } = await call;
-  if (data === undefined) {
-    throw new Error(
-      `Rechop answered ${response.status} ${error?.code ?? error?.title ?? ""} to ${response.url}`
-    );
+/** Throws on a refusal, so the cache keeps the last good page. */
+async function read<Answered>(
+  route: Route,
+  call: Promise<
+    { data: Answered; error: null } | { data: null; error: Problem }
+  >
+): Promise<NonNullable<Answered>> {
+  const answer = await call;
+  if (answer.data !== null && answer.data !== undefined) {
+    return answer.data;
   }
-  return data;
+  const { error } = answer;
+  const code = error && ("code" in error ? error.code : error.title);
+  throw new Error(`Rechop answered ${error?.status} ${code} to ${route}`);
 }
 
 async function everyPage<Item>(
@@ -133,9 +121,8 @@ async function withChoices(dish: ListedDish): Promise<Dish> {
     return { ...dish, choices: [] };
   }
   const product = await read(
-    client.GET("/stores/{storeId}/products/{id}", {
-      params: { path: { ...store, id: dish.id }, query: { locale: LOCALE } },
-    })
+    "product",
+    rechop.products.get(dish.id, { locale: LOCALE })
   );
   const choices =
     product.kind === "BUNDLE"
@@ -174,24 +161,16 @@ export async function getCategory(slug: string) {
 export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
   const [categories, products] = await Promise.all([
     everyPage((page) =>
-      read(
-        client.GET("/stores/{storeId}/categories", {
-          params: { path: store, query: { ...page, locale: LOCALE } },
-        })
-      )
+      read("categories", rechop.categories.list({ ...page, locale: LOCALE }))
     ),
     everyPage((page) =>
       read(
-        client.GET("/stores/{storeId}/products", {
-          params: {
-            path: store,
-            query: {
-              ...page,
-              locale: LOCALE,
-              sortBy: "createdAt",
-              sortDir: "asc",
-            },
-          },
+        "products",
+        rechop.products.list({
+          ...page,
+          locale: LOCALE,
+          sortBy: "createdAt",
+          sortDir: "asc",
         })
       )
     ),
@@ -216,23 +195,15 @@ export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
 
 export async function getSignatures() {
   const products = await read(
-    client.GET("/stores/{storeId}/products", {
-      params: {
-        path: store,
-        query: { collection: SIGNATURES, locale: LOCALE, take: 3 },
-      },
-    })
+    "products",
+    rechop.products.list({ collection: SIGNATURES, locale: LOCALE, take: 3 })
   );
   return Promise.all(products.map(dishOf).map(withChoices));
 }
 
 /** The photos of the restaurant, in the order it gave them in Rechop. */
 export async function getGallery(): Promise<GalleryPhoto[]> {
-  const photos = await read(
-    client.GET("/stores/{storeId}/gallery", {
-      params: { path: store, query: { locale: LOCALE } },
-    })
-  );
+  const photos = await read("gallery", rechop.gallery({ locale: LOCALE }));
   return photos.map(({ caption, id, urlLarge, urlMedium }) => ({
     alt: caption ?? "",
     id,
@@ -243,17 +214,11 @@ export async function getGallery(): Promise<GalleryPhoto[]> {
 
 /** The restaurant: the first location of the store that publishes its hours. */
 export async function getPlace(): Promise<Place | null> {
-  const [place] = await read(
-    client.GET("/stores/{storeId}/locations", { params: { path: store } })
-  );
+  const [place] = await read("locations", rechop.locations());
   return place ?? null;
 }
 
 export async function getSeller(): Promise<Seller | null> {
-  const { seller } = await read(
-    client.GET("/stores/{storeId}/legal", {
-      params: { path: store, query: { locale: LOCALE } },
-    })
-  );
+  const { seller } = await read("legal", rechop.legal({ locale: LOCALE }));
   return seller;
 }

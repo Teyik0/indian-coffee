@@ -1,24 +1,16 @@
 import { join } from "node:path";
+import type { Data } from "@rechop/sdk";
 import type { Place, Seller } from "../src/lib/api";
-import type { paths } from "../src/lib/rechop-openapi";
 
 /**
  * A stand-in for the public API of Rechop, for development and smoke tests.
- * Every answer is checked against the types generated from its OpenAPI.
+ * Every answer is checked against the types of `@rechop/sdk`.
  */
 
-type Answer<Path extends keyof paths> = paths[Path] extends {
-  get: {
-    responses: { 200: { content: { "application/json": infer Body } } };
-  };
-}
-  ? Body
-  : never;
-
-type Product = Answer<"/stores/{storeId}/products">[number];
-type ProductPage = Answer<"/stores/{storeId}/products/{id}">;
-type Category = Answer<"/stores/{storeId}/categories">[number];
-type Photo = Answer<"/stores/{storeId}/gallery">[number];
+type Product = Data<"products">[number];
+type ProductPage = Data<"product">;
+type Category = Data<"categories">[number];
+type Photo = Data<"gallery">[number];
 
 export const STUB_STORE_ID = "00000000-0000-4000-8000-000000000001";
 const PHOTOS = join(import.meta.dir, "../public/gallery");
@@ -202,9 +194,10 @@ const NO_IMAGE = "https://example.com/category.webp";
 const id = (group: number, index: number) =>
   `00000000-0000-4000-8000-${String(group * 1000 + index).padStart(12, "0")}`;
 
+/** Sent as JSON, where the SDK turns them back into dates. */
 const TIMES = {
-  createdAt: "2026-12-01T00:00:00.000Z",
-  updatedAt: "2026-12-01T00:00:00.000Z",
+  createdAt: new Date("2026-12-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-12-01T00:00:00.000Z"),
 };
 const names = Object.keys(MENU);
 
@@ -245,6 +238,7 @@ const productOf =
       imgMedium: img,
       kind: dish.kind ?? "SINGLE",
       name: dish.name,
+      perishable: true,
       pieces: dish.kind === "BUNDLE" ? 4 : null,
       priceMax: Math.max(
         dish.price,
@@ -287,6 +281,7 @@ function productPage(productId: string, origin: string): ProductPage | null {
     images: [],
     kind: "SINGLE",
     name: product.name,
+    perishable: true,
     priceMax: product.priceMax,
     priceMin: product.priceMin,
     slug: product.slug,

@@ -12,7 +12,6 @@
     "iup": "bun update --interactive --recursive",
     "prepare": "if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then lefthook install; fi",
     "rechop:stub": "bun scripts/rechop-stub.ts",
-    "rechop:types": "bunx openapi-typescript@7.13.0 https://api.rechop.app/openapi/public -o src/lib/rechop-openapi.d.ts",
     "smoke": "bun scripts/smoke.ts",
     "start": "./.furin/build/bun/server",
     "test": "bun test --isolate"
@@ -21,6 +20,7 @@
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/source-sans-3": "5.3.1",
+    "@rechop/sdk": "0.4.0",
     "@teyik0/furin": "0.9.0-alpha.18",
     "@vercel/functions": "3.10.1",
     "bun-plugin-tailwind": "0.1.2",
@@ -30,7 +30,6 @@
     "evlog": "2.39.0",
     "exact-mirror": "1.2.8",
     "lucide-react": "1.59.0",
-    "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.22.1",
