@@ -190,7 +190,7 @@ function DishRow({ dish }: { dish: Dish }) {
   return (
     <article
       className={cn(
-        "madras-menu-item print-break-avoid relative border-t border-border py-5",
+        "madras-menu-item print-break-avoid relative -mx-3 border-t border-border px-3 py-5",
         dish.soldOut && "opacity-70"
       )}
       data-preview-open={previewOpen}

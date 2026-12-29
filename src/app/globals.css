@@ -560,8 +560,9 @@
   transition: background-color 220ms ease;
 }
 
+/* Keyboard focus only: a click leaves the photo button focused, not lit. */
 .madras-menu-item:hover,
-.madras-menu-item:focus-within,
+.madras-menu-item:has(:focus-visible),
 .madras-menu-item[data-preview-open="true"] {
   background: rgb(227 110 61 / 6%);
 }
