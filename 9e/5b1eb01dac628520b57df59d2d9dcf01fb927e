@@ -1,0 +1,37 @@
+README.md
+  s_b7acaf3d47fb91::t_f3a76986421f37 63
+scripts/rechop-stub.ts
+  s_b7acaf3d47fb91::t_769980054cb94e 2,7,10-13
+  s_b7acaf3d47fb91::t_5c8a9f87dc0a27 197,199-200,241,284
+src/lib/api.ts
+  s_b7acaf3d47fb91::t_5b9e860e841608 57
+  s_b7acaf3d47fb91::t_1335cfd456e275 3,6-8,43-45,48,125,164,168-173,199,206,217,222
+  s_b7acaf3d47fb91::t_c221ef27ecbb07 51-53
+  s_b7acaf3d47fb91::t_a42347bc180d65 124,198
+  s_b7acaf3d47fb91::t_01e41e43f344e8 2,49-50,54,59-61
+  s_b7acaf3d47fb91::t_546b724d823bb3 55
+  s_b7acaf3d47fb91::t_a29eb5c4895943 56
+biome.jsonc
+  s_b7acaf3d47fb91::t_f3a76986421f37 58
+  s_b7acaf3d47fb91::t_c221ef27ecbb07 9
+package.json
+  s_b7acaf3d47fb91::t_8eda849e43b89f 23
+bun.lock
+  s_b7acaf3d47fb91::t_82a9e15c962654 11,360-361
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e5b1eb01dac628520b57df59d2d9dcf01fb927e",
+  "prompts": {},
+  "sessions": {
+    "s_b7acaf3d47fb91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8219ffa1-d41a-4d49-b587-33733bf6c709",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
