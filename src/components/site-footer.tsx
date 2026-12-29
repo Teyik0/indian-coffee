@@ -11,9 +11,12 @@ const socials = [
 
 export function SiteFooter({
   contact: { email, phone },
+  hasTerms,
   place,
 }: {
   contact: { email: string; phone: string };
+  /** Whether the merchant published terms of sale in Rechop. */
+  hasTerms: boolean;
   place: Place | null;
 }) {
   return (
@@ -105,6 +108,11 @@ export function SiteFooter({
           <Link className="hover:text-saffron" to="/privacy">
             Confidentialité
           </Link>
+          {hasTerms ? (
+            <Link className="hover:text-saffron" to="/conditions-de-vente">
+              Conditions de vente
+            </Link>
+          ) : null}
         </div>
       </div>
 

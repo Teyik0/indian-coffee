@@ -360,6 +360,28 @@ const seller: Seller = {
   vatNumber: null,
 };
 
+const profile: Data<"profile"> = {
+  contactEmail: null,
+  currency: "EUR",
+  freeShippingFrom: null,
+  id: STUB_STORE_ID,
+  locales: [{ code: "fr", isDefault: true }],
+  name: "Indian Coffee",
+  shipping: [],
+};
+
+/** What Rechop answers once the store takes orders: pickup and terms. */
+const terms: NonNullable<Data<"legal">["terms"]> = {
+  id: id(7, 1),
+  createdAt: new Date("2026-12-01T09:00:00Z"),
+  text: "## Objet\n\nCes conditions d’exemple encadrent la vente à emporter.",
+  version: 1,
+};
+const sellingPlace: Place = {
+  ...place,
+  pickup: { instructions: "Au comptoir.", readyMinutes: 30 },
+};
+
 const photosOf = (origin: string) =>
   GALLERY.map(([photo, caption], index): Photo => {
     const url = `${origin}/photos/${photo}.webp`;
@@ -391,10 +413,14 @@ const refused = (status: number, title: string) =>
   );
 
 export function startStub(port = 0) {
-  /** What a test changes to see the site without Rechop, or half filled in. */
-  const state: { down: boolean; empty: boolean } = {
+  /**
+   * What a test changes to see the site without Rechop, half filled in, or
+   * taking orders.
+   */
+  const state: { down: boolean; empty: boolean; selling: boolean } = {
     down: false,
     empty: false,
+    selling: false,
   };
 
   const answer = (
@@ -426,9 +452,11 @@ export function startStub(port = 0) {
       case "gallery":
         return photosOf(origin);
       case "locations":
-        return [place];
+        return [state.selling ? sellingPlace : place];
       case "legal":
-        return { privacy: null, seller, terms: null };
+        return { privacy: null, seller, terms: state.selling ? terms : null };
+      case "profile":
+        return profile;
       default:
         return null;
     }

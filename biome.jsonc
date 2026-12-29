@@ -55,7 +55,8 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "@rechop/sdk": "Only src/lib/api.ts calls Rechop from the server: add a function there."
+                  "@rechop/sdk": "Call Rechop from src/lib/api.ts on the server, and through src/lib/shop.ts in the browser.",
+                  "@rechop/sdk/react": "Take the hooks from src/lib/shop.ts."
                 },
                 "patterns": [
                   {
@@ -70,7 +71,7 @@
       }
     },
     {
-      "includes": ["src/lib/api.ts"],
+      "includes": ["src/lib/api.ts", "src/lib/shop.ts"],
       "linter": {
         "rules": {
           "style": { "noRestrictedImports": "off" }

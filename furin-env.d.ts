@@ -10,6 +10,18 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
+    "/commande/": {
+      kind: "page";
+      pattern: "/commande";
+      parent: typeof import("./src/app/layout").route;
+      pathParams: {};
+    };
+    "/conditions-de-vente/": {
+      kind: "page";
+      pattern: "/conditions-de-vente";
+      parent: typeof import("./src/app/layout").route;
+      pathParams: {};
+    };
     "/contact/": {
       kind: "page";
       pattern: "/contact";
@@ -40,6 +52,18 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/app/layout").route;
       pathParams: { slug: string };
     };
+    "/merci/": {
+      kind: "page";
+      pattern: "/merci";
+      parent: typeof import("./src/app/layout").route;
+      pathParams: {};
+    };
+    "/panier/": {
+      kind: "page";
+      pattern: "/panier";
+      parent: typeof import("./src/app/layout").route;
+      pathParams: {};
+    };
     "/privacy/": {
       kind: "page";
       pattern: "/privacy";
@@ -52,11 +76,15 @@ declare module "@teyik0/furin/routes" {
 declare module "@teyik0/furin/routes" {
   interface RouteMap {
     "/": typeof import("./src/app/page").route;
+    "/commande": typeof import("./src/app/commande/page").route;
+    "/conditions-de-vente": typeof import("./src/app/conditions-de-vente/page").route;
     "/contact": typeof import("./src/app/contact/page").route;
     "/galerie": typeof import("./src/app/galerie/page").route;
     "/legal": typeof import("./src/app/legal/page").route;
     "/menu": typeof import("./src/app/menu/page").route;
     "/menu/:slug": typeof import("./src/app/menu/[slug]/page").route;
+    "/merci": typeof import("./src/app/merci/page").route;
+    "/panier": typeof import("./src/app/panier/page").route;
     "/privacy": typeof import("./src/app/privacy/page").route;
   }
 }

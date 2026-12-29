@@ -64,6 +64,10 @@ const PAGES: [path: string, ...texts: string[]][] = [
   ["/contact", "+33 1 00 00 00 00", "Orée du Bois", "11h00"],
   ["/legal", "Société d’exemple", "Médiateur d’exemple"],
   ["/privacy", "aucun cookie"],
+  ["/conditions-de-vente", "ne vend pas en ligne"],
+  ["/panier", "La commande en ligne n’est pas ouverte", "noindex"],
+  ["/commande", "La commande en ligne n’est pas ouverte", "noindex"],
+  ["/merci", "noindex"],
   ["/sitemap.xml", "<urlset", "/menu/plats-vegetariens"],
   ["/robots.txt", "/sitemap.xml"],
 ];
@@ -78,6 +82,9 @@ try {
         assert.ok(html.includes(text), `${path} shows ${text}`);
       }
       assert.ok(!html.includes("<form"), `${path} has no form`);
+      // Rechop takes no order in the stub: nothing on the site offers one.
+      assert.ok(!html.includes('href="/panier"'), `${path} has no cart`);
+      assert.ok(!html.includes("Ajouter au panier"), `${path} sells nothing`);
     })
   );
 
@@ -98,7 +105,9 @@ try {
   const { html: outage } = await visit("/menu/desserts", 500);
   assert.ok(outage.includes("+33 (0)1 60 63 54 97"), "Phone during an outage");
 
-  console.log("Smoke passed: pages, known addresses, 404 and Rechop outage.");
+  console.log(
+    "Smoke passed: pages, order pages closed, known addresses, 404 and Rechop outage."
+  );
 } finally {
   site.kill("SIGKILL");
   await rechop.server.stop(true);

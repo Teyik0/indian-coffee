@@ -3,6 +3,7 @@ import { MenuIcon, PhoneIcon } from "lucide-react";
 import { useState } from "react";
 import { telHref } from "../lib/format";
 import { cn } from "../lib/utils";
+import { CartLink } from "./cart-link";
 import { Button, buttonVariants } from "./ui/button";
 import {
   Sheet,
@@ -95,11 +96,15 @@ function Navigation({ phone }: { phone: string }) {
         })}
       </nav>
 
-      <div className="hidden items-center gap-3 lg:flex">
-        <a className={buttonVariants()} href={telHref(phone)}>
+      <div className="ml-auto flex items-center gap-3 md:ml-0">
+        <a
+          className={cn(buttonVariants(), "hidden lg:inline-flex")}
+          href={telHref(phone)}
+        >
           <PhoneIcon data-icon="inline-start" />
           Appeler
         </a>
+        <CartLink />
       </div>
 
       <div className="md:hidden">

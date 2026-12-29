@@ -7,16 +7,22 @@ process.env.RECHOP_STORE_ID = STUB_STORE_ID;
 const {
   getCategory,
   getGallery,
+  getLegal,
   getMenu,
   getPlace,
+  getPlaces,
   getSeller,
   getSignatures,
+  legalTextOf,
+  orderingOf,
   slugOf,
 } = await import("../src/lib/api");
+const { legalBlocks } = await import("../src/lib/legal-text");
 
 beforeEach(() => {
   rechop.state.down = false;
   rechop.state.empty = false;
+  rechop.state.selling = false;
 });
 
 afterAll(() => rechop.server.stop(true));
@@ -114,4 +120,36 @@ test("an empty store is an empty site, not an error", async () => {
 test("an outage throws, so the cache keeps the last good page", () => {
   rechop.state.down = true;
   expect(getMenu()).rejects.toThrow("Rechop answered 503");
+});
+
+const orderingNow = async () => orderingOf(await getPlaces(), await getLegal());
+
+test("nothing orders until Rechop has a pickup place and terms of sale", async () => {
+  expect(await orderingNow()).toBeNull();
+  rechop.state.selling = true;
+  expect(await orderingNow()).toMatchObject({
+    place: { instructions: "Au comptoir.", name: "Indian Coffee" },
+    termsId: expect.any(String),
+  });
+});
+
+test("the terms of sale are read in Rechop, with their date in Paris", async () => {
+  expect(legalTextOf((await getLegal()).terms)).toBeNull();
+  rechop.state.selling = true;
+  expect(legalTextOf((await getLegal()).terms)).toMatchObject({
+    date: "1 décembre 2026",
+    version: 1,
+  });
+});
+
+test("a legal text is read as its headings and paragraphs, nothing else", () => {
+  expect(
+    legalBlocks("Préambule.\n## Prix\nEn euros.\n\nTTC.\n\n## Retrait")
+  ).toEqual([
+    { id: "0", kind: "paragraph", text: "Préambule." },
+    { id: "1", kind: "heading", text: "Prix" },
+    { id: "1:text", kind: "paragraph", text: "En euros." },
+    { id: "2", kind: "paragraph", text: "TTC." },
+    { id: "3", kind: "heading", text: "Retrait" },
+  ]);
 });

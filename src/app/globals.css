@@ -647,6 +647,11 @@
   border-radius: 0;
 }
 
+/* A dialog carries the theme through its portal, not the height of a page. */
+.maison-madras[data-slot="dialog-content"] {
+  min-height: 0;
+}
+
 .madras-hero::before {
   position: absolute;
   inset: 0;

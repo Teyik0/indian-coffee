@@ -13,9 +13,18 @@ type ListedDish = Pick<
   "description" | "id" | "imgMedium" | "name" | "priceMin" | "variantCount"
 > & { soldOut: boolean };
 
-/** `choices` is empty for a dish with a single price, which is `priceMin`. */
+/**
+ * `choices` is empty for a dish with a single price, which is `priceMin`.
+ * A choice `composed` on the spot is a set menu whose dishes the customer picks.
+ */
 export type Dish = ListedDish & {
-  choices: { id: string; label: string; price: number; soldOut: boolean }[];
+  choices: {
+    composed: boolean;
+    id: string;
+    label: string;
+    price: number;
+    soldOut: boolean;
+  }[];
 };
 
 export interface GalleryPhoto {
@@ -126,13 +135,15 @@ async function withChoices(dish: ListedDish): Promise<Dish> {
   );
   const choices =
     product.kind === "BUNDLE"
-      ? product.variants.map(({ fromPrice, id, name, stockState }) => ({
+      ? product.variants.map(({ choice, fromPrice, id, name, stockState }) => ({
+          composed: choice,
           id,
           label: displayName(name),
           price: fromPrice,
           soldOut: stockState === "out",
         }))
       : product.variants.map(({ attributeValues, id, price, stockState }) => ({
+          composed: false,
           id,
           label: choiceLabel(attributeValues.map(({ value }) => value)),
           price,
@@ -212,13 +223,71 @@ export async function getGallery(): Promise<GalleryPhoto[]> {
   }));
 }
 
+export const getPlaces = () => read("locations", rechop.locations());
+
 /** The restaurant: the first location of the store that publishes its hours. */
 export async function getPlace(): Promise<Place | null> {
-  const [place] = await read("locations", rechop.locations());
+  const [place] = await getPlaces();
   return place ?? null;
 }
 
-export async function getSeller(): Promise<Seller | null> {
-  const { seller } = await read("legal", rechop.legal({ locale: LOCALE }));
-  return seller;
+export type Legal = Data<"legal">;
+
+/** The legal notice, the terms of sale and the privacy policy of the merchant. */
+export const getLegal = () => read("legal", rechop.legal({ locale: LOCALE }));
+
+const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "long",
+  timeZone: "Europe/Paris",
+});
+
+/** A legal text ready for a page: its date is said, since a page is sent as JSON. */
+export const legalTextOf = (
+  text: Legal["terms"]
+): { date: string; id: string; text: string; version: number } | null =>
+  text && {
+    date: dateFormatter.format(text.createdAt),
+    id: text.id,
+    text: text.text,
+    version: text.version,
+  };
+
+export const getSeller = async (): Promise<Seller | null> =>
+  (await getLegal()).seller;
+
+export type Profile = Data<"profile">;
+
+export const getProfile = () => read("profile", rechop.store());
+
+/** What the browser needs to reach the store. None of it is a secret. */
+export interface ShopAddress {
+  apiUrl: string;
+  storeId: string;
+}
+
+export const shopAddress: ShopAddress = {
+  apiUrl: env.RECHOP_API_URL,
+  storeId: env.RECHOP_STORE_ID,
+};
+
+/** Where and under which terms a customer orders. */
+export interface Ordering {
+  place: Pick<Place, "address" | "id" | "name"> & {
+    instructions: string | null;
+    readyMinutes: number;
+  };
+  termsId: string;
+}
+
+/**
+ * Null until Rechop takes orders for this store: a location that hands them
+ * over, and terms of sale. Every button that orders shows from then on.
+ */
+export function orderingOf(places: Place[], { terms }: Legal): Ordering | null {
+  const place = places.find((candidate) => candidate.pickup !== null);
+  if (!(place?.pickup && terms)) {
+    return null;
+  }
+  const { address, id, name, pickup } = place;
+  return { place: { address, id, name, ...pickup }, termsId: terms.id };
 }

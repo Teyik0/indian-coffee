@@ -11,12 +11,15 @@ export function pageHead({
   description,
   image,
   path,
+  private: hidden = false,
   title,
   type = "website",
 }: {
   description: string;
   image: string;
   path: string;
+  /** A page of the order, which search engines leave out. */
+  private?: boolean;
   title: string;
   type?: string;
 }) {
@@ -41,6 +44,7 @@ export function pageHead({
       { content: title, name: "twitter:title" },
       { content: description, name: "twitter:description" },
       { content: imageUrl, name: "twitter:image" },
+      ...(hidden ? [{ content: "noindex", name: "robots" }] : []),
     ],
   };
 }

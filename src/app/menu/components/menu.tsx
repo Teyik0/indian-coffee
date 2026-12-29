@@ -13,6 +13,7 @@ import {
 import type { Dish, MenuCategory } from "../../../lib/api";
 import { formatPrice } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
+import { AddDish } from "./add-dish";
 
 const SPACES = /\s+/u;
 
@@ -224,6 +225,9 @@ function DishRow({ dish }: { dish: Dish }) {
         ) : null}
       </div>
       <DishChoices choices={dish.choices} dishName={dish.name} />
+      <div className="print-hidden relative z-10 mt-3 empty:hidden">
+        <AddDish dish={dish} />
+      </div>
       {dish.imgMedium ? (
         <>
           <button

@@ -2,7 +2,7 @@
 
 The website of [Indian Coffee](https://indiancoffee.fr), a restaurant in Savigny-le-Temple: its menu, its opening hours, its photos and how to reach it.
 
-The site has no API, no database and no form. The restaurant manages its menu and its hours in the dashboard of Rechop, and the site reads them in Rechop's public API.
+The site has no API and no database. The restaurant manages its menu, its hours and its orders in the dashboard of Rechop, and the site reads them in Rechop's public API. Customers can order ahead and collect at the restaurant, once Rechop takes orders for the store.
 
 ## Stack
 
@@ -57,10 +57,26 @@ Imports are relative; only the shadcn files use the `@/` alias their CLI writes.
 | Texts, social links, fallback contact    | [src/content/site.ts](./src/content/site.ts)                               |
 | Host named in the legal notice           | [src/app/legal/constants.ts](./src/app/legal/constants.ts)                 |
 | Gallery, also previewed on the home page | Rechop, the gallery of the store: the caption of a photo is its `alt` text |
+| Terms of sale, privacy policy            | Rechop, the legal texts of the store                                       |
+| Pickup place and times, prices of a cart | Rechop, asked from the browser                                             |
 
 `public/gallery` only feeds the stand-in: the site does not read it.
 
-[src/lib/api.ts](./src/lib/api.ts) is the only module of the server that calls Rechop, with [`@rechop/sdk`](https://www.npmjs.com/package/@rechop/sdk), whose types come from Rechop itself.
+[src/lib/api.ts](./src/lib/api.ts) is the only module of the server that calls Rechop, with [`@rechop/sdk`](https://www.npmjs.com/package/@rechop/sdk), whose types come from Rechop itself. In the browser, the cart, its prices and the order go through [src/lib/shop.ts](./src/lib/shop.ts), with the same SDK.
+
+## Ordering
+
+The site sells only while Rechop takes orders for the store: a location that offers pickup, and terms of sale. Until then, the menu has no button to order, the header no cart, and `/panier` and `/commande` give the phone number. Once both exist in Rechop, everything shows within a minute, with no change to the site.
+
+| Address                | What it does                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `/menu`                | adds a dish to the cart, with its choice when it has several                     |
+| `/panier`              | the cart, priced by Rechop, with a discount code                                 |
+| `/commande`            | a pickup time offered by Rechop, name, email, the terms, then Stripe             |
+| `/merci`               | where Stripe returns: it confirms the payment with Rechop, then empties the cart |
+| `/conditions-de-vente` | the terms of sale of Rechop                                                      |
+
+The cart lives in the browser's storage, so cached pages hold nothing about a customer. Prepared dishes give no right of withdrawal, so the site has no withdrawal form: mark every product perishable in Rechop, and the cart and the confirmation email say so.
 
 ## Caching
 
