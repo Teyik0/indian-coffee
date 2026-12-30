@@ -246,7 +246,6 @@ function Recap({ checkout }: { checkout: Flow }) {
             className="flex justify-between gap-4"
             key={
               line.giftOf ??
-              line.id ??
               `${line.variantId}:${JSON.stringify(line.selections)}`
             }
           >

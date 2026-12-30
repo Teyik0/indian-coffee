@@ -81,7 +81,6 @@ export function Cart({
             <CartLine
               key={
                 line.giftOf ??
-                line.id ??
                 `${line.variantId}:${JSON.stringify(line.selections)}`
               }
               line={line}

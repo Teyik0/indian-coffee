@@ -2,6 +2,7 @@ import "@teyik0/furin/server-only";
 import type { Data, Problem, Route } from "@rechop/sdk";
 import { createRechop } from "@rechop/sdk";
 import { env } from "./env";
+import { choiceLabel, displayName } from "./format";
 
 type Product = Data<"products">[number];
 export type Place = Data<"locations">[number];
@@ -66,8 +67,9 @@ async function read<Answered>(
     return answer.data;
   }
   const { error } = answer;
-  const code = error && ("code" in error ? error.code : error.title);
-  throw new Error(`Rechop answered ${error?.status} ${code} to ${route}`);
+  throw new Error(
+    `Rechop answered ${error?.status} ${error?.code} to ${route}`
+  );
 }
 
 async function everyPage<Item>(
@@ -79,13 +81,6 @@ async function everyPage<Item>(
     ? items
     : [...items, ...(await everyPage(page, skip + PAGE_SIZE))];
 }
-
-/** Rechop stores names in lowercase, with straight apostrophes. */
-const displayName = (name: string) =>
-  (name.charAt(0).toLocaleUpperCase(LOCALE) + name.slice(1)).replaceAll(
-    "'",
-    "’"
-  );
 
 export const slugOf = (name: string) =>
   name
@@ -113,16 +108,6 @@ const dishOf = ({
   soldOut: stockState === "out",
   variantCount,
 });
-
-const MEASURE = /^\d/u;
-
-/** Says « Rouge 25 cl » whatever the order of the attributes, and « 62,5 cl ». */
-const choiceLabel = (values: string[]) =>
-  displayName(
-    values
-      .toSorted((a, b) => Number(MEASURE.test(a)) - Number(MEASURE.test(b)))
-      .join(" ")
-  ).replaceAll(/(?<=\d)\.(?=\d)/gu, ",");
 
 /** Only the page of a product names its variants: read it when there are some. */
 async function withChoices(dish: ListedDish): Promise<Dish> {

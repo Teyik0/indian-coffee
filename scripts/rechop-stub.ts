@@ -364,8 +364,10 @@ const profile: Data<"profile"> = {
   contactEmail: null,
   currency: "EUR",
   freeShippingFrom: null,
+  googleSignIn: false,
   id: STUB_STORE_ID,
   locales: [{ code: "fr", isDefault: true }],
+  mcpUrl: null,
   name: "Indian Coffee",
   shipping: [],
 };
