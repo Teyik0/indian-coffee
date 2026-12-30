@@ -2,7 +2,7 @@
 
 The website of [Indian Coffee](https://indiancoffee.fr), a restaurant in Savigny-le-Temple: its menu, its opening hours, its photos and how to reach it.
 
-The site has no API and no database. The restaurant manages its menu, its hours and its orders in the dashboard of Rechop, and the site reads them in Rechop's public API. Customers can order ahead and collect at the restaurant, once Rechop takes orders for the store.
+The site has no database: everything lives in Rechop. The site reads the menu, the hours and the photos in Rechop's public API, and the team changes the menu and the gallery in a [back-office](#back-office) of its own, at `/admin`. Hours and orders stay in the dashboard of Rechop. Customers can order ahead and collect at the restaurant, once Rechop takes orders for the store.
 
 ## Stack
 
@@ -13,17 +13,20 @@ Bun, [Furin](https://www.npmjs.com/package/@teyik0/furin) and Elysia 2, React 19
 ```bash
 bun install
 cp .env.example .env
-bun run rechop:stub   # a stand-in for Rechop, prints the two variables to put in .env
+bun run rechop:stub   # a stand-in for Rechop, prints the variables to put in .env
 bun run dev           # http://localhost:3000
 ```
 
-| Variable          | Meaning                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `RECHOP_API_URL`  | The public API of Rechop. `https://api.rechop.app` by default.                      |
-| `RECHOP_STORE_ID` | The id of the store. Required: without it, neither the build nor the server starts. |
-| `PORT`            | `3000` by default.                                                                  |
-
-None of them is a secret.
+| Variable               | Meaning                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `RECHOP_API_URL`       | The public API of Rechop. `https://api.rechop.app` by default.                                   |
+| `RECHOP_STORE_ID`      | The id of the store. Required: without it, neither the build nor the server starts.              |
+| `SITE_URL`             | The address of the site, without a final slash. `https://indiancoffee.fr` by default.            |
+| `RECHOP_CLIENT_ID`     | The id Rechop gives to this site. Without it, `/admin` only says that the site is not connected. |
+| `RECHOP_CLIENT_SECRET` | **Secret.** Given by Rechop with the id.                                                         |
+| `SESSION_KEY`          | **Secret.** Encrypts the session cookie: `openssl rand -base64 32`.                              |
+| `RECHOP_ADMIN_API_URL` | Only for the stand-in.                                                                           |
+| `PORT`                 | `3000` by default.                                                                               |
 
 ## Layout
 
@@ -36,6 +39,11 @@ src/
     <route>/components/ # its larger pieces
     <route>/constants.ts
     globals.css
+  theme.css             # fonts and tokens shared with the back-office
+  admin/                # the back-office, a second Furin app mounted at /admin
+    (bureau)/           # its pages, behind the sign-in
+    connexion/          # the sign-in page
+    lib/                # session, routes and calls to Rechop
   components/           # shared by several routes
     ui/                 # shadcn
   content/              # texts and photos
@@ -77,6 +85,18 @@ The site sells only while Rechop takes orders for the store: a location that off
 | `/conditions-de-vente` | the terms of sale of Rechop                                                      |
 
 The cart lives in the browser's storage, so cached pages hold nothing about a customer. Prepared dishes give no right of withdrawal, so the site has no withdrawal form: mark every product perishable in Rechop, and the cart and the confirmation email say so.
+
+## Back-office
+
+At `/admin`, the team adds dishes and their choices, changes names, prices and photos, puts a dish online or back to draft, takes it off the menu, and manages the gallery. Members sign in with their Rechop account, and Rechop checks their rights on every change.
+
+To connect the site, once: in Rechop, _Réglages › Équipe_, connect a site with the return address `https://indiancoffee.fr/admin/callback` and the rights to change the menu and the gallery, then give the host `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET` and `SESSION_KEY`.
+
+- The tokens of Rechop stay in an encrypted `HttpOnly` cookie, limited to `/admin`. The browser never reads them: it calls the routes of [src/admin/lib/routes.ts](./src/admin/lib/routes.ts), which call Rechop with `@rechop/sdk/admin`.
+- Every change carries the version it was made on. When someone else changed the dish first, nothing is saved and the page offers to reload.
+- Photos are made smaller in the browser before they are sent, because Vercel refuses a request over 4.5 MB.
+- The public pages follow within one to two minutes.
+- New categories, new set menus and the order of the choices are managed in Rechop.
 
 ## Caching
 

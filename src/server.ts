@@ -1,6 +1,8 @@
 import { furin } from "@teyik0/furin";
 import { Elysia } from "elysia";
 import { initLogger } from "evlog";
+import { guard } from "./admin/lib/load";
+import { adminRoutes } from "./admin/lib/routes";
 import { site } from "./content/site";
 import { getCategories } from "./lib/api";
 
@@ -24,7 +26,17 @@ const app = new Elysia()
   })
   .get(
     "/robots.txt",
-    () => `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`
+    () =>
+      `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${site.url}/sitemap.xml\n`
+  )
+  .use(adminRoutes)
+  .use(
+    await furin({
+      beforeHandle: guard,
+      pagesDir: "./src/admin",
+      prefix: "/admin",
+      style: "nextjs",
+    })
   )
   .use(await furin({ style: "nextjs" }));
 

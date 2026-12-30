@@ -39,15 +39,24 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/ui/**"],
+      "includes": ["src/components/ui/**", "src/admin/components/ui/**"],
       "linter": { "enabled": false }
     },
     {
-      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+      "includes": [
+        "src/app/**/page.tsx",
+        "src/app/**/layout.tsx",
+        "src/admin/**/page.tsx",
+        "src/admin/**/layout.tsx"
+      ],
       "plugins": ["./lint/route-definition-first.grit"]
     },
     {
-      "includes": ["src/**", "!src/components/ui/**"],
+      "includes": [
+        "src/**",
+        "!src/components/ui/**",
+        "!src/admin/components/ui/**"
+      ],
       "linter": {
         "rules": {
           "style": {

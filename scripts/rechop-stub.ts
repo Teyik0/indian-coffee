@@ -1,9 +1,13 @@
 import { join } from "node:path";
 import type { Data } from "@rechop/sdk";
 import type { Place, Seller } from "../src/lib/api";
+import { createAdminStub } from "./rechop-admin-stub";
+import type { Shelf, ShelfDish } from "./stub-shelf";
+import { categoryAttributes, TIMES, uuid } from "./stub-shelf";
 
 /**
- * A stand-in for the public API of Rechop, for development and smoke tests.
+ * A stand-in for Rechop, for development and smoke tests: its public API, and
+ * under `/admin-api` the one of the back-office, over the same dishes.
  * Every answer is checked against the types of `@rechop/sdk`.
  */
 
@@ -191,14 +195,7 @@ const PACKS: Dish[] = [
 /** Unused by the site, which shows no photo of a category. */
 const NO_IMAGE = "https://example.com/category.webp";
 
-const id = (group: number, index: number) =>
-  `00000000-0000-4000-8000-${String(group * 1000 + index).padStart(12, "0")}`;
-
-/** Sent as JSON, where the SDK turns them back into dates. */
-const TIMES = {
-  createdAt: new Date("2026-12-01T00:00:00.000Z"),
-  updatedAt: new Date("2026-12-01T00:00:00.000Z"),
-};
+const id = uuid;
 const names = Object.keys(MENU);
 
 const categories = names.map(
@@ -222,59 +219,95 @@ const categories = names.map(
   })
 );
 
-const productOf =
-  (origin: string) =>
-  (
-    { categoryId, dish }: { categoryId: string | null; dish: Dish },
-    index: number
-  ): Product => {
-    const img = dish.photo ? `${origin}/photos/${dish.photo}.webp` : null;
-    return {
+/** The dishes and photos of one stand-in, which its back-office changes. */
+const newShelf = (): Shelf => ({
+  categories: names.map((name, index) => ({
+    attributes: categoryAttributes(
+      index,
+      (MENU[name] ?? []).flatMap(({ choices = [] }) =>
+        choices.map(([values]) => values)
+      )
+    ),
+    id: id(1, index),
+    name,
+    version: 1,
+  })),
+  dishes: [
+    ...names.flatMap((name, index) =>
+      (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
+    ),
+    ...PACKS.map((dish) => ({ categoryId: null, dish })),
+  ].map(
+    ({ categoryId, dish }, index): ShelfDish => ({
       categoryId,
-      ...TIMES,
+      choices: (dish.choices ?? [[[], dish.price] satisfies Choice]).map(
+        ([values, price, stock], position) => ({
+          id: id(9, index * 10 + position),
+          price,
+          stockState: stock ?? dish.stockState ?? "in",
+          values,
+        })
+      ),
       description: dish.description,
       id: id(2, index),
+      kind: dish.kind ?? "SINGLE",
+      name: dish.name,
+      photo: dish.photo ? `${dish.photo}.webp` : null,
+      status: "PUBLISHED",
+      stockState: dish.stockState ?? "in",
+      version: 1,
+    })
+  ),
+  gallery: GALLERY.map(([photo, caption], index) => ({
+    caption,
+    id: id(6, index),
+    photo: `${photo}.webp`,
+  })),
+  storeVersion: 1,
+  uploads: new Map(),
+});
+
+const productOf =
+  (origin: string) =>
+  (dish: ShelfDish): Product => {
+    const img = dish.photo && `${origin}/photos/${dish.photo}`;
+    const prices = dish.choices.map(({ price }) => price);
+    return {
+      ...TIMES,
+      categoryId: dish.categoryId,
+      description: dish.description,
+      id: dish.id,
       img,
       imgMedium: img,
-      kind: dish.kind ?? "SINGLE",
+      kind: dish.kind,
       name: dish.name,
       perishable: true,
       pieces: dish.kind === "BUNDLE" ? 4 : null,
-      priceMax: Math.max(
-        dish.price,
-        ...(dish.choices ?? []).map(([, price]) => price)
-      ),
-      priceMin: dish.price,
+      priceMax: Math.max(...prices),
+      priceMin: Math.min(...prices),
       slug: dish.name.replaceAll(" ", "-"),
       status: "PUBLISHED",
-      stockState: dish.stockState ?? "in",
-      variantCount: dish.choices?.length ?? 1,
+      stockState: dish.stockState,
+      variantCount: dish.choices.length,
     };
   };
 
-const DISHES = [
-  ...names.flatMap((name, index) =>
-    (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
-  ),
-  ...PACKS.map((dish) => ({ categoryId: null, dish })),
-];
-
-const catalogue = (origin: string) => DISHES.map(productOf(origin));
-
 /** The page of a single product, the only answer that names its variants. */
-function productPage(productId: string, origin: string): ProductPage | null {
-  const index = catalogue(origin).findIndex((entry) => entry.id === productId);
-  const { categoryId, dish } = DISHES[index] ?? {};
-  if (!(dish && categoryId)) {
+function productPage(
+  { dishes }: Shelf,
+  productId: string,
+  origin: string
+): ProductPage | null {
+  const dish = dishes.find((entry) => entry.id === productId);
+  if (!dish?.categoryId || dish.status !== "PUBLISHED") {
     return null;
   }
-  const product = productOf(origin)({ categoryId, dish }, index);
-  const choices: Choice[] = dish.choices ?? [[[], dish.price]];
+  const product = productOf(origin)(dish);
   return {
     ...TIMES,
     bundles: [],
-    category: { attributes: [], id: categoryId, name: "" },
-    categoryId,
+    category: { attributes: [], id: dish.categoryId, name: "" },
+    categoryId: dish.categoryId,
     collectionIds: [],
     description: product.description,
     id: product.id,
@@ -288,18 +321,18 @@ function productPage(productId: string, origin: string): ProductPage | null {
     status: product.status,
     stockState: product.stockState,
     variantCount: product.variantCount,
-    variants: choices.map(([values, price, stock], position) => ({
-      attributeValues: values.map((value, attribute) => ({
+    variants: dish.choices.map((choice) => ({
+      attributeValues: choice.values.map((value, attribute) => ({
         attributeId: id(7, attribute),
         id: id(8, attribute),
         value,
       })),
       currency: "EUR",
-      id: id(9, index * 10 + position),
+      id: choice.id,
       images: [],
-      price,
+      price: choice.price,
       sku: null,
-      stockState: stock ?? "in",
+      stockState: choice.stockState,
     })),
   };
 }
@@ -384,12 +417,12 @@ const sellingPlace: Place = {
   pickup: { instructions: "Au comptoir.", readyMinutes: 30 },
 };
 
-const photosOf = (origin: string) =>
-  GALLERY.map(([photo, caption], index): Photo => {
-    const url = `${origin}/photos/${photo}.webp`;
+const photosOf = ({ gallery }: Shelf, origin: string) =>
+  gallery.map(({ caption, id: photoId, photo }): Photo => {
+    const url = `${origin}/photos/${photo}`;
     return {
       caption,
-      id: id(6, index),
+      id: photoId,
       urlLarge: url,
       urlMedium: url,
       urlThumb: url,
@@ -414,6 +447,16 @@ const refused = (status: number, title: string) =>
     { headers: { "content-type": "application/problem+json" }, status }
   );
 
+const ADMIN_PATH = "/admin-api";
+
+/** What the back-office needs to sign in to the stand-in. No secret here. */
+export const stubBackOffice = (url: string) => ({
+  RECHOP_ADMIN_API_URL: `${url}${ADMIN_PATH}`,
+  RECHOP_CLIENT_ID: "stub-site",
+  RECHOP_CLIENT_SECRET: "stub-secret",
+  SESSION_KEY: Buffer.alloc(32, "indian-coffee").toString("base64"),
+});
+
 export function startStub(port = 0) {
   /**
    * What a test changes to see the site without Rechop, half filled in, or
@@ -424,6 +467,8 @@ export function startStub(port = 0) {
     empty: false,
     selling: false,
   };
+  const shelf = newShelf();
+  const admin = createAdminStub(shelf, STUB_STORE_ID);
 
   const answer = (
     path: string,
@@ -435,14 +480,16 @@ export function startStub(port = 0) {
       return EMPTY.get(path) ?? null;
     }
     if (productId) {
-      return path === "products" ? productPage(productId, origin) : null;
+      return path === "products" ? productPage(shelf, productId, origin) : null;
     }
     const skip = Number(query.get("skip") ?? 0);
     const page = <Item>(items: Item[]) =>
       items.slice(skip, skip + Number(query.get("take") ?? 25));
     switch (path) {
       case "products": {
-        const products = catalogue(origin);
+        const products = shelf.dishes
+          .filter(({ status }) => status === "PUBLISHED")
+          .map(productOf(origin));
         return page(
           query.get("collection") === "signatures"
             ? products.filter(({ name }) => SIGNATURES.includes(name))
@@ -452,7 +499,7 @@ export function startStub(port = 0) {
       case "categories":
         return page(categories);
       case "gallery":
-        return photosOf(origin);
+        return photosOf(shelf, origin);
       case "locations":
         return [state.selling ? sellingPlace : place];
       case "legal":
@@ -471,9 +518,13 @@ export function startStub(port = 0) {
         return refused(503, "Service Unavailable");
       }
       if (pathname.startsWith("/photos/")) {
+        const photo = pathname.slice("/photos/".length);
         return new Response(
-          Bun.file(join(PHOTOS, pathname.slice("/photos/".length)))
+          shelf.uploads.get(photo) ?? Bun.file(join(PHOTOS, photo))
         );
+      }
+      if (pathname.startsWith(ADMIN_PATH)) {
+        return admin.answer(request, pathname.slice(ADMIN_PATH.length));
       }
       const [, stores, store, path = "", productId] = pathname.split("/");
       if (TRANSLATED.has(path) && !searchParams.has("locale")) {
@@ -492,10 +543,26 @@ export function startStub(port = 0) {
     hostname: "127.0.0.1",
     port,
   });
-  return { server, state, url: `http://127.0.0.1:${server.port}` };
+  return {
+    admin,
+    server,
+    shelf,
+    state,
+    url: `http://127.0.0.1:${server.port}`,
+  };
 }
 
 if (import.meta.main) {
   const { url } = startStub(Number(process.env.STUB_PORT ?? 4010));
-  console.log(`RECHOP_API_URL=${url} RECHOP_STORE_ID=${STUB_STORE_ID}`);
+  const variables = {
+    RECHOP_API_URL: url,
+    RECHOP_STORE_ID: STUB_STORE_ID,
+    SITE_URL: "http://localhost:3000",
+    ...stubBackOffice(url),
+  };
+  console.log(
+    Object.entries(variables)
+      .map(([name, value]) => `${name}=${value}`)
+      .join("\n")
+  );
 }

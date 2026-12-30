@@ -1,0 +1,163 @@
+import { expect, test } from "bun:test";
+import { changesOf, draftOf, newDishOf } from "../src/admin/lib/draft";
+import { dishesIn, MENUS } from "../src/admin/lib/groups";
+import type { DishRow, DishSheet } from "../src/admin/lib/model";
+import { seal, unseal } from "../src/admin/lib/seal";
+import { parsePrice, priceField, storedName } from "../src/admin/lib/text";
+
+const badji: DishSheet = {
+  attributes: ["Type"],
+  choices: [
+    { id: "a", label: "Oignon", price: 500 },
+    { id: "b", label: "Aubergine", price: 750 },
+  ],
+  description: "Beignets",
+  id: "badji",
+  isMenu: false,
+  knownAttributes: ["Type"],
+  name: "Badji",
+  photo: null,
+  status: "PUBLISHED",
+  version: 4,
+};
+const single: DishSheet = {
+  ...badji,
+  attributes: [],
+  choices: [{ id: "a", label: "", price: 500 }],
+};
+
+test("a price is read as it is typed in France", () => {
+  expect(["12,90", "12.9", " 12 € ", "0"].map(parsePrice)).toEqual([
+    1290, 1290, 1200, 0,
+  ]);
+  expect(["", "douze", "-3", "12,905", "1 200"].map(parsePrice)).toEqual(
+    Array.from({ length: 5 }, () => null)
+  );
+  expect(priceField(1290)).toBe("12,90");
+});
+
+test("a name is stored as Rechop wants it", () => {
+  expect(storedName("  Naan à  l’Ail ")).toBe("naan à l'ail");
+  expect(storedName("Rouge 62,5 cl")).toBe("rouge 62.5 cl");
+});
+
+test("only what changed is sent", () => {
+  const draft = draftOf(badji);
+  expect(changesOf(badji, draft)).toEqual({
+    changes: { version: 4 },
+    problems: null,
+  });
+  expect(
+    changesOf(badji, {
+      ...draft,
+      prices: { a: "5,50", b: "7,50" },
+      status: "DRAFT",
+    })
+  ).toEqual({
+    changes: {
+      prices: [{ amount: 550, id: "a" }],
+      status: "DRAFT",
+      version: 4,
+    },
+    problems: null,
+  });
+});
+
+test("a removed choice needs no price", () => {
+  const { problems } = changesOf(badji, {
+    ...draftOf(badji),
+    prices: { a: "", b: "7,50" },
+    removed: ["a"],
+  });
+  expect(problems).toBeNull();
+});
+
+test("a wrong field is named, and nothing is sent", () => {
+  const { problems } = changesOf(badji, {
+    ...draftOf(badji),
+    added: [{ key: "k", price: "x", values: [""] }],
+    description: " ",
+    name: "b",
+    prices: { a: "", b: "7,50" },
+  });
+  expect(Object.keys(problems ?? {}).toSorted()).toEqual([
+    "description",
+    "name",
+    "price:a",
+    "price:k",
+    "values:k",
+  ]);
+});
+
+test("the first added choice asks for the name of the one already there", () => {
+  const draft = {
+    ...draftOf(single),
+    added: [{ key: "k", price: "9", values: ["Grand"] }],
+  };
+  expect(Object.keys(changesOf(single, draft).problems ?? {})).toEqual([
+    "current",
+  ]);
+  expect(changesOf(single, { ...draft, current: "Petit" })).toEqual({
+    changes: {
+      added: {
+        attributes: ["Type"],
+        choices: [{ amount: 900, values: ["Grand"] }],
+        current: ["Petit"],
+      },
+      version: 4,
+    },
+    problems: null,
+  });
+});
+
+test("a new dish needs every field", () => {
+  const empty = { categoryId: "", description: "", name: "", price: "" };
+  expect(Object.keys(newDishOf(empty).problems ?? {}).toSorted()).toEqual([
+    "category",
+    "description",
+    "name",
+    "price",
+  ]);
+});
+
+test("the table filters by group, status and name, without accents", () => {
+  const row: DishRow = {
+    categoryId: "plats",
+    choices: 1,
+    id: "1",
+    isMenu: false,
+    name: "Raïta",
+    photo: null,
+    priceMax: 500,
+    priceMin: 500,
+    status: "PUBLISHED",
+    version: 1,
+  };
+  const rows: DishRow[] = [
+    row,
+    { ...row, id: "2", name: "Thali", status: "DRAFT" },
+    { ...row, id: "3", name: "Rolls", status: "ARCHIVED" },
+    { ...row, categoryId: null, id: "4", isMenu: true, name: "Menu midi" },
+  ];
+  const ids = (view: Partial<Parameters<typeof dishesIn>[1]>) =>
+    dishesIn(rows, { filter: "EVERY", group: null, search: "", ...view }).map(
+      ({ id }) => id
+    );
+  expect(ids({})).toEqual(["1", "2"]);
+  expect(ids({ search: "RAITA" })).toEqual(["1"]);
+  expect(ids({ filter: "ARCHIVED" })).toEqual(["3"]);
+  expect(ids({ group: MENUS })).toEqual(["4"]);
+  expect(ids({ group: "desserts" })).toEqual([]);
+});
+
+test("a sealed cookie opens with its own key and name only", () => {
+  const key = Buffer.alloc(32, 1);
+  const sealed = seal(key, "session", { token: "t" });
+  expect(unseal<{ token: string }>(key, "session", sealed)).toEqual({
+    token: "t",
+  });
+  expect(unseal(key, "other", sealed)).toBeNull();
+  expect(unseal(Buffer.alloc(32, 2), "session", sealed)).toBeNull();
+  expect(unseal(key, "session", `A${sealed.slice(1)}`)).toBeNull();
+  expect(unseal(key, "session", "")).toBeNull();
+});

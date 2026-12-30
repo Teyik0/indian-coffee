@@ -1,0 +1,63 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../theme.css";
+
+@source "./";
+@source "../components/ui";
+
+:root {
+  --radius: 0.6rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.21 0.006 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.006 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.006 60);
+  --primary: oklch(0.77 0.155 73);
+  --primary-foreground: oklch(0.24 0.03 60);
+  --secondary: oklch(0.967 0.002 70);
+  --secondary-foreground: oklch(0.21 0.006 60);
+  --muted: oklch(0.967 0.002 70);
+  --muted-foreground: oklch(0.5 0.01 60);
+  --accent: oklch(0.96 0.003 70);
+  --accent-foreground: oklch(0.21 0.006 60);
+  --destructive: oklch(0.55 0.2 28);
+  --border: oklch(0.915 0.004 70);
+  --input: oklch(0.86 0.005 70);
+  --ring: oklch(0.62 0.13 68);
+  /* Only says that a dish is on the site. */
+  --leaf: oklch(0.55 0.13 150);
+  --sidebar: oklch(0.975 0.002 70);
+  --sidebar-foreground: oklch(0.27 0.006 60);
+  --sidebar-primary: oklch(0.77 0.155 73);
+  --sidebar-primary-foreground: oklch(0.24 0.03 60);
+  --sidebar-accent: oklch(0.945 0.045 80);
+  --sidebar-accent-foreground: oklch(0.24 0.03 60);
+  --sidebar-border: oklch(0.89 0.004 70);
+  --sidebar-ring: oklch(0.62 0.13 68);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

@@ -10,6 +10,30 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
+    "/admin/(bureau)": {
+      kind: "layout";
+      pattern: "/admin";
+      parent: typeof import("./src/admin/layout").route;
+      pathParams: {};
+    };
+    "/admin/(bureau)/": {
+      kind: "page";
+      pattern: "/admin";
+      parent: typeof import("./src/admin/(bureau)/layout").route;
+      pathParams: {};
+    };
+    "/admin/(bureau)/galerie/": {
+      kind: "page";
+      pattern: "/admin/galerie";
+      parent: typeof import("./src/admin/(bureau)/layout").route;
+      pathParams: {};
+    };
+    "/admin/connexion/": {
+      kind: "page";
+      pattern: "/admin/connexion";
+      parent: typeof import("./src/admin/layout").route;
+      pathParams: {};
+    };
     "/commande/": {
       kind: "page";
       pattern: "/commande";

@@ -1,0 +1,73 @@
+/** What the stand-in for Rechop holds, for its public API and its back-office. */
+
+export interface ShelfDish {
+  categoryId: string | null;
+  choices: {
+    id: string;
+    price: number;
+    stockState: "in" | "low" | "out";
+    /** One value per attribute, in the order of the category. */
+    values: string[];
+  }[];
+  description: string;
+  id: string;
+  kind: "BUNDLE" | "SINGLE";
+  name: string;
+  /** Under `/photos/`: a file of `public/gallery`, or an upload. */
+  photo: string | null;
+  status: "ARCHIVED" | "DRAFT" | "PUBLISHED";
+  stockState: "in" | "low" | "out";
+  version: number;
+}
+
+export interface ShelfAttribute {
+  id: string;
+  name: string;
+  values: { id: string; value: string }[];
+}
+
+export interface Shelf {
+  categories: {
+    attributes: ShelfAttribute[];
+    id: string;
+    name: string;
+    version: number;
+  }[];
+  dishes: ShelfDish[];
+  gallery: { caption: string | null; id: string; photo: string }[];
+  storeVersion: number;
+  uploads: Map<string, File>;
+}
+
+export const uuid = (group: number, index: number) =>
+  `00000000-0000-4000-8000-${String(group * 1000 + index).padStart(12, "0")}`;
+
+/** Sent as JSON, where the SDK turns them back into dates. */
+export const TIMES = {
+  createdAt: new Date("2026-12-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+};
+
+const ATTRIBUTES = ["type", "couleur"];
+
+/** The attributes of a category, from the values its dishes use. */
+export const categoryAttributes = (
+  category: number,
+  combinations: string[][]
+): ShelfAttribute[] =>
+  ATTRIBUTES.flatMap((name, position) => {
+    const values = new Set(
+      combinations.flatMap((combination) => combination[position] ?? [])
+    );
+    const base = category * 40 + position * 20;
+    return values.size === 0
+      ? []
+      : {
+          id: uuid(10, base),
+          name,
+          values: [...values].map((value, index) => ({
+            id: uuid(11, base + index),
+            value,
+          })),
+        };
+  });
