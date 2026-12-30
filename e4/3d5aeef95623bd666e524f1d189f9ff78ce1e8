@@ -1,0 +1,151 @@
+.env.example
+  s_b7acaf3d47fb91::t_3462eb2c39fd60 6-15
+README.md
+  s_b7acaf3d47fb91::t_2eae193448902d 5,16,20-29,42-46,89-100
+biome.jsonc
+  s_b7acaf3d47fb91::t_21afe314ce8ab1 42,46-51,55-59
+furin-env.d.ts
+  s_b7acaf3d47fb91::t_14eba3ec5ab650 13-36
+scripts/rechop-admin-stub.ts
+  s_b7acaf3d47fb91::t_0b3039f1cb9308 1-536
+scripts/rechop-stub.ts
+  s_b7acaf3d47fb91::t_59d7651403fc98 4-6,9-10,198,222-269,272-274,277,279,282,286-287,290-291,296-302,305,309-310,324-325,331,333,335,420-422,425,450-459,470-471,483,490-492,502,521,523,526-528,546-552,557-567
+scripts/smoke.ts
+  s_b7acaf3d47fb91::t_d188282a3af911 2,18-19,49-67,118,124-159,166
+scripts/stub-shelf.ts
+  s_b7acaf3d47fb91::t_e64a52208cf757 1-73
+src/admin/(bureau)/components/choice-fields.tsx
+  s_b7acaf3d47fb91::t_0cc1aa283ef93a 1-216
+src/admin/(bureau)/components/dish-editor.tsx
+  s_b7acaf3d47fb91::t_06ae4db558b43a 1-182
+src/admin/(bureau)/components/dish-table.tsx
+  s_b7acaf3d47fb91::t_01c630ca7202ae 1-264
+src/admin/(bureau)/components/menu-desk.tsx
+  s_b7acaf3d47fb91::t_9212ad0a702331 1-155
+src/admin/(bureau)/components/new-dish-sheet.tsx
+  s_b7acaf3d47fb91::t_45cf97a5113e87 1-154
+src/admin/(bureau)/components/retire-dialog.tsx
+  s_b7acaf3d47fb91::t_6850f6539f09d1 1-40
+src/admin/(bureau)/components/side-sheet.tsx
+  s_b7acaf3d47fb91::t_ecc15fe2f2812f 1-54
+src/admin/(bureau)/components/status-field.tsx
+  s_b7acaf3d47fb91::t_e1467a8362b904 1-49
+src/admin/(bureau)/galerie/components/caption-dialog.tsx
+  s_b7acaf3d47fb91::t_7144e8ee95c4b7 1-53
+src/admin/(bureau)/galerie/components/gallery-desk.tsx
+  s_b7acaf3d47fb91::t_39e5da36143fd6 1-209
+src/admin/(bureau)/galerie/components/photo-card.tsx
+  s_b7acaf3d47fb91::t_6904a2568e6584 1-86
+src/admin/(bureau)/galerie/components/remove-dialog.tsx
+  s_b7acaf3d47fb91::t_5b547faaa3e46c 1-38
+src/admin/(bureau)/galerie/page.tsx
+  s_b7acaf3d47fb91::t_9972427094fd8a 1-9
+src/admin/(bureau)/layout.tsx
+  s_b7acaf3d47fb91::t_511fba30e83923 1-21
+src/admin/(bureau)/page.tsx
+  s_b7acaf3d47fb91::t_6cd3028e4a6150 1-13
+src/admin/components/desk.tsx
+  s_b7acaf3d47fb91::t_14f0f335736bc6 1-58
+src/admin/components/field.tsx
+  s_b7acaf3d47fb91::t_ca6431b30c5153 1-46
+src/admin/components/file-button.tsx
+  s_b7acaf3d47fb91::t_ecff7b49ed2ccb 1-45
+src/admin/components/office-screens.tsx
+  s_b7acaf3d47fb91::t_2341766d85a210 1-47
+src/admin/components/office-sidebar.tsx
+  s_b7acaf3d47fb91::t_13412c7566450f 1-180
+src/admin/components/photo-field.tsx
+  s_b7acaf3d47fb91::t_8295edc2cb21be 1-63
+src/admin/components/refusal-alert.tsx
+  s_b7acaf3d47fb91::t_b5b03a7b10cc1c 1-38
+src/admin/components/ui/alert-dialog.tsx
+  s_b7acaf3d47fb91::t_b702444efd59e8 1-186
+src/admin/components/ui/alert.tsx
+  s_b7acaf3d47fb91::t_2e82328afcae7d 1-75
+src/admin/components/ui/breadcrumb.tsx
+  s_b7acaf3d47fb91::t_24a6407e1124ec 1-121
+src/admin/components/ui/dropdown-menu.tsx
+  s_b7acaf3d47fb91::t_be288da4f12146 1-271
+src/admin/components/ui/label.tsx
+  s_b7acaf3d47fb91::t_2b992a64cb482f 1-17
+src/admin/components/ui/separator.tsx
+  s_b7acaf3d47fb91::t_b753b469f2791c 1-24
+src/admin/components/ui/sidebar.tsx
+  s_b7acaf3d47fb91::t_1009da8edfe279 1-722
+src/admin/components/ui/skeleton.tsx
+  s_b7acaf3d47fb91::t_e60fa01906959a 1-13
+src/admin/components/ui/switch.tsx
+  s_b7acaf3d47fb91::t_f79598fdcd7f2c 1-31
+src/admin/components/ui/table.tsx
+  s_b7acaf3d47fb91::t_2860eecb8620c7 1-113
+src/admin/components/ui/tabs.tsx
+  s_b7acaf3d47fb91::t_da9003f189ce5c 1-79
+src/admin/components/ui/tooltip.tsx
+  s_b7acaf3d47fb91::t_4a2934b7399318 1-63
+src/admin/components/ui/use-mobile.ts
+  s_b7acaf3d47fb91::t_5cd95bb4628b0c 1-21
+src/admin/components/unavailable.tsx
+  s_b7acaf3d47fb91::t_4ff29104b5adcb 1-25
+src/admin/components/use-action.ts
+  s_b7acaf3d47fb91::t_bb8a64dca1f50f 1-25
+src/admin/connexion/page.tsx
+  s_b7acaf3d47fb91::t_412b465d8d757c 1-45
+src/admin/globals.css
+  s_b7acaf3d47fb91::t_e64b0cee462833 1-63
+src/admin/layout.tsx
+  s_b7acaf3d47fb91::t_f460e6c52b14b2 1-24
+src/admin/lib/addresses.ts
+  s_b7acaf3d47fb91::t_895970981b313f 1-9
+src/admin/lib/catalog.ts
+  s_b7acaf3d47fb91::t_8a74aea154af5d 1-466
+src/admin/lib/draft.ts
+  s_b7acaf3d47fb91::t_952bff016199d0 1-150
+src/admin/lib/groups.ts
+  s_b7acaf3d47fb91::t_7cd1481896a07a 1-34
+src/admin/lib/load.ts
+  s_b7acaf3d47fb91::t_9bc5c924d7a59e 1-50
+src/admin/lib/model.ts
+  s_b7acaf3d47fb91::t_24b70d333e4b64 1-75
+src/admin/lib/routes.ts
+  s_b7acaf3d47fb91::t_0da3175d637fa0 1-158
+src/admin/lib/schemas.ts
+  s_b7acaf3d47fb91::t_ff738b583c5a95 1-60
+src/admin/lib/seal.ts
+  s_b7acaf3d47fb91::t_43d9ec38320f65 1-45
+src/admin/lib/send.ts
+  s_b7acaf3d47fb91::t_e9e2e3439043e3 1-93
+src/admin/lib/session.ts
+  s_b7acaf3d47fb91::t_74f123555ae6f3 1-141
+src/admin/lib/shrink.ts
+  s_b7acaf3d47fb91::t_fa53080b236a12 1-38
+src/admin/lib/text.ts
+  s_b7acaf3d47fb91::t_d33a96b00fa7f0 1-28
+src/app/globals.css
+  s_b7acaf3d47fb91::t_20b7c6eadde3a9 4,7
+src/lib/env.ts
+  s_b7acaf3d47fb91::t_f24be3223e111c 4-7,13,18,21-40
+src/server.ts
+  s_b7acaf3d47fb91::t_92e47102ac2daa 4-5,29-39
+src/theme.css
+  s_b7acaf3d47fb91::t_889551881c026b 1-93
+tests/admin-draft.test.ts
+  s_b7acaf3d47fb91::t_b45d3cdf3737d0 1-163
+tests/admin.test.ts
+  s_b7acaf3d47fb91::t_282bd54d1f12b5 1-336
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e43d5aeef95623bd666e524f1d189f9ff78ce1e8",
+  "prompts": {},
+  "sessions": {
+    "s_b7acaf3d47fb91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8219ffa1-d41a-4d49-b587-33733bf6c709",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
