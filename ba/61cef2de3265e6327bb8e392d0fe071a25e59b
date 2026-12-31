@@ -1,0 +1,83 @@
+.env.example
+  s_770a29e491cec9::t_4c36dce35988d2 11
+README.md
+  s_770a29e491cec9::t_1be2cf80e6bd9d 5,91,93,98
+furin-env.d.ts
+  s_770a29e491cec9::t_35b8d80ae14dcb 31-36
+scripts/rechop-admin-stub.ts
+  s_770a29e491cec9::t_f95233f518e4db 2,8-10,431-503,510,588-600,617-618
+scripts/rechop-stub.ts
+  s_770a29e491cec9::t_9b93859dacf2cf 266-280,430,516
+scripts/smoke.ts
+  s_770a29e491cec9::t_3317402f488bd3 136
+scripts/stub-shelf.ts
+  s_770a29e491cec9::t_32a3b56469ef72 1-2,40-43
+src/admin/(bureau)/components/dish-editor.tsx
+  s_770a29e491cec9::t_6c843995043dea 11
+src/admin/(bureau)/components/new-dish-sheet.tsx
+  s_770a29e491cec9::t_2667a071de9c73 11
+src/admin/(bureau)/galerie/components/gallery-desk.tsx
+  s_770a29e491cec9::t_302c0e483051a6 9,206-209
+src/admin/(bureau)/horaires/components/exception-list.tsx
+  s_770a29e491cec9::t_01e7aca5042dc0 1-100
+src/admin/(bureau)/horaires/components/exception-sheet.tsx
+  s_770a29e491cec9::t_81b91de31deef7 1-160
+src/admin/(bureau)/horaires/components/hours-desk.tsx
+  s_770a29e491cec9::t_0a8499e651ac8b 1-127
+src/admin/(bureau)/horaires/components/missed-pickups.tsx
+  s_770a29e491cec9::t_078f00b3a82d1c 1-32
+src/admin/(bureau)/horaires/components/ranges-field.tsx
+  s_770a29e491cec9::t_b0121570e21273 1-105
+src/admin/(bureau)/horaires/components/week-form.tsx
+  s_770a29e491cec9::t_477a6e7bbff0ca 1-85
+src/admin/(bureau)/horaires/page.tsx
+  s_770a29e491cec9::t_0b026b9f45dcac 1-21
+src/admin/components/office-sidebar.tsx
+  s_770a29e491cec9::t_5311fee06d3e3a 4,12-18,52-55,152-162
+src/admin/components/remove-dialog.tsx
+  s_770a29e491cec9::t_1db4dfd08bdb9d 1,11,13,15,19,21-22,26,31-32
+src/admin/components/side-sheet.tsx
+  s_770a29e491cec9::t_f184f60ffd2819 3,11,14
+src/admin/components/unavailable.tsx
+  s_770a29e491cec9::t_dd814d116204dd 6,13
+src/admin/connexion/page.tsx
+  s_770a29e491cec9::t_d42c498f29b48c 29-30
+src/admin/lib/addresses.ts
+  s_770a29e491cec9::t_ae6fd46f4d87ed 8-9,11
+src/admin/lib/model.ts
+  s_770a29e491cec9::t_c76aaf3df20e4c 1-2,60-86,104-105
+src/admin/lib/opening-draft.ts
+  s_770a29e491cec9::t_080799d76a3aa3 1-212
+src/admin/lib/opening.ts
+  s_770a29e491cec9::t_8a16fab184d204 1-74
+src/admin/lib/routes.ts
+  s_770a29e491cec9::t_b0f0cf964586b1 17,23,152-160,169-170
+src/admin/lib/schemas.ts
+  s_770a29e491cec9::t_f32fdb16701f7d 4-11,68-113
+src/admin/lib/send.ts
+  s_770a29e491cec9::t_89e06ec2f06bc5 1-2,94-96
+src/admin/lib/session.ts
+  s_770a29e491cec9::t_ae278c6ebdfac7 41
+src/lib/opening-hours.ts
+  s_770a29e491cec9::t_26f1495f40c005 18,49-62
+tests/admin-opening.test.ts
+  s_770a29e491cec9::t_991c94339aa066 1-146
+tests/admin.test.ts
+  s_770a29e491cec9::t_23527c9ada6a45 2,8,13,16,29-30,83-85,92,99-114,354-461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba61cef2de3265e6327bb8e392d0fe071a25e59b",
+  "prompts": {},
+  "sessions": {
+    "s_770a29e491cec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e0a1c79-5d0d-44eb-b526-2b4d5c692808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
