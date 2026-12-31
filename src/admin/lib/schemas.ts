@@ -1,7 +1,14 @@
 import "@teyik0/furin/server-only";
 import type { UnwrapSchema } from "elysia";
 import { t } from "elysia";
-import { MAX_CAPTION, MAX_DESCRIPTION, MAX_NAME, MAX_PHOTOS } from "./model";
+import {
+  MAX_CAPTION,
+  MAX_DESCRIPTION,
+  MAX_NAME,
+  MAX_PHOTOS,
+  MAX_RANGES,
+  MAX_REASON,
+} from "./model";
 
 /** The bodies the routes of the back-office accept. */
 
@@ -58,3 +65,49 @@ export const captionChange = t.Object({
   caption: t.String({ maxLength: MAX_CAPTION }),
   version,
 });
+
+const day = t.String({ format: "date" });
+const ranges = t.Array(
+  t.Object({
+    closes: t.String({ pattern: "^(?:[01]\\d|2[0-3]):[0-5]\\d$|^24:00$" }),
+    opens: t.String({ pattern: "^(?:[01]\\d|2[0-3]):[0-5]\\d$" }),
+  }),
+  { maxItems: MAX_RANGES }
+);
+
+const exception = t.Object({
+  endsOn: day,
+  label: t.Union([t.String({ maxLength: MAX_REASON, minLength: 1 }), t.Null()]),
+  ranges,
+  startsOn: day,
+});
+export type NewException = UnwrapSchema<typeof exception>;
+
+/** The whole week, or the exceptions that changed. */
+export const openingChanges = t.Object({
+  exceptions: t.Optional(
+    t.Object({
+      create: t.Optional(t.Array(exception, { maxItems: 1 })),
+      delete: t.Optional(t.Array(id, { maxItems: 1 })),
+      update: t.Optional(
+        t.Array(t.Object({ ...exception.properties, id }), { maxItems: 1 })
+      ),
+    })
+  ),
+  hours: t.Optional(
+    t.Object({
+      timeZone: t.String({ maxLength: 64 }),
+      week: t.Object({
+        fri: ranges,
+        mon: ranges,
+        sat: ranges,
+        sun: ranges,
+        thu: ranges,
+        tue: ranges,
+        wed: ranges,
+      }),
+    })
+  ),
+  version,
+});
+export type OpeningChanges = UnwrapSchema<typeof openingChanges>;

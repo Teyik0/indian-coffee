@@ -14,11 +14,13 @@ import {
   removePhoto,
 } from "./catalog";
 import type { Refusal } from "./model";
+import { changeOpening } from "./opening";
 import {
   captionChange,
   dishChanges,
   galleryOrder,
   newDish,
+  openingChanges,
   statusChange,
 } from "./schemas";
 import {
@@ -147,6 +149,15 @@ const gallery = new Elysia({
       )
   );
 
+const hours = new Elysia({ name: "admin-hours", prefix: "/admin/api/horaires" })
+  // Changed whole or one exception at a time: Rechop checks them together.
+  .patch(
+    "/:id",
+    { body: openingChanges, params: byId },
+    ({ body, params, request }) =>
+      asMember(request, (rechop) => changeOpening(rechop, params.id, body))
+  );
+
 /** The sign-in with Rechop, and every change the pages of the back-office make. */
 export const adminRoutes = new Elysia({ name: "admin" })
   .get("/admin/entrer", startSignIn)
@@ -155,4 +166,5 @@ export const adminRoutes = new Elysia({ name: "admin" })
     isOurs(request) ? signOut() : new Response(null, { status: FORBIDDEN })
   )
   .use(dishes)
-  .use(gallery);
+  .use(gallery)
+  .use(hours);

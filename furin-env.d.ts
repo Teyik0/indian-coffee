@@ -28,6 +28,12 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/admin/(bureau)/layout").route;
       pathParams: {};
     };
+    "/admin/(bureau)/horaires/": {
+      kind: "page";
+      pattern: "/admin/horaires";
+      parent: typeof import("./src/admin/(bureau)/layout").route;
+      pathParams: {};
+    };
     "/admin/connexion/": {
       kind: "page";
       pattern: "/admin/connexion";

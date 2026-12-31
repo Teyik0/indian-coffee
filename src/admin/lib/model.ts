@@ -1,3 +1,5 @@
+import type { Range, Week } from "../../lib/opening-hours";
+
 /** What the server and the pages of the back-office share. No secret, no SDK. */
 
 export type Status = "ARCHIVED" | "DRAFT" | "PUBLISHED";
@@ -55,7 +57,33 @@ export interface Gallery {
   version: number;
 }
 
-/** Everything the back-office shows. */
+/** Days that replace the week, such as holidays. Closed when `ranges` is empty. */
+export interface Exception {
+  /** Included. */
+  endsOn: string;
+  id: string;
+  /** Shown to the customers. Empty for none. */
+  label: string;
+  ranges: Range[];
+  startsOn: string;
+}
+
+export interface Opening {
+  exceptions: Exception[];
+  /** The location in Rechop. */
+  id: string;
+  /** Paid orders to collect at a time the restaurant is now closed. */
+  missed: { at: string; number: number }[];
+  /** False until the restaurant has a week: the site then shows no hours. */
+  published: boolean;
+  timeZone: string;
+  /** The date at the restaurant. */
+  today: string;
+  version: number;
+  week: Week;
+}
+
+/** What every page of the back-office shows. */
 export interface Office {
   categories: Category[];
   dishes: DishRow[];
@@ -73,3 +101,5 @@ export const MAX_NAME = 100;
 export const MAX_DESCRIPTION = 5000;
 export const MAX_CAPTION = 200;
 export const MAX_PHOTOS = 100;
+export const MAX_RANGES = 3;
+export const MAX_REASON = 120;

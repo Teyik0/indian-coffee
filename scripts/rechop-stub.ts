@@ -263,6 +263,21 @@ const newShelf = (): Shelf => ({
     id: id(6, index),
     photo: `${photo}.webp`,
   })),
+  pickups: [
+    // Two Fridays at 12:30: a closure then leaves them without anyone to serve them.
+    {
+      number: 1042,
+      orderId: id(12, 1),
+      pickupAt: new Date("2027-02-05T11:30Z"),
+    },
+    {
+      number: 1047,
+      orderId: id(12, 2),
+      pickupAt: new Date("2027-02-12T11:30Z"),
+    },
+  ],
+  place: structuredClone(place),
+  placeVersion: 1,
   storeVersion: 1,
   uploads: new Map(),
 });
@@ -412,10 +427,7 @@ const terms: NonNullable<Data<"legal">["terms"]> = {
   text: "## Objet\n\nCes conditions d’exemple encadrent la vente à emporter.",
   version: 1,
 };
-const sellingPlace: Place = {
-  ...place,
-  pickup: { instructions: "Au comptoir.", readyMinutes: 30 },
-};
+const pickup = { instructions: "Au comptoir.", readyMinutes: 30 };
 
 const photosOf = ({ gallery }: Shelf, origin: string) =>
   gallery.map(({ caption, id: photoId, photo }): Photo => {
@@ -501,7 +513,7 @@ export function startStub(port = 0) {
       case "gallery":
         return photosOf(shelf, origin);
       case "locations":
-        return [state.selling ? sellingPlace : place];
+        return [state.selling ? { ...shelf.place, pickup } : shelf.place];
       case "legal":
         return { privacy: null, seller, terms: state.selling ? terms : null };
       case "profile":

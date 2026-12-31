@@ -6,6 +6,7 @@ import { cn } from "../../../../lib/utils";
 import { Desk } from "../../../components/desk";
 import { FileButton } from "../../../components/file-button";
 import { RefusalAlert } from "../../../components/refusal-alert";
+import { RemoveDialog } from "../../../components/remove-dialog";
 import { useAction } from "../../../components/use-action";
 import type { Gallery, GalleryPhoto } from "../../../lib/model";
 import { MAX_PHOTOS } from "../../../lib/model";
@@ -20,7 +21,6 @@ import {
 import { shrink } from "../../../lib/shrink";
 import { CaptionDialog } from "./caption-dialog";
 import { PhotoCard } from "./photo-card";
-import { RemoveDialog } from "./remove-dialog";
 
 /** The photo one place further, or one place back. */
 function moved(photos: GalleryPhoto[], from: number, to: number) {
@@ -203,7 +203,10 @@ export function GalleryDesk({ latest }: { latest: Gallery }) {
           setRemoving(null);
         }}
         open={removing !== null}
-      />
+        title="Supprimer cette photo ?"
+      >
+        Elle quitte la galerie du site. Il faudra la renvoyer pour la remettre.
+      </RemoveDialog>
     </Desk>
   );
 }

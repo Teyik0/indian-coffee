@@ -2,7 +2,7 @@
 
 The website of [Indian Coffee](https://indiancoffee.fr), a restaurant in Savigny-le-Temple: its menu, its opening hours, its photos and how to reach it.
 
-The site has no database: everything lives in Rechop. The site reads the menu, the hours and the photos in Rechop's public API, and the team changes the menu and the gallery in a [back-office](#back-office) of its own, at `/admin`. Hours and orders stay in the dashboard of Rechop. Customers can order ahead and collect at the restaurant, once Rechop takes orders for the store.
+The site has no database: everything lives in Rechop. The site reads the menu, the hours and the photos in Rechop's public API, and the team changes them in a [back-office](#back-office) of its own, at `/admin`. Orders stay in the dashboard of Rechop. Customers can order ahead and collect at the restaurant, once Rechop takes orders for the store.
 
 ## Stack
 
@@ -88,13 +88,14 @@ The cart lives in the browser's storage, so cached pages hold nothing about a cu
 
 ## Back-office
 
-At `/admin`, the team adds dishes and their choices, changes names, prices and photos, puts a dish online or back to draft, takes it off the menu, and manages the gallery. Members sign in with their Rechop account, and Rechop checks their rights on every change.
+At `/admin`, the team adds dishes and their choices, changes names, prices and photos, puts a dish online or back to draft, takes it off the menu, manages the gallery, and changes the opening hours and the closures. Members sign in with their Rechop account, and Rechop checks their rights on every change.
 
-To connect the site, once: in Rechop, _Réglages › Équipe_, connect a site with the return address `https://indiancoffee.fr/admin/callback` and the rights to change the menu and the gallery, then give the host `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET` and `SESSION_KEY`.
+To connect the site, once: in Rechop, _Réglages › Équipe_, connect a site with the return address `https://indiancoffee.fr/admin/callback` and three rights: change the menu, the gallery and the opening hours (`catalog:write`, `gallery:write`, `hours:write`). Rechop refuses the sign-in when one is missing, and a right is only given when the site is connected: to add one, delete the site there and connect it again. Then give the host `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET` and `SESSION_KEY`.
 
 - The tokens of Rechop stay in an encrypted `HttpOnly` cookie, limited to `/admin`. The browser never reads them: it calls the routes of [src/admin/lib/routes.ts](./src/admin/lib/routes.ts), which call Rechop with `@rechop/sdk/admin`.
 - Every change carries the version it was made on. When someone else changed the dish first, nothing is saved and the page offers to reload.
 - Photos are made smaller in the browser before they are sent, because Vercel refuses a request over 4.5 MB.
+- After a closure, the page lists the paid orders to collect while the restaurant is closed: Rechop neither moves them nor tells their customers.
 - The public pages follow within one to two minutes.
 - New categories, new set menus and the order of the choices are managed in Rechop.
 

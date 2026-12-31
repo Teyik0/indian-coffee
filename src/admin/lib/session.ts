@@ -38,7 +38,7 @@ const signIn: RechopSignIn | null =
     clientId: backOffice.RECHOP_CLIENT_ID,
     clientSecret: backOffice.RECHOP_CLIENT_SECRET,
     redirectUri: `${env.SITE_URL}/admin/callback`,
-    scopes: ["catalog:write", "gallery:write"],
+    scopes: ["catalog:write", "gallery:write", "hours:write"],
   });
 
 export const isConnected = signIn !== null;

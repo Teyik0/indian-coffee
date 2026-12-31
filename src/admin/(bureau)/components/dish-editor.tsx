@@ -8,6 +8,7 @@ import { Textarea } from "../../../components/ui/textarea";
 import { Field } from "../../components/field";
 import { PhotoField } from "../../components/photo-field";
 import { RefusalAlert } from "../../components/refusal-alert";
+import { SideSheet } from "../../components/side-sheet";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useAction } from "../../components/use-action";
 import type { Problems } from "../../lib/draft";
@@ -18,7 +19,6 @@ import type { Reply } from "../../lib/send";
 import { saveDish, saveStatus } from "../../lib/send";
 import { ChoiceFields } from "./choice-fields";
 import { RetireDialog } from "./retire-dialog";
-import { SideSheet } from "./side-sheet";
 import { StatusField } from "./status-field";
 
 interface Handlers {

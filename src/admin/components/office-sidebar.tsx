@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@teyik0/furin/link";
 import {
   ArrowUpRightIcon,
+  ClockIcon,
   ImagesIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -8,7 +9,13 @@ import {
   StoreIcon,
   UtensilsIcon,
 } from "lucide-react";
-import { GALLERY_HREF, GALLERY_PAGE, MENU_PAGE } from "../lib/addresses";
+import {
+  GALLERY_HREF,
+  GALLERY_PAGE,
+  HOURS_HREF,
+  HOURS_PAGE,
+  MENU_PAGE,
+} from "../lib/addresses";
 import { MENUS } from "../lib/groups";
 import type { Office } from "../lib/model";
 import {
@@ -42,8 +49,10 @@ export function OfficeSidebar({ office }: { office: Office | null }) {
   const { currentHref, search } = useRouter();
   const { setOpenMobile } = useSidebar();
   const onGallery = currentHref.startsWith(GALLERY_HREF);
-  const group = onGallery ? null : (search.categorie ?? null);
-  const onMenu = !onGallery && group !== MENUS;
+  const onHours = currentHref.startsWith(HOURS_HREF);
+  const elsewhere = onGallery || onHours;
+  const group = elsewhere ? null : (search.categorie ?? null);
+  const onMenu = !elsewhere && group !== MENUS;
   const carried = (office?.dishes ?? []).filter(
     ({ status }) => status !== "ARCHIVED"
   );
@@ -139,6 +148,17 @@ export function OfficeSidebar({ office }: { office: Office | null }) {
                 <SidebarMenuBadge>
                   {office?.gallery.photos.length ?? 0}
                 </SidebarMenuBadge>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={onHours}
+                  onClick={close}
+                  render={<Link to={HOURS_PAGE} />}
+                  tooltip="Horaires"
+                >
+                  <ClockIcon />
+                  <span>Horaires</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>

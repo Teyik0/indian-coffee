@@ -133,6 +133,7 @@ try {
     [
       ["/admin", "Samossa viande"],
       ["/admin/galerie", "Butter chicken et riz basmati"],
+      ["/admin/horaires", "Jour de l’An"],
     ].map(async ([path = "", text = ""]) => {
       const page = await fetch(`${origin}${path}`, { headers: { cookie } });
       assert.ok((await page.text()).includes(text), `${path} shows ${text}`);

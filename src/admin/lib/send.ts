@@ -1,5 +1,5 @@
-import type { DishSheet, Gallery, Refusal, Status } from "./model";
-import type { DishChanges, NewDish } from "./schemas";
+import type { DishSheet, Gallery, Opening, Refusal, Status } from "./model";
+import type { DishChanges, NewDish, OpeningChanges } from "./schemas";
 
 /** What the pages ask the routes of the back-office. It never throws. */
 
@@ -91,3 +91,6 @@ export const captionPhoto = (id: string, caption: string, version: number) =>
 
 export const removePhoto = (id: string, version: number) =>
   send<Gallery>("DELETE", `/galerie/${id}?version=${version}`);
+
+export const saveOpening = (id: string, changes: OpeningChanges) =>
+  send<Opening>("PATCH", `/horaires/${id}`, changes);

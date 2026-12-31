@@ -1,12 +1,13 @@
 import type { Body, Data } from "@rechop/sdk/admin";
+import { localNow, rangesOn } from "../src/lib/opening-hours";
 import type { Shelf, ShelfDish } from "./stub-shelf";
 import { TIMES } from "./stub-shelf";
 
 /**
  * A stand-in for the API a connected site changes Rechop through: the sign-in,
- * the dishes, the attributes of a category and the gallery. It refuses what
- * Rechop refuses: a stale version, a wrong token, photos out of sequence, two
- * choices with the same values.
+ * the dishes, the attributes of a category, the gallery and the opening hours.
+ * It refuses what Rechop refuses: a stale version, a wrong token, photos out of
+ * sequence, two choices with the same values, two closures on the same day.
  */
 
 /** 10 %, in hundredths of a percent. */
@@ -427,13 +428,86 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     return Response.json(store(origin));
   }
 
+  function location(): Data<"location"> {
+    const { address, exceptions, hours, id, name, pickup } = shelf.place;
+    return {
+      ...TIMES,
+      address: address && { ...address, country: "FR" },
+      exceptions,
+      holdsStock: false,
+      hours,
+      id,
+      missedPickups: shelf.pickups
+        .filter(({ pickupAt }) => {
+          const { date, time } = localNow(hours.timeZone, pickupAt);
+          return !rangesOn(shelf.place, date).some(
+            ({ closes, opens }) => opens <= time && time < closes
+          );
+        })
+        .map((order) => ({ ...order, timeZone: hours.timeZone })),
+      name,
+      pickup,
+      stores: [storeId],
+      version: shelf.placeVersion,
+    };
+  }
+
+  function changePlace({
+    exceptions: { create = [], delete: removed = [], update = [] } = {},
+    hours,
+    ...others
+  }: Body<"locationUpdate">): Response {
+    if (Object.keys(others).length > 0) {
+      return refused(403, "INSUFFICIENT_SCOPE");
+    }
+    const { date: today } = localNow(shelf.place.hours.timeZone, new Date());
+    const known = new Set(shelf.place.exceptions.map(({ id }) => id));
+    const gone = [...removed, ...update.map(({ id }) => id)].some(
+      (id) => !known.has(id)
+    );
+    const past = create.some(({ endsOn }) => endsOn < today);
+    if (gone || past) {
+      const code = gone ? "EXCEPTION_NOT_FOUND" : "EXCEPTION_PAST";
+      return refused(422, "PATCH_REJECTED", {
+        details: { problems: [{ code, detail: "" }] },
+      });
+    }
+    const next = [
+      ...shelf.place.exceptions
+        .filter(({ id }) => !removed.includes(id))
+        .map((entry) => ({
+          ...entry,
+          ...update.find(({ id }) => id === entry.id),
+        })),
+      ...create.map((entry) => ({ label: null, ...entry, id: newId() })),
+    ].toSorted((a, b) => a.startsOn.localeCompare(b.startsOn));
+    if (next.some(({ endsOn, startsOn }) => endsOn < startsOn)) {
+      return refused(422, "EXCEPTION_DATES");
+    }
+    if (
+      next.some(
+        ({ startsOn }, index) =>
+          index > 0 && startsOn <= (next[index - 1]?.endsOn ?? "")
+      )
+    ) {
+      return refused(409, "EXCEPTIONS_OVERLAP");
+    }
+    shelf.place = {
+      ...shelf.place,
+      exceptions: next,
+      hours: hours ?? shelf.place.hours,
+    };
+    shelf.placeVersion += 1;
+    return Response.json(location());
+  }
+
   function tokens() {
     issued += 1;
     return Response.json({
       access_token: `${ACCESS}${issued}`,
       expires_in: state.lifetime,
       refresh_token: `${REFRESH}${issued}`,
-      scope: "openid offline_access catalog:write gallery:write",
+      scope: "openid offline_access catalog:write gallery:write hours:write",
       token_type: "Bearer",
     });
   }
@@ -511,6 +585,19 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
       : Response.json(store(origin));
   }
 
+  async function locations(request: Request, id: string | undefined) {
+    if (!id) {
+      return Response.json([location()]);
+    }
+    if (id !== shelf.place.id) {
+      return refused(404, "LOCATION_NOT_FOUND");
+    }
+    return request.method === "PATCH"
+      ? (stale(request, shelf.placeVersion) ??
+          changePlace(await bodyOf(request)))
+      : Response.json(location());
+  }
+
   async function answer(request: Request, path: string): Promise<Response> {
     if (path.startsWith("/auth/oauth2/")) {
       return signIn(request, path);
@@ -527,6 +614,8 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         return await categories(request, id);
       case "stores":
         return await stores(request);
+      case "locations":
+        return await locations(request, id);
       default:
         return refused(404, "NOT_FOUND");
     }

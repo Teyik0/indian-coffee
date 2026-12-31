@@ -1,16 +1,19 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
+import type { RechopAdmin } from "@rechop/sdk/admin";
 import {
   STUB_STORE_ID,
   startStub,
   stubBackOffice,
 } from "../scripts/rechop-stub";
+import type { Result } from "../src/admin/lib/catalog";
 import type {
   DishSheet,
   Gallery,
   Office,
+  Opening,
   Refusal,
 } from "../src/admin/lib/model";
-import type { DishChanges } from "../src/admin/lib/schemas";
+import type { DishChanges, OpeningChanges } from "../src/admin/lib/schemas";
 
 const SITE = "https://site.example";
 const rechop = startStub();
@@ -23,7 +26,8 @@ Object.assign(process.env, {
 const { adminRoutes } = await import("../src/admin/lib/routes");
 const { readOffice } = await import("../src/admin/lib/catalog");
 const { sessionOf } = await import("../src/admin/lib/session");
-const { getMenu } = await import("../src/lib/api");
+const { readOpening } = await import("../src/admin/lib/opening");
+const { getMenu, getPlace } = await import("../src/lib/api");
 
 const PHOTO = new File(["a photo"], "plat.jpg", { type: "image/jpeg" });
 
@@ -76,19 +80,37 @@ function form(fields: Record<string, File | object>) {
   return body;
 }
 
-async function office(): Promise<Office> {
+async function asMember<Value>(
+  read: (rechop: RechopAdmin) => Promise<Result<Value>>
+): Promise<NonNullable<Value>> {
   const session = await sessionOf(
     new Request(SITE, { headers: { cookie: signedIn } })
   );
   if (session.state !== "open") {
     throw new Error(session.state);
   }
-  const { data } = await readOffice(session.rechop);
+  const { data } = await read(session.rechop);
   if (!data) {
     throw new Error("Rechop refused");
   }
   return data;
 }
+
+const office = (): Promise<Office> => asMember(readOffice);
+const opening = (): Promise<Opening> => asMember(readOpening);
+
+const changeHours = (
+  { id }: Opening,
+  changes: OpeningChanges,
+  cookie = signedIn
+) => send<Opening & Refusal>("PATCH", `/horaires/${id}`, changes, cookie);
+
+const closure = (startsOn: string, endsOn = startsOn) => ({
+  endsOn,
+  label: "Travaux",
+  ranges: [],
+  startsOn,
+});
 
 async function dishNamed(name: string) {
   const { dishes } = await office();
@@ -327,6 +349,114 @@ test("the gallery takes, moves, captions and drops a photo", async () => {
     `/galerie/${last}?version=${silent.version}`
   );
   expect(answer.photos).toEqual(before.photos);
+});
+
+test("the week is replaced whole, and the site shows the new one", async () => {
+  const before = await opening();
+  const week = {
+    ...before.week,
+    mon: [],
+    tue: [
+      { closes: "14:30", opens: "11:00" },
+      { closes: "24:00", opens: "18:30" },
+    ],
+  };
+  const { answer, status } = await changeHours(before, {
+    hours: { timeZone: before.timeZone, week },
+    version: before.version,
+  });
+  expect(status).toBe(200);
+  expect(answer).toMatchObject({ version: before.version + 1, week });
+  expect((await getPlace())?.hours.week).toEqual(week);
+});
+
+test("a closure is added, changed and deleted, and names the orders it leaves", async () => {
+  const before = await opening();
+  expect(before.missed).toEqual([]);
+  const added = await changeHours(before, {
+    exceptions: { create: [closure("2027-02-01", "2027-02-07")] },
+    version: before.version,
+  });
+  expect(added.answer.missed).toEqual([
+    { at: "vendredi 5 février à 12:30", number: 1042 },
+  ]);
+  const created = added.answer.exceptions.find(
+    ({ label }) => label === "Travaux"
+  );
+  const changed = await changeHours(before, {
+    exceptions: {
+      update: [
+        {
+          ...closure("2027-02-01", "2027-02-07"),
+          id: created?.id ?? "",
+          label: null,
+          ranges: [{ closes: "14:00", opens: "12:00" }],
+        },
+      ],
+    },
+    version: added.answer.version,
+  });
+  expect(changed.answer.missed).toEqual([]);
+  expect((await getPlace())?.exceptions).toContainEqual({
+    endsOn: "2027-02-07",
+    id: created?.id ?? "",
+    label: null,
+    ranges: [{ closes: "14:00", opens: "12:00" }],
+    startsOn: "2027-02-01",
+  });
+  const removed = await changeHours(before, {
+    exceptions: { delete: [created?.id ?? ""] },
+    version: changed.answer.version,
+  });
+  expect(removed.answer.exceptions).toEqual(before.exceptions);
+});
+
+test("a refused closure says why, and changes nothing", async () => {
+  const before = await opening();
+  const { version } = before;
+  const taken = before.exceptions[0]?.startsOn ?? "";
+  const answers = await Promise.all(
+    [closure(taken), closure("2020-01-01"), closure("2099-02-02", "2099-02-01")]
+      .map((exception) =>
+        changeHours(before, { exceptions: { create: [exception] }, version })
+      )
+      .concat(
+        changeHours(before, {
+          exceptions: { create: [closure("2099-01-01")] },
+          version: version - 1,
+        })
+      )
+  );
+  expect(
+    answers.map(({ answer: { code, messages } }) => [code, messages[0]])
+  ).toEqual([
+    [
+      "EXCEPTIONS_OVERLAP",
+      "Deux dates spéciales de ce lieu couvrent le même jour : modifiez ou supprimez l’une des deux.",
+    ],
+    ["PATCH_REJECTED", "Ces dates sont déjà passées : vérifiez l’année."],
+    ["EXCEPTION_DATES", "Le dernier jour est avant le premier."],
+    ["VERSION_CONFLICT", expect.any(String)],
+  ]);
+  expect(await opening()).toEqual(before);
+});
+
+test("the hours are closed to strangers, and the rest of the place to all", async () => {
+  const before = await opening();
+  const { version } = before;
+  const added = { exceptions: { create: [closure("2099-01-01")] }, version };
+  expect((await changeHours(before, added, "")).status).toBe(401);
+  await send("PATCH", `/horaires/${before.id}`, {
+    address: null,
+    exceptions: {},
+    pickup: null,
+    version,
+  });
+  expect(await opening()).toMatchObject({
+    exceptions: before.exceptions,
+    week: before.week,
+  });
+  expect((await getPlace())?.address).not.toBeNull();
 });
 
 test("signing out forgets the session", async () => {

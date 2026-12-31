@@ -15,7 +15,7 @@ export const WEEKDAYS = [
 
 export type Weekday = (typeof WEEKDAYS)[number];
 
-const DAY_NAMES: Record<Weekday, string> = {
+export const DAY_NAMES: Record<Weekday, string> = {
   fri: "Vendredi",
   mon: "Lundi",
   sat: "Samedi",
@@ -46,7 +46,20 @@ export function localNow(timeZone: string, now: Date) {
   return { date, time: local.slice(11), weekday: weekdayOf(date) };
 }
 
-function rangesOn({ exceptions, hours }: Place, date: string) {
+/** When the place is open that day: a closure comes before the week. */
+export function rangesOn(
+  {
+    exceptions,
+    hours,
+  }: {
+    exceptions: Pick<
+      Place["exceptions"][number],
+      "endsOn" | "ranges" | "startsOn"
+    >[];
+    hours: Pick<Place["hours"], "week">;
+  },
+  date: string
+) {
   const exception = exceptions.find(
     ({ startsOn, endsOn }) => startsOn <= date && date <= endsOn
   );

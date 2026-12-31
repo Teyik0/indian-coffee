@@ -8,6 +8,7 @@ import { Textarea } from "../../../components/ui/textarea";
 import { Field } from "../../components/field";
 import { PhotoField } from "../../components/photo-field";
 import { RefusalAlert } from "../../components/refusal-alert";
+import { SideSheet } from "../../components/side-sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,6 @@ import { newDishOf } from "../../lib/draft";
 import type { Category, DishSheet } from "../../lib/model";
 import { MAX_DESCRIPTION, MAX_NAME } from "../../lib/model";
 import { addDish } from "../../lib/send";
-import { SideSheet } from "./side-sheet";
 
 function NewDishForm({
   categories,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -7,25 +8,28 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "../../../components/ui/alert-dialog";
+} from "./ui/alert-dialog";
 
+/** Asks before something is deleted for good. */
 export const RemoveDialog = ({
+  children,
   onClose,
   onConfirm,
   open,
+  title,
 }: {
+  /** What the customers will see change. */
+  children: ReactNode;
   onClose: () => void;
   onConfirm: () => void;
   open: boolean;
+  title: string;
 }) => (
   <AlertDialog onOpenChange={(next) => next || onClose()} open={open}>
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Supprimer cette photo ?</AlertDialogTitle>
-        <AlertDialogDescription>
-          Elle quitte la galerie du site. Il faudra la renvoyer pour la
-          remettre.
-        </AlertDialogDescription>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogDescription>{children}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Annuler</AlertDialogCancel>

@@ -1,3 +1,5 @@
+import type { Place } from "../src/lib/api";
+
 /** What the stand-in for Rechop holds, for its public API and its back-office. */
 
 export interface ShelfDish {
@@ -35,6 +37,10 @@ export interface Shelf {
   }[];
   dishes: ShelfDish[];
   gallery: { caption: string | null; id: string; photo: string }[];
+  /** Paid orders to collect at the restaurant. */
+  pickups: { number: number; orderId: string; pickupAt: Date }[];
+  place: Place;
+  placeVersion: number;
   storeVersion: number;
   uploads: Map<string, File>;
 }

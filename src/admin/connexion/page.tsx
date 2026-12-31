@@ -26,7 +26,8 @@ export const route = defineRoute("/admin/connexion/")
       {connected ? (
         <>
           <p className="text-muted-foreground">
-            La carte et la galerie du site, pour l’équipe d’Indian Coffee.
+            La carte, la galerie et les horaires du site, pour l’équipe d’Indian
+            Coffee.
           </p>
           <a
             className={buttonVariants({ className: "w-full", size: "lg" })}

@@ -1,6 +1,6 @@
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "../../../components/ui/button";
+import { Button } from "../../components/ui/button";
 import {
   Sheet,
   SheetClose,
@@ -8,10 +8,10 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "../../../components/ui/sheet";
+} from "../../components/ui/sheet";
 
 /**
- * The panel a dish is edited in, over the whole screen of a phone. A click
+ * The panel something is edited in, over the whole screen of a phone. A click
  * beside it does not close it: what was typed would be lost.
  */
 export const SideSheet = ({
