@@ -5,7 +5,6 @@ const rechop = startStub();
 process.env.RECHOP_API_URL = rechop.url;
 process.env.RECHOP_STORE_ID = STUB_STORE_ID;
 const {
-  getCategory,
   getGallery,
   getLegal,
   getMenu,
@@ -93,14 +92,13 @@ test("a dish says what it holds only once it was checked", async () => {
 });
 
 test("a measure comes after what it measures, with a decimal comma", async () => {
-  const drinks = await getCategory("boissons");
+  const drinks = (await getMenu()).find(({ slug }) => slug === "boissons");
   const jug = drinks?.dishes.find(({ name }) => name === "Pichet de vin");
   expect(jug?.choices.map(({ label }) => label)).toEqual([
     "Rouge 25 cl",
     "Rouge 62,5 cl",
     "Rosé 25 cl",
   ]);
-  expect(await getCategory("inconnue")).toBeUndefined();
 });
 
 test("a name keeps its digits and takes a typographic apostrophe", async () => {

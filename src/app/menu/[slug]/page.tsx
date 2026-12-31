@@ -1,7 +1,7 @@
 import { defineRoute, notFound } from "@teyik0/furin";
 import { Link } from "@teyik0/furin/link";
 import { t } from "elysia";
-import { getCategory } from "../../../lib/api";
+import { getMenu } from "../../../lib/api";
 import { pageHead } from "../../../lib/head";
 import { breadcrumbJsonLd, jsonLd } from "../../../lib/structured-data";
 import { Menu } from "../components/menu";
@@ -14,11 +14,12 @@ export const route = defineRoute("/menu/$slug/")
     revalidate: 60,
   })
   .loader(async ({ params: { slug }, redirect }) => {
-    const category = await getCategory(slug);
+    const categories = await getMenu();
+    const category = categories.find((entry) => entry.slug === slug);
     if (!category) {
       throw KNOWN_SLUGS.includes(slug) ? redirect("/menu", 308) : notFound();
     }
-    return { category };
+    return { categories, category };
   })
   .head(({ category: { name, slug } }) => ({
     ...pageHead({
@@ -37,10 +38,10 @@ export const route = defineRoute("/menu/$slug/")
       ),
     ],
   }))
-  .page(({ category }) => (
+  .page(({ categories, category }) => (
     <>
       <CategoryHero title={category.name} />
-      <Menu categories={[category]} />
+      <Menu categories={categories} slug={category.slug} />
     </>
   ));
 
