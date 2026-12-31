@@ -5,8 +5,8 @@ import { telHref } from "../lib/format";
 import { WeekHours } from "./opening-hours";
 
 const socials = [
-  { href: site.instagramUrl, label: "Instagram" },
-  { href: site.facebookUrl, label: "Facebook" },
+  { href: site.instagramUrl, Icon: InstagramIcon, label: "Instagram" },
+  { href: site.facebookUrl, Icon: FacebookIcon, label: "Facebook" },
 ];
 
 export function SiteFooter({
@@ -48,13 +48,7 @@ export function SiteFooter({
                   rel="noreferrer me"
                   target="_blank"
                 >
-                  {social.label === "Instagram" ? (
-                    <InstagramIcon />
-                  ) : (
-                    <span aria-hidden className="text-sm font-semibold">
-                      f
-                    </span>
-                  )}
+                  <social.Icon />
                 </a>
               </li>
             ))}
@@ -119,9 +113,23 @@ export function SiteFooter({
       <div className="relative flex flex-col justify-between gap-2 border-t border-paper/15 px-5 py-5 text-xs tracking-[0.12em] text-paper/60 uppercase sm:flex-row lg:px-8">
         <span>© {site.name}</span>
         <span>Photos non contractuelles</span>
-        <span>Savigny-le-Temple · Sri Lanka</span>
+        <span>Restaurant indien · Savigny-le-Temple (77)</span>
       </div>
     </footer>
+  );
+}
+
+/** The "f" logo of Facebook, from Simple Icons (CC0). */
+function FacebookIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-6"
+      fill="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path d="M9.101 23.691v-8.006H6.627v-3.68h2.474v-1.585c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.577h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" />
+    </svg>
   );
 }
 

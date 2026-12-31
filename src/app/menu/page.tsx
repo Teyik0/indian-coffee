@@ -14,7 +14,7 @@ export const route = defineRoute("/menu/")
         "Entrées, plats, spécialités et desserts indiens et sri-lankais préparés maison à Savigny-le-Temple, avec leurs prix.",
       image: "/public/thali.webp",
       path: "/menu",
-      title: "La carte · Indian Coffee",
+      title: "Carte du restaurant indien · Indian Coffee Savigny-le-Temple",
     }),
     scripts: [jsonLd(menuJsonLd(categories))],
   }))

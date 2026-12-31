@@ -25,7 +25,7 @@ export const route = defineRoute("/contact/")
         "Téléphone, adresse, horaires et itinéraire du restaurant Indian Coffee à Savigny-le-Temple.",
       image: "/public/cover.webp",
       path: "/contact",
-      title: "Contact et horaires · Indian Coffee",
+      title: "Horaires et accès · Indian Coffee, Savigny-le-Temple",
     })
   )
   .page(({ contact: { email, phone }, place }) => (

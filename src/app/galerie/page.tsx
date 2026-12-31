@@ -15,7 +15,7 @@ export const route = defineRoute("/galerie/")
         "Les plats, la salle et le tandoor du restaurant Indian Coffee à Savigny-le-Temple.",
       image: "/public/gallery-1.webp",
       path: "/galerie",
-      title: "Galerie · Indian Coffee",
+      title: "Photos du restaurant indien · Indian Coffee Savigny-le-Temple",
     })
   )
   .page(({ photos }) => (

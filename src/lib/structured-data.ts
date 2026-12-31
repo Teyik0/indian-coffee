@@ -65,7 +65,7 @@ export function restaurantJsonLd(
           }))
         )
       : undefined,
-    priceRange: "€€",
+    priceRange: "€",
     sameAs: [site.instagramUrl, site.facebookUrl],
     servesCuisine: ["Indienne", "Sri-lankaise"],
     specialOpeningHoursSpecification: place?.exceptions.flatMap(
