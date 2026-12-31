@@ -17,6 +17,7 @@ import type { Reply } from "../../lib/send";
 import { readDish } from "../../lib/send";
 import { DishEditor } from "./dish-editor";
 import { DishTable } from "./dish-table";
+import { MissingTags } from "./missing-tags";
 import { NewDishSheet } from "./new-dish-sheet";
 
 const FILTERS: { label: string; value: Filter }[] = [
@@ -89,6 +90,7 @@ export function MenuDesk({
       notice={notice}
       title={titleOf(office, group)}
     >
+      <MissingTags known={office.tags} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <InputGroup className="sm:max-w-xs">
           <InputGroupAddon>
@@ -151,6 +153,7 @@ export function MenuDesk({
           await saved(sentence);
         }}
         open={editing}
+        tags={office.tags}
       />
     </Desk>
   );

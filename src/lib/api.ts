@@ -4,6 +4,8 @@ import { createRechop } from "@rechop/sdk";
 import { site } from "../content/site";
 import { env } from "./env";
 import { choiceLabel, displayName } from "./format";
+import type { Allergen, Tag } from "./tags";
+import { allergens, CHECKED, SPICY } from "./tags";
 
 type Product = Data<"products">[number];
 export type Place = Data<"locations">[number];
@@ -20,6 +22,8 @@ export type ListedDish = Pick<
  * A choice `composed` on the spot is a set menu whose dishes the customer picks.
  */
 export type Dish = ListedDish & {
+  /** Null until the restaurant checked them. Those of every choice together. */
+  allergens: Allergen[] | null;
   choices: {
     composed: boolean;
     id: string;
@@ -27,6 +31,7 @@ export type Dish = ListedDish & {
     price: number;
     soldOut: boolean;
   }[];
+  spicy: boolean;
 };
 
 export interface GalleryPhoto {
@@ -111,31 +116,29 @@ const dishOf = ({
 });
 
 /** Only the page of a product names its variants: read it when there are some. */
-async function withChoices(dish: ListedDish): Promise<Dish> {
+async function choicesOf(dish: ListedDish): Promise<Dish["choices"]> {
   if (dish.variantCount < 2) {
-    return { ...dish, choices: [] };
+    return [];
   }
   const product = await read(
     "product",
     rechop.products.get(dish.id, { locale: LOCALE })
   );
-  const choices =
-    product.kind === "BUNDLE"
-      ? product.variants.map(({ choice, fromPrice, id, name, stockState }) => ({
-          composed: choice,
-          id,
-          label: displayName(name),
-          price: fromPrice,
-          soldOut: stockState === "out",
-        }))
-      : product.variants.map(({ attributeValues, id, price, stockState }) => ({
-          composed: false,
-          id,
-          label: choiceLabel(attributeValues.map(({ value }) => value)),
-          price,
-          soldOut: stockState === "out",
-        }));
-  return { ...dish, choices };
+  return product.kind === "BUNDLE"
+    ? product.variants.map(({ choice, fromPrice, id, name, stockState }) => ({
+        composed: choice,
+        id,
+        label: displayName(name),
+        price: fromPrice,
+        soldOut: stockState === "out",
+      }))
+    : product.variants.map(({ attributeValues, id, price, stockState }) => ({
+        composed: false,
+        id,
+        label: choiceLabel(attributeValues.map(({ value }) => value)),
+        price,
+        soldOut: stockState === "out",
+      }));
 }
 
 const allProducts = () =>
@@ -151,20 +154,60 @@ const allProducts = () =>
     )
   );
 
+async function tagged(tag: Tag): Promise<Set<string>> {
+  const products = await everyPage((page) =>
+    read(
+      "products",
+      rechop.products.list({ ...page, collection: tag, locale: LOCALE })
+    )
+  );
+  return new Set(products.map(({ id }) => id));
+}
+
+type TagsOf = (id: string) => Pick<Dish, "allergens" | "spicy">;
+
+/** What each dish carries. Allergens are read only once a dish is checked. */
+async function readTags(): Promise<TagsOf> {
+  const [spicy, checked] = await Promise.all([tagged(SPICY), tagged(CHECKED)]);
+  const holders =
+    checked.size > 0
+      ? await Promise.all(
+          allergens.map(
+            async (allergen) => [allergen, await tagged(allergen)] as const
+          )
+        )
+      : [];
+  return (id) => ({
+    allergens: checked.has(id)
+      ? holders.flatMap(([allergen, ids]) => (ids.has(id) ? [allergen] : []))
+      : null,
+    spicy: spicy.has(id),
+  });
+}
+
 const detailed = async (
-  category: MenuCategory<ListedDish>
+  category: MenuCategory<ListedDish>,
+  tagsOf: TagsOf
 ): Promise<MenuCategory> => ({
   ...category,
-  dishes: await Promise.all(category.dishes.map(withChoices)),
+  dishes: await Promise.all(
+    category.dishes.map(async (dish) => ({
+      ...dish,
+      ...tagsOf(dish.id),
+      choices: await choicesOf(dish),
+    }))
+  ),
 });
 
-export const getMenu = async () =>
-  Promise.all((await getCategories()).map(detailed));
+export async function getMenu() {
+  const [categories, tagsOf] = await Promise.all([getCategories(), readTags()]);
+  return Promise.all(categories.map((one) => detailed(one, tagsOf)));
+}
 
 /** One category of the menu, without reading the choices of the others. */
 export async function getCategory(slug: string) {
   const category = (await getCategories()).find((entry) => entry.slug === slug);
-  return category && detailed(category);
+  return category && detailed(category, await readTags());
 }
 
 /** The categories that hold a dish, in the order the restaurant gave them in Rechop. */

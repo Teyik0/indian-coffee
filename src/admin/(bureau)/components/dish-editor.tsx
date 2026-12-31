@@ -14,7 +14,7 @@ import { useAction } from "../../components/use-action";
 import type { CategoryOf } from "../../lib/courses";
 import type { Problems } from "../../lib/draft";
 import { changesOf, draftOf } from "../../lib/draft";
-import type { DishSheet, Status } from "../../lib/model";
+import type { DishSheet, Status, TagIds } from "../../lib/model";
 import { MAX_DESCRIPTION, MAX_NAME } from "../../lib/model";
 import type { Reply } from "../../lib/send";
 import { saveDish, saveStatus } from "../../lib/send";
@@ -22,11 +22,13 @@ import { ChoiceFields } from "./choice-fields";
 import { MenuFields } from "./menu-fields";
 import { RetireDialog } from "./retire-dialog";
 import { StatusField } from "./status-field";
+import { TagFields } from "./tag-fields";
 
 interface Handlers {
   categoryOf: CategoryOf;
   onReload: (id: string) => void;
   onSaved: (sentence: string) => unknown;
+  tags: TagIds;
 }
 
 function DishForm({
@@ -34,9 +36,10 @@ function DishForm({
   dish,
   onReload,
   onSaved,
+  tags,
 }: Handlers & { dish: DishSheet }) {
   const { pending, refusal, run } = useAction();
-  const [draft, setDraft] = useState(() => draftOf(dish));
+  const [draft, setDraft] = useState(() => draftOf(dish, tags));
   const [photo, setPhoto] = useState<File | null>(null);
   const [problems, setProblems] = useState<Problems>({});
   const [retiring, setRetiring] = useState(false);
@@ -45,7 +48,7 @@ function DishForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const checked = changesOf(dish, draft);
+    const checked = changesOf(dish, draft, tags);
     setProblems(checked.problems ?? {});
     if (checked.problems) {
       return;
@@ -121,6 +124,11 @@ function DishForm({
               />
             ))
           : null}
+        <TagFields
+          known={tags}
+          onChange={(edited) => change({ tags: edited })}
+          tags={draft.tags}
+        />
       </div>
       <SheetFooter className="flex-row justify-between border-t">
         {dish.status === "ARCHIVED" ? (

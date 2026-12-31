@@ -1,3 +1,5 @@
+import type { Tag } from "../../lib/tags";
+import { TAGS } from "../../lib/tags";
 import type { DraftSlot } from "./menu-draft";
 import {
   draftSlots,
@@ -5,7 +7,7 @@ import {
   slotProblems,
   slotsToSend,
 } from "./menu-draft";
-import type { DishSheet, Status } from "./model";
+import type { DishSheet, Status, TagIds } from "./model";
 import { MIN_NAME } from "./model";
 import type { DishChanges, NewDish, NewMenu } from "./schemas";
 import { parsePrice, priceField, storedName } from "./text";
@@ -31,12 +33,17 @@ export interface DishDraft {
   /** What each version of a set menu is made of. */
   slots: Record<string, DraftSlot[]>;
   status: Status;
+  /** Its spice and its allergens. */
+  tags: Tag[];
 }
 
 /** A sentence for each field to correct. */
 export type Problems = Record<string, string>;
 
-export const draftOf = (dish: DishSheet): DishDraft => ({
+const tagsOf = ({ collectionIds }: DishSheet, known: TagIds) =>
+  TAGS.filter((tag) => collectionIds.includes(known[tag] ?? ""));
+
+export const draftOf = (dish: DishSheet, known: TagIds): DishDraft => ({
   added: [],
   attribute: dish.knownAttributes[0] ?? "",
   current: "",
@@ -52,6 +59,7 @@ export const draftOf = (dish: DishSheet): DishDraft => ({
       : []
   ),
   status: dish.status,
+  tags: tagsOf(dish, known),
 });
 
 const NAME = `Au moins ${MIN_NAME} lettres.`;
@@ -90,10 +98,20 @@ function addedProblems({ attributes }: DishSheet, draft: DishDraft): Problems {
   };
 }
 
+/** The collections the dish joins and leaves. Null when its tags are the same. */
+function tagChanges(dish: DishSheet, { tags }: DishDraft, known: TagIds) {
+  const before = tagsOf(dish, known);
+  const idsOf = (changed: Tag[]) => changed.flatMap((tag) => known[tag] ?? []);
+  const add = idsOf(tags.filter((tag) => !before.includes(tag)));
+  const remove = idsOf(before.filter((tag) => !tags.includes(tag)));
+  return add.length > 0 || remove.length > 0 ? { add, remove } : null;
+}
+
 /** Only what changed, or what to correct before it can be saved. */
 export function changesOf(
   dish: DishSheet,
-  draft: DishDraft
+  draft: DishDraft,
+  known: TagIds
 ): { changes: DishChanges; problems: null } | { problems: Problems } {
   const kept = dish.choices.filter(({ id }) => !draft.removed.includes(id));
   const priced = kept.filter(
@@ -126,6 +144,7 @@ export function changesOf(
     amount: parsePrice(draft.prices[id] ?? "") ?? 0,
     id,
   }));
+  const collections = tagChanges(dish, draft, known);
   return {
     changes: {
       ...(draft.added.length > 0 && {
@@ -138,6 +157,7 @@ export function changesOf(
           ...(!named && { current: [draft.current] }),
         },
       }),
+      ...(collections && { collections }),
       ...(composed.length > 0 && {
         composed: composed.map(({ id, slots }) => ({
           id,

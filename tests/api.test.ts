@@ -76,6 +76,22 @@ test("a dish names its choices, each with its price and its stock", async () => 
   expect(choicesOf("Butter chicken")).toEqual([]);
 });
 
+test("a dish says what it holds only once it was checked", async () => {
+  const dishes = (await getMenu()).flatMap((category) => category.dishes);
+  const tagsOf = (dish: string) => {
+    const found = dishes.find(({ name }) => name === dish);
+    return [found?.allergens, found?.spicy];
+  };
+  expect(tagsOf("Butter chicken")).toEqual([
+    ["allergene-lait", "allergene-fruits-a-coque"],
+    false,
+  ]);
+  expect(tagsOf("Thé masala")).toEqual([[], false]);
+  // Milk is ticked on this one, but nobody said the list is complete.
+  expect(tagsOf("Palak paneer")).toEqual([null, false]);
+  expect(tagsOf("Vindaloo")).toEqual([null, true]);
+});
+
 test("a measure comes after what it measures, with a decimal comma", async () => {
   const drinks = await getCategory("boissons");
   const jug = drinks?.dishes.find(({ name }) => name === "Pichet de vin");

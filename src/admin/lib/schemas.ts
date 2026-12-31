@@ -59,6 +59,8 @@ const slots = t.Array(slot, { maxItems: MAX_SLOTS, minItems: 1 });
 export const newMenu = t.Object({ amount, description, name, slots });
 export type NewMenu = UnwrapSchema<typeof newMenu>;
 
+const collectionIds = t.Array(id, { maxItems: 20 });
+
 /** Only what the member changed. */
 export const dishChanges = t.Object({
   /** New choices, each with one value per name of `attributes`. */
@@ -72,6 +74,10 @@ export const dishChanges = t.Object({
       /** The values of the only choice so far, which had no name. */
       current: t.Optional(t.Array(name, { minItems: 1 })),
     })
+  ),
+  /** The collections it joins and leaves: its spice and its allergens. */
+  collections: t.Optional(
+    t.Object({ add: collectionIds, remove: collectionIds })
   ),
   /** Every step of the set menus whose content changed. */
   composed: t.Optional(t.Array(t.Object({ id, slots }))),

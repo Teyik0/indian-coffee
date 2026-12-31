@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { coursesOf } from "../src/admin/lib/courses";
+import type { DishDraft } from "../src/admin/lib/draft";
 import {
   changesOf,
   draftOf,
@@ -13,12 +14,21 @@ import type { DishRow, DishSheet, MenuItem } from "../src/admin/lib/model";
 import { seal, unseal } from "../src/admin/lib/seal";
 import { parsePrice, priceField, storedName } from "../src/admin/lib/text";
 
+const TAG_IDS = {
+  "allergene-lait": "id-lait",
+  "allergenes-verifies": "id-verifies",
+};
+
+const changed = (dish: DishSheet, draft: DishDraft) =>
+  changesOf(dish, draft, TAG_IDS);
+
 const badji: DishSheet = {
   attributes: ["Type"],
   choices: [
     { id: "a", label: "Oignon", price: 500, slots: [] },
     { id: "b", label: "Aubergine", price: 750, slots: [] },
   ],
+  collectionIds: ["signatures", "id-lait"],
   description: "Beignets",
   id: "badji",
   isMenu: false,
@@ -50,13 +60,13 @@ test("a name is stored as Rechop wants it", () => {
 });
 
 test("only what changed is sent", () => {
-  const draft = draftOf(badji);
-  expect(changesOf(badji, draft)).toEqual({
+  const draft = draftOf(badji, TAG_IDS);
+  expect(changed(badji, draft)).toEqual({
     changes: { version: 4 },
     problems: null,
   });
   expect(
-    changesOf(badji, {
+    changed(badji, {
       ...draft,
       prices: { a: "5,50", b: "7,50" },
       status: "DRAFT",
@@ -72,8 +82,8 @@ test("only what changed is sent", () => {
 });
 
 test("a removed choice needs no price", () => {
-  const { problems } = changesOf(badji, {
-    ...draftOf(badji),
+  const { problems } = changed(badji, {
+    ...draftOf(badji, TAG_IDS),
     prices: { a: "", b: "7,50" },
     removed: ["a"],
   });
@@ -81,8 +91,8 @@ test("a removed choice needs no price", () => {
 });
 
 test("a wrong field is named, and nothing is sent", () => {
-  const { problems } = changesOf(badji, {
-    ...draftOf(badji),
+  const { problems } = changed(badji, {
+    ...draftOf(badji, TAG_IDS),
     added: [{ key: "k", price: "x", values: [""] }],
     description: " ",
     name: "b",
@@ -99,19 +109,34 @@ test("a wrong field is named, and nothing is sent", () => {
 
 test("the first added choice asks for the name of the one already there", () => {
   const draft = {
-    ...draftOf(single),
+    ...draftOf(single, TAG_IDS),
     added: [{ key: "k", price: "9", values: ["Grand"] }],
   };
-  expect(Object.keys(changesOf(single, draft).problems ?? {})).toEqual([
+  expect(Object.keys(changed(single, draft).problems ?? {})).toEqual([
     "current",
   ]);
-  expect(changesOf(single, { ...draft, current: "Petit" })).toEqual({
+  expect(changed(single, { ...draft, current: "Petit" })).toEqual({
     changes: {
       added: {
         attributes: ["Type"],
         choices: [{ amount: 900, values: ["Grand"] }],
         current: ["Petit"],
       },
+      version: 4,
+    },
+    problems: null,
+  });
+});
+
+test("a tag is a collection the dish joins or leaves, and the others stay", () => {
+  const draft = draftOf(badji, TAG_IDS);
+  expect(draft.tags).toEqual(["allergene-lait"]);
+  // `pimente` has no collection here: there is nothing to join.
+  expect(
+    changed(badji, { ...draft, tags: ["allergenes-verifies", "pimente"] })
+  ).toEqual({
+    changes: {
+      collections: { add: ["id-verifies"], remove: ["id-lait"] },
       version: 4,
     },
     problems: null,
@@ -166,8 +191,8 @@ const menu: DishSheet = {
   isMenu: true,
 };
 const composed = (edit: (slot: DraftSlot) => DraftSlot[]) => {
-  const draft = draftOf(menu);
-  return changesOf(menu, {
+  const draft = draftOf(menu, TAG_IDS);
+  return changed(menu, {
     ...draft,
     slots: { v: Object.values(draft.slots).flat().flatMap(edit) },
   });

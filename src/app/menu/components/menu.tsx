@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useDeferredValue, useState } from "react";
 import { DishChoices } from "../../../components/dish-choices";
 import { DishPhoto } from "../../../components/dish-photo";
+import { ChiliIcon } from "../../../components/tag-icons";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import {
@@ -14,6 +15,7 @@ import type { Dish, MenuCategory } from "../../../lib/api";
 import { formatPrice } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
 import { AddDish } from "./add-dish";
+import { DishAllergens } from "./dish-allergens";
 
 const SPACES = /\s+/u;
 
@@ -162,7 +164,8 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
 
           <p className="mt-14 rounded-xl border bg-card/60 p-6 text-sm text-muted-foreground">
             Une allergie ou un régime ? Dites-le-nous en salle ou par téléphone
-            avant de commander.
+            avant de commander. Si un plat n’affiche pas ses allergènes, c’est
+            que nous ne les avons pas encore vérifiés.
           </p>
         </div>
       </div>
@@ -199,6 +202,12 @@ function DishRow({ dish }: { dish: Dish }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{dish.name}</h3>
+            {dish.spicy ? (
+              <Badge className="gap-1 bg-destructive/10 text-destructive">
+                <ChiliIcon className="size-3.5" />
+                Pimenté
+              </Badge>
+            ) : null}
             {dish.imgMedium ? (
               <Badge
                 className="gap-1 border-primary/25 text-primary"
@@ -225,6 +234,7 @@ function DishRow({ dish }: { dish: Dish }) {
         ) : null}
       </div>
       <DishChoices choices={dish.choices} dishName={dish.name} />
+      <DishAllergens dish={dish} />
       <div className="print-hidden relative z-10 mt-3 empty:hidden">
         <AddDish dish={dish} />
       </div>

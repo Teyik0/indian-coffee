@@ -46,6 +46,7 @@ export interface Shelf {
     name: string;
     version: number;
   }[];
+  collections: { handle: string; id: string; productIds: string[] }[];
   dishes: ShelfDish[];
   gallery: { caption: string | null; id: string; photo: string }[];
   /** Paid orders to collect at the restaurant. */

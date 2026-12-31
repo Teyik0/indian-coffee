@@ -282,7 +282,9 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     const url = `${origin}/photos/${dish.photo}`;
     const common = {
       ...TIMES,
-      collectionIds: [],
+      collectionIds: shelf.collections
+        .filter(({ productIds }) => productIds.includes(dish.id))
+        .map(({ id }) => id),
       id: dish.id,
       images: dish.photo
         ? [
@@ -467,6 +469,21 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     ];
   }
 
+  /** Puts a dish in some collections, and takes it out of others. */
+  function moveDish(
+    dishId: string,
+    { add = [], remove = [] }: Body<"productUpdate">["collections"] = {}
+  ) {
+    for (const collection of shelf.collections) {
+      const others = collection.productIds.filter((id) => id !== dishId);
+      if (add.includes(collection.id)) {
+        collection.productIds = [...others, dishId];
+      } else if (remove.includes(collection.id)) {
+        collection.productIds = others;
+      }
+    }
+  }
+
   function changeDish(
     dish: ShelfDish,
     body: Body<"productUpdate">,
@@ -498,6 +515,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     if (problem) {
       return problem;
     }
+    moveDish(dish.id, body.collections);
     const [text] = body.translations?.update ?? [];
     const [image] = [
       ...(body.images?.update ?? []),
@@ -799,6 +817,17 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         return await products(request, id);
       case "categories":
         return await categories(request, id);
+      case "collections":
+        return Response.json(
+          shelf.collections.map(
+            (collection): Data<"collection"> => ({
+              ...TIMES,
+              ...collection,
+              name: { fr: collection.handle },
+              version: 1,
+            })
+          )
+        );
       case "stores":
         return await stores(request);
       case "locations":

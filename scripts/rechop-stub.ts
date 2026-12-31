@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Data } from "@rechop/sdk";
 import type { Place, Seller } from "../src/lib/api";
+import { TAGS } from "../src/lib/tags";
 import { createAdminStub } from "./rechop-admin-stub";
 import type { Shelf, ShelfDish, ShelfSlot } from "./stub-shelf";
 import { categoryAttributes, TIMES, uuid } from "./stub-shelf";
@@ -18,7 +19,15 @@ type Photo = Data<"gallery">[number];
 
 export const STUB_STORE_ID = "00000000-0000-4000-8000-000000000001";
 const PHOTOS = join(import.meta.dir, "../public/gallery");
-const SIGNATURES = ["butter chicken", "biryani agneau", "gambas tandoori"];
+/** The dishes of each collection, by name. */
+const IN_COLLECTIONS: Record<string, string[]> = {
+  "allergene-crustaces": ["badji"],
+  "allergene-fruits-a-coque": ["butter chicken"],
+  "allergene-lait": ["butter chicken", "palak paneer"],
+  "allergenes-verifies": ["butter chicken", "badji", "thé masala"],
+  pimente: ["vindaloo", "chicken 65"],
+  signatures: ["butter chicken", "biryani agneau", "gambas tandoori"],
+};
 
 type Choice = [values: string[], price: number, stock?: "out"];
 
@@ -252,6 +261,13 @@ function stepsOf(dishes: ShelfDish[]): ShelfSlot[] {
 }
 
 function composed(shelf: Shelf): Shelf {
+  shelf.collections = ["signatures", ...TAGS].map((handle, index) => ({
+    handle,
+    id: uuid(15, index),
+    productIds: shelf.dishes
+      .filter(({ name }) => IN_COLLECTIONS[handle]?.includes(name))
+      .map((dish) => dish.id),
+  }));
   for (const { choices, kind } of shelf.dishes) {
     for (const choice of kind === "BUNDLE" ? choices : []) {
       choice.slots = stepsOf(shelf.dishes);
@@ -274,6 +290,7 @@ const newShelf = (): Shelf =>
       name,
       version: 1,
     })),
+    collections: [],
     dishes: [
       ...names.flatMap((name, index) =>
         (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
@@ -350,9 +367,18 @@ const productOf =
     };
   };
 
+/** The dishes on the site. As in Rechop, an unknown collection is an empty one. */
+function listed({ collections, dishes }: Shelf, handle: string | null) {
+  const online = dishes.filter(({ status }) => status === "PUBLISHED");
+  const held = collections.find((one) => one.handle === handle)?.productIds;
+  return handle
+    ? online.filter(({ id: dish }) => held?.includes(dish))
+    : online;
+}
+
 /** The page of a single product, the only answer that names its variants. */
 function productPage(
-  { dishes }: Shelf,
+  { collections, dishes }: Shelf,
   productId: string,
   origin: string
 ): ProductPage | null {
@@ -366,7 +392,9 @@ function productPage(
     bundles: [],
     category: { attributes: [], id: dish.categoryId, name: "" },
     categoryId: dish.categoryId,
-    collectionIds: [],
+    collectionIds: collections
+      .filter(({ productIds }) => productIds.includes(dish.id))
+      .map((collection) => collection.id),
     description: product.description,
     id: product.id,
     images: [],
@@ -542,13 +570,8 @@ export function startStub(port = 0) {
       items.slice(skip, skip + Number(query.get("take") ?? 25));
     switch (path) {
       case "products": {
-        const products = shelf.dishes
-          .filter(({ status }) => status === "PUBLISHED")
-          .map(productOf(origin));
         return page(
-          query.get("collection") === "signatures"
-            ? products.filter(({ name }) => SIGNATURES.includes(name))
-            : products
+          listed(shelf, query.get("collection")).map(productOf(origin))
         );
       }
       case "categories":

@@ -3,6 +3,7 @@ import type { Body, Data, Problem, RechopAdmin } from "@rechop/sdk/admin";
 import { messageOf } from "@rechop/sdk/admin";
 import { env } from "../../lib/env";
 import { choiceLabel, displayName } from "../../lib/format";
+import { isTag } from "../../lib/tags";
 import { slotsOf, slotWrites } from "./composition";
 import type {
   Choice,
@@ -76,11 +77,11 @@ const rowOf = (product: Data<"products">[number]): DishRow => ({
   version: product.version,
 });
 
-type Menu = Pick<Office, "categories" | "dishes">;
+type Menu = Pick<Office, "categories" | "dishes" | "tags">;
 
 /** Every dish, drafts included, in the order of the site. */
 async function readMenu(rechop: RechopAdmin): Promise<Result<Menu>> {
-  const [categories, products] = await Promise.all([
+  const [categories, products, collections] = await Promise.all([
     everyPage((page) => rechop.categories.list({ ...page, locale: LOCALE })),
     everyPage((page) =>
       rechop.products.list({
@@ -91,12 +92,16 @@ async function readMenu(rechop: RechopAdmin): Promise<Result<Menu>> {
         storeId,
       })
     ),
+    rechop.collections.list(),
   ]);
   if (categories.error) {
     return categories;
   }
   if (products.error) {
     return products;
+  }
+  if (collections.error) {
+    return collections;
   }
   return {
     data: {
@@ -105,6 +110,11 @@ async function readMenu(rechop: RechopAdmin): Promise<Result<Menu>> {
         name: displayName(name),
       })),
       dishes: products.data.map(rowOf),
+      tags: Object.fromEntries(
+        collections.data
+          .filter(({ handle }) => isTag(handle))
+          .map(({ handle, id }) => [handle, id])
+      ),
     },
     error: null,
   };
@@ -142,6 +152,7 @@ const namesOf = (attributes: { name: { fr?: string } }[]) =>
 const sheetOf = (product: Product): DishSheet => ({
   attributes: product.kind === "SINGLE" ? namesOf(usedAttributes(product)) : [],
   choices: choicesOf(product),
+  collectionIds: product.collectionIds,
   description: product.translations.fr?.description ?? "",
   id: product.id,
   isMenu: product.kind === "BUNDLE",
@@ -445,6 +456,7 @@ export async function changeDish(
   const removed = changes.removed ?? [];
   const translations = textEdits(product, changes);
   const body: Body<"productUpdate"> = {
+    ...(changes.collections && { collections: changes.collections }),
     ...(changes.status && { status: changes.status }),
     ...(photo && { images: photoEdits(product, photo) }),
     ...(translations && { translations }),

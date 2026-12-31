@@ -15,6 +15,8 @@ import type {
   Refusal,
 } from "../src/admin/lib/model";
 import type { DishChanges, OpeningChanges } from "../src/admin/lib/schemas";
+import type { Tag } from "../src/lib/tags";
+import { TAGS } from "../src/lib/tags";
 
 const SITE = "https://site.example";
 const rechop = startStub();
@@ -235,6 +237,33 @@ test("a new dish waits as a draft, with its photo", async () => {
   const photo = await fetch(answer.photo ?? "");
   expect(await photo.text()).toBe("a photo");
   expect(await publicDish(answer.name)).toBeUndefined();
+});
+
+test("the spice and the allergens of a dish show on the site once saved", async () => {
+  const { tags } = await office();
+  const idsOf = (...wanted: Tag[]) => wanted.map((tag) => tags[tag] ?? "");
+  expect(Object.keys(tags).toSorted()).toEqual([...TAGS].toSorted());
+
+  const dish = await dishNamed("Paneer tikka");
+  const { answer, status } = await save(dish, {
+    collections: {
+      add: idsOf("pimente", "allergenes-verifies", "allergene-lait"),
+      remove: [],
+    },
+  });
+  expect(status).toBe(200);
+  expect(await publicDish("Paneer tikka")).toMatchObject({
+    allergens: ["allergene-lait"],
+    spicy: true,
+  });
+
+  await save(answer, {
+    collections: { add: [], remove: idsOf("pimente", "allergenes-verifies") },
+  });
+  expect(await publicDish("Paneer tikka")).toMatchObject({
+    allergens: null,
+    spicy: false,
+  });
 });
 
 test("a name, a price, a photo and a status are saved together", async () => {

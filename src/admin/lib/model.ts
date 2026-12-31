@@ -1,4 +1,5 @@
 import type { Range, Week } from "../../lib/opening-hours";
+import type { Tag } from "../../lib/tags";
 
 /** What the server and the pages of the back-office share. No secret, no SDK. */
 
@@ -63,6 +64,8 @@ export interface DishSheet {
   /** What tells the choices apart, such as « Viande » and « Taille ». */
   attributes: string[];
   choices: Choice[];
+  /** The collections of Rechop it is in, those of `TagIds` included. */
+  collectionIds: string[];
   description: string;
   id: string;
   isMenu: boolean;
@@ -111,11 +114,15 @@ export interface Opening {
   week: Week;
 }
 
+/** The collection of each tag. Missing when Rechop has none with its handle. */
+export type TagIds = Partial<Record<Tag, string>>;
+
 /** What every page of the back-office shows. */
 export interface Office {
   categories: Category[];
   dishes: DishRow[];
   gallery: Gallery;
+  tags: TagIds;
 }
 
 /** Why Rechop refused, in sentences to show. */
