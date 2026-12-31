@@ -66,7 +66,7 @@ export const route = defineRoute("/legal/")
 
       <LegalSection title="Hébergement">
         <p>
-          {HOST.name}, {HOST.address}
+          {HOST.name}, {HOST.address}, {HOST.phone}
         </p>
       </LegalSection>
 

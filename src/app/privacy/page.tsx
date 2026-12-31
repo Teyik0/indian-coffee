@@ -113,15 +113,17 @@ const VisitSection = ({ children }: { children?: ReactNode }) => (
     </h2>
     <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
       <li>
-        <strong>À notre hébergeur, Vercel</strong> : votre adresse IP et les
-        pages demandées, dans des journaux techniques qui servent à la sécurité
-        du site (intérêt légitime, article 6.1.f du RGPD). Des transferts hors
-        de l’Union européenne peuvent avoir lieu, encadrés par les clauses
-        contractuelles types.
+        <strong>À Hetzner</strong>, notre hébergeur, et{" "}
+        <strong>à Cloudflare</strong>, le réseau qui protège le site : votre
+        adresse IP et les pages demandées, pour afficher le site et le garder
+        sûr (intérêt légitime, article 6.1.f du RGPD). Le serveur est dans
+        l’Union européenne. Cloudflare est une société américaine : des
+        transferts hors de l’Union européenne peuvent avoir lieu, encadrés par
+        les clauses contractuelles types.
       </li>
       <li>
         <strong>À Rechop</strong>, qui gère notre carte : votre adresse IP,
-        quand votre navigateur charge la photo d’un plat.
+        quand votre navigateur charge la photo d’un plat ou une vidéo.
       </li>
       <li>
         <strong>À Google</strong> : sur la page Contact, la carte Google Maps se
