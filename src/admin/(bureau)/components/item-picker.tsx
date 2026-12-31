@@ -165,11 +165,14 @@ function PickerForm({
 
 /** Picks what a step of a set menu offers, among the whole menu. */
 export const ItemPicker = ({
+  name,
   onOpenChange,
   onPick,
   open,
   slot,
 }: {
+  /** « Entrée », « Plat »… */
+  name: string;
   onOpenChange: (open: boolean) => void;
   onPick: (items: MenuItem[]) => void;
   open: boolean;
@@ -179,7 +182,7 @@ export const ItemPicker = ({
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogContent className="sm:max-w-md" showCloseButton={false}>
       <DialogHeader>
-        <DialogTitle>Plats de cette étape</DialogTitle>
+        <DialogTitle>{name}</DialogTitle>
         <DialogDescription>
           Cherchez un plat par son nom, puis cochez-le. S’il y en a plusieurs,
           le client choisit.

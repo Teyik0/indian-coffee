@@ -4,6 +4,8 @@ import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Thumbnail } from "../../components/thumbnail";
+import type { CategoryOf } from "../../lib/courses";
+import { coursesOf } from "../../lib/courses";
 import type { Problems } from "../../lib/draft";
 import type { DraftSlot } from "../../lib/menu-draft";
 import {
@@ -23,7 +25,7 @@ const KINDS = {
 };
 
 function SlotFields({
-  number,
+  name,
   onChange,
   onPick,
   onRemove,
@@ -31,7 +33,8 @@ function SlotFields({
   problem,
   slot,
 }: {
-  number: number;
+  /** « Entrée », « Plat »… */
+  name: string;
   onChange: (slot: DraftSlot) => void;
   onPick: () => void;
   onRemove: () => void;
@@ -41,15 +44,14 @@ function SlotFields({
   slot: DraftSlot;
 }) {
   const choice = isChoice(slot);
-  const step = `étape ${number}`;
   const { items } = slot;
   return (
     <li className="flex flex-col overflow-clip rounded-lg border">
       <div className="flex items-center gap-1 border-b bg-muted/60 py-1 pr-1 pl-3">
-        <span className="flex-1 font-medium">Étape {number}</span>
+        <span className="flex-1 font-medium">{name}</span>
         {onUp ? (
           <Button
-            aria-label={`Monter l’${step}`}
+            aria-label={`Monter : ${name}`}
             onClick={onUp}
             size="icon"
             variant="ghost"
@@ -58,7 +60,7 @@ function SlotFields({
           </Button>
         ) : null}
         <Button
-          aria-label={`Supprimer l’${step}`}
+          aria-label={`Supprimer : ${name}`}
           onClick={onRemove}
           size="icon"
           variant="ghost"
@@ -74,7 +76,7 @@ function SlotFields({
               aria-invalid={
                 Boolean(problem) && quantityOf(slot.quantity) === null
               }
-              aria-label={`Quantité de l’${step}`}
+              aria-label={`Quantité : ${name}`}
               className="w-12 px-1 text-center text-foreground tabular-nums"
               inputMode="numeric"
               maxLength={3}
@@ -109,7 +111,7 @@ function SlotFields({
                   aria-invalid={
                     Boolean(problem) && surchargeOf(item.surcharge) === null
                   }
-                  aria-label={`Supplément pour ${item.name}, ${step}`}
+                  aria-label={`Supplément pour ${item.name}, ${name}`}
                   className="w-24 shrink-0 text-right tabular-nums"
                   inputMode="decimal"
                   onChange={({ target }) =>
@@ -127,7 +129,7 @@ function SlotFields({
                 />
               ) : null}
               <Button
-                aria-label={`Enlever ${item.name}, ${step}`}
+                aria-label={`Enlever ${item.name}, ${name}`}
                 onClick={() =>
                   onChange({
                     ...slot,
@@ -144,7 +146,7 @@ function SlotFields({
         </ul>
         {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
         <Button
-          aria-label={`Choisir les plats de l’${step}`}
+          aria-label={`Choisir les plats : ${name}`}
           className="self-start"
           onClick={onPick}
           variant="outline"
@@ -159,12 +161,14 @@ function SlotFields({
 
 /** What a set menu is made of: one step for the starter, one for the dish… */
 export function MenuFields({
+  categoryOf,
   legend,
   name,
   onChange,
   problems,
   slots,
 }: {
+  categoryOf: CategoryOf;
   legend: string;
   /** What the problem of a menu without any step is filed under. */
   name: string;
@@ -175,6 +179,7 @@ export function MenuFields({
   const [picking, setPicking] = useState(false);
   /** Kept while the dialog fades out, so that it does not empty itself first. */
   const [picked, setPicked] = useState<DraftSlot | null>(null);
+  const courses = coursesOf(slots, categoryOf);
   const replace = (slot: DraftSlot) =>
     onChange(slots.map((one) => (one.key === slot.key ? slot : one)));
 
@@ -182,14 +187,14 @@ export function MenuFields({
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 font-medium">{legend}</legend>
       <p className="text-sm text-muted-foreground">
-        Une étape avec un seul plat est toujours servie. Avec plusieurs, le
-        client choisit ; un supplément s’ajoute alors au prix du menu.
+        Un plat seul est toujours servi. S’il y en a plusieurs, le client
+        choisit, et un supplément s’ajoute au prix du menu.
       </p>
       <ol className="flex flex-col gap-3">
         {slots.map((slot, index) => (
           <SlotFields
             key={slot.key}
-            number={index + 1}
+            name={courses[index] ?? ""}
             onChange={replace}
             onPick={() => {
               setPicked(slot);
@@ -223,6 +228,7 @@ export function MenuFields({
         </Button>
       ) : null}
       <ItemPicker
+        name={courses[slots.findIndex(({ key }) => key === picked?.key)] ?? ""}
         onOpenChange={setPicking}
         onPick={(items) => {
           if (picked) {

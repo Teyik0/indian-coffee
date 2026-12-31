@@ -9,6 +9,7 @@ import {
 } from "../../../components/ui/input-group";
 import { Desk } from "../../components/desk";
 import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import { categoriesByDish } from "../../lib/courses";
 import type { Filter } from "../../lib/groups";
 import { dishesIn, isIn, MENUS } from "../../lib/groups";
 import type { DishSheet, Office } from "../../lib/model";
@@ -64,6 +65,7 @@ export function MenuDesk({
     search: useDeferredValue(search),
   });
 
+  const categoryOf = categoriesByDish(office);
   const edit = (id: string) => {
     setNotice("");
     setName(office.dishes.find((dish) => dish.id === id)?.name ?? "");
@@ -122,6 +124,7 @@ export function MenuDesk({
       />
       <NewDishSheet
         categories={office.categories}
+        categoryOf={categoryOf}
         initialCategory={
           office.categories.some(({ id }) => id === group) ? group : null
         }
@@ -138,6 +141,7 @@ export function MenuDesk({
         open={adding}
       />
       <DishEditor
+        categoryOf={categoryOf}
         dish={opened}
         name={name}
         onOpenChange={setEditing}

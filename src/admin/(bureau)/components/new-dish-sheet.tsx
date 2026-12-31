@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { useAction } from "../../components/use-action";
+import type { CategoryOf } from "../../lib/courses";
 import type { Problems } from "../../lib/draft";
 import { newDishOf, newMenuOf } from "../../lib/draft";
 import { newSlot } from "../../lib/menu-draft";
@@ -27,11 +28,13 @@ import { MenuFields } from "./menu-fields";
 
 function NewDishForm({
   categories,
+  categoryOf,
   initialCategory,
   isMenu,
   onAdded,
 }: {
   categories: Category[];
+  categoryOf: CategoryOf;
   initialCategory: string | null;
   /** A set menu, made of dishes, rather than a dish. */
   isMenu: boolean;
@@ -149,6 +152,7 @@ function NewDishForm({
         </Field>
         {isMenu ? (
           <MenuFields
+            categoryOf={categoryOf}
             legend="Composition"
             name="new"
             onChange={(slots) => change({ slots })}

@@ -25,6 +25,8 @@ export interface Category {
 
 /** What a step of a set menu may offer. */
 export interface MenuItem {
+  /** Null for what is not one dish. */
+  dishId: string | null;
   id: string;
   /** A choice of a dish, an item not sold alone, or any dish of a collection. */
   kind: "COLLECTION" | "DISH" | "STOCK";

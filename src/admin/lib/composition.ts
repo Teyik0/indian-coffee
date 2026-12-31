@@ -21,16 +21,23 @@ type Written = SlotWrite["options"][number];
 
 const dishItem = ({
   label,
+  productId,
   productImage,
   productName,
   productStatus,
   variantId,
 }: Pick<
   Data<"components">["variants"][number],
-  "label" | "productImage" | "productName" | "productStatus" | "variantId"
+  | "label"
+  | "productId"
+  | "productImage"
+  | "productName"
+  | "productStatus"
+  | "variantId"
 >): MenuItem => {
   const name = displayName(productName.fr ?? "");
   return {
+    dishId: productId,
     id: variantId,
     kind: "DISH",
     name: label?.fr ? `${name} (${choiceLabel([label.fr])})` : name,
@@ -45,6 +52,7 @@ function itemOf(option: SavedOption): MenuItem {
   }
   return "inventoryId" in option
     ? {
+        dishId: null,
         id: option.inventoryId,
         kind: "STOCK",
         name: displayName(option.inventoryName),
@@ -52,6 +60,7 @@ function itemOf(option: SavedOption): MenuItem {
         photo: null,
       }
     : {
+        dishId: null,
         id: option.collectionId,
         kind: "COLLECTION",
         name: displayName(option.collectionName.fr ?? ""),
@@ -121,6 +130,7 @@ export async function findItems(
               .filter(({ owner }) => owner === null)
               .map(
                 ({ inventoryId, name }): MenuItem => ({
+                  dishId: null,
                   id: inventoryId,
                   kind: "STOCK",
                   name: displayName(name),

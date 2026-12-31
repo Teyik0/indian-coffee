@@ -11,6 +11,7 @@ import { RefusalAlert } from "../../components/refusal-alert";
 import { SideSheet } from "../../components/side-sheet";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useAction } from "../../components/use-action";
+import type { CategoryOf } from "../../lib/courses";
 import type { Problems } from "../../lib/draft";
 import { changesOf, draftOf } from "../../lib/draft";
 import type { DishSheet, Status } from "../../lib/model";
@@ -23,11 +24,17 @@ import { RetireDialog } from "./retire-dialog";
 import { StatusField } from "./status-field";
 
 interface Handlers {
+  categoryOf: CategoryOf;
   onReload: (id: string) => void;
   onSaved: (sentence: string) => unknown;
 }
 
-function DishForm({ dish, onReload, onSaved }: Handlers & { dish: DishSheet }) {
+function DishForm({
+  categoryOf,
+  dish,
+  onReload,
+  onSaved,
+}: Handlers & { dish: DishSheet }) {
   const { pending, refusal, run } = useAction();
   const [draft, setDraft] = useState(() => draftOf(dish));
   const [photo, setPhoto] = useState<File | null>(null);
@@ -98,6 +105,7 @@ function DishForm({ dish, onReload, onSaved }: Handlers & { dish: DishSheet }) {
         {dish.isMenu
           ? dish.choices.map(({ id, label }) => (
               <MenuFields
+                categoryOf={categoryOf}
                 key={id}
                 legend={
                   dish.choices.length > 1

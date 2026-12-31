@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { coursesOf } from "../src/admin/lib/courses";
 import {
   changesOf,
   draftOf,
@@ -128,6 +129,7 @@ test("a new dish needs every field", () => {
 });
 
 const naan: MenuItem = {
+  dishId: null,
   id: "naan",
   kind: "DISH",
   name: "Naan",
@@ -135,6 +137,7 @@ const naan: MenuItem = {
   photo: null,
 };
 const dosa: MenuItem = {
+  dishId: null,
   id: "dosa",
   kind: "DISH",
   name: "Dosa",
@@ -194,6 +197,42 @@ test("a menu is only sent when its content changed", () => {
     },
     problems: null,
   });
+});
+
+test("a step is called after the dishes it holds", () => {
+  const categoryOf = new Map([
+    ["badji", "Entrées"],
+    ["thali", "Plats végétariens"],
+    ["glace", "Desserts"],
+    ["vin", "Vins"],
+  ]);
+  const names = (...steps: (string | null)[][]) =>
+    coursesOf(
+      steps.map((dishes) =>
+        withItems(
+          newSlot(),
+          dishes.map((dishId, index) => ({ ...naan, dishId, id: `${index}` }))
+        )
+      ),
+      categoryOf
+    );
+  expect(names(["badji"], ["thali"], ["glace"], ["vin"])).toEqual([
+    "Entrée",
+    "Plat",
+    "Dessert",
+    "Boisson",
+  ]);
+  expect(names(["thali"], ["thali", "thali", "glace"])).toEqual([
+    "Plat",
+    "Plat 2",
+  ]);
+  // The items only a menu serves have no category: they follow the meal.
+  expect(names([null, null], [null, "glace"], [null])).toEqual([
+    "Plat",
+    "Dessert",
+    "Boisson",
+  ]);
+  expect(names([], [], [])).toEqual(["Entrée", "Plat", "Dessert"]);
 });
 
 test("a step to correct is named", () => {
