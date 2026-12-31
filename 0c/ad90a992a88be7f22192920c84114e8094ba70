@@ -1,0 +1,77 @@
+src/admin/(bureau)/components/missing-tags.tsx
+  s_b7acaf3d47fb91::t_ea64e26ca1e670 19-20
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-18,21-25
+tests/api.test.ts
+  s_47612cec3f99c4::t_3f4e6d833071e2 88
+  s_b7acaf3d47fb91::t_03960169aa0ab0 79-87,89-92
+  s_b7acaf3d47fb91::t_3079eed1fbf400 93-94
+src/app/menu/components/dish-allergens.tsx
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-39
+src/admin/(bureau)/components/dish-editor.tsx
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 17,25,31,39,42,51,127-131
+scripts/stub-shelf.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 49
+tests/admin-draft.test.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 17-21,31,63,86,95,112,194
+  s_b7acaf3d47fb91::t_03960169aa0ab0 3,22-24,64,69,85,94,115,118,131-139,195
+  s_b7acaf3d47fb91::t_1364ee6cbb1c78 140-145
+src/lib/tags.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-35
+src/admin/(bureau)/components/tag-fields.tsx
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-86
+src/admin/lib/draft.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-2,10,36-37,43-46,62,101-109,113-114,147,160
+src/admin/(bureau)/components/menu-desk.tsx
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 20,93
+  s_b7acaf3d47fb91::t_9702d2999ee616 156
+src/app/menu/components/menu.tsx
+  s_b7acaf3d47fb91::t_ea64e26ca1e670 6
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 18,167-168,205-210,237
+src/components/tag-icons.tsx
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 1-84
+scripts/rechop-admin-stub.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 285-287,820-821,830
+  s_b7acaf3d47fb91::t_ea64e26ca1e670 822-829
+  s_b7acaf3d47fb91::t_75b362707c608c 472-486,518
+scripts/rechop-stub.ts
+  s_b7acaf3d47fb91::t_75b362707c608c 370-377,574
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 4,22-30,264-270,293,381,395-397
+  s_b7acaf3d47fb91::t_7dd5bd18385655 378
+tests/admin.test.ts
+  s_b7acaf3d47fb91::t_ea64e26ca1e670 18-19,242-266
+  s_b7acaf3d47fb91::t_11d6b998740626 267-268
+src/admin/lib/model.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 2,67-68,117-119,125
+src/admin/lib/schemas.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 62-63,78-80
+  s_b7acaf3d47fb91::t_bb76917f5fff35 81
+src/admin/lib/catalog.ts
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 6,80,84,95,103-105,113-117,155,459
+src/lib/api.ts
+  s_b7acaf3d47fb91::t_ea64e26ca1e670 128-141
+  s_b7acaf3d47fb91::t_a59adfd3c1d419 7-8,25-26,34,119,121,127,157-187,189-190,193-199,202-205,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0cad90a992a88be7f22192920c84114e8094ba70",
+  "prompts": {},
+  "sessions": {
+    "s_47612cec3f99c4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d36dc3d41ffeVGpJEHizfjPIuB",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    },
+    "s_b7acaf3d47fb91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8219ffa1-d41a-4d49-b587-33733bf6c709",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
