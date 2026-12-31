@@ -1,3 +1,6 @@
+/** The videos are on R2: Cloudflare's terms refuse them through its cache. A new file gets a new name, browsers keep them a year. */
+const VIDEOS = "https://media.rechop.app/indian-coffee";
+
 /** What Rechop does not hold: the texts of the site and its links. */
 export const site = {
   /** Shown while the seller of the store has no phone or email in Rechop. */
@@ -9,6 +12,7 @@ export const site = {
     intro:
       "Cheese naan fait maison, butter chicken, biryani, tikka masala et naandwichs : les recettes du Sud de l’Inde et du Sri Lanka, sur place ou à emporter.",
     lead: "Restaurant indien",
+    video: `${VIDEOS}/bol-b9aa2981.mp4`,
   },
   instagramUrl: "https://www.instagram.com/indiancoffee77/",
   mapUrl:
@@ -32,12 +36,13 @@ export const site = {
 export interface Gesture {
   /** The glow around the circle, from 0 to 1. */
   heat: number;
-  /** The name of its video and of its first image in `public/videos`. */
+  /** The name of the first image of its video in `public/videos`. */
   name: string;
   text: string;
   /** The Instagram post the video comes from. */
   url: string;
   verb: string;
+  video: string;
 }
 
 /** Without their sound: music added in Instagram is licensed only there. */
@@ -48,6 +53,7 @@ export const gestures = [
     text: "La pâte des naans, façonnée à la main, commande après commande.",
     url: "https://www.instagram.com/reel/Dg-35UVieAH/",
     verb: "Pétrir",
+    video: `${VIDEOS}/petrir-870da88b.mp4`,
   },
   {
     heat: 1,
@@ -55,6 +61,7 @@ export const gestures = [
     text: "Collé à la paroi du tandoor, le naan gonfle et dore en quelques instants.",
     url: "https://www.instagram.com/reel/Dg-35UVieAH/",
     verb: "Cuire",
+    video: `${VIDEOS}/cuire-7d266732.mp4`,
   },
   {
     heat: 0.55,
@@ -62,6 +69,7 @@ export const gestures = [
     text: "Beurre, tomate, crème : la sauce du butter chicken prend son temps.",
     url: "https://www.instagram.com/reel/Df2vgk5zgbV/",
     verb: "Mijoter",
+    video: `${VIDEOS}/mijoter-c4232444.mp4`,
   },
   {
     heat: 0.28,
@@ -69,5 +77,6 @@ export const gestures = [
     text: "Le naan se referme sur le poulet : c’est un naandwich.",
     url: "https://www.instagram.com/reel/DfSzpmhMDPZ/",
     verb: "Croquer",
+    video: `${VIDEOS}/croquer-b317ed07.mp4`,
   },
 ] as const satisfies readonly Gesture[];

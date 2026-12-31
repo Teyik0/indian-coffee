@@ -123,13 +123,15 @@ bun run build && bun run smoke   # the compiled server, against the stand-in
 
 ## Deploy
 
-The site is to run on the server of Rechop. `.github/workflows/deploy.yaml` builds each push to `test-rebuild-with-furin`, tests it, packs it (`scripts/pack.sh`) and sends it through the Cloudflare Tunnel of that server. It does nothing until the repository variable `SERVER_HOST_KEY` exists.
+The site runs on the server of Rechop, at <https://nouveau.indiancoffee.fr> until it replaces the current `indiancoffee.fr`. `.github/workflows/deploy.yaml` builds each push to `test-rebuild-with-furin`, tests it, packs it (`scripts/pack.sh`) and sends it through the Cloudflare Tunnel of that server. It does nothing until the repository variable `SERVER_HOST_KEY` exists.
 
-| GitHub                               | Names                                                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository variables                 | `DOMAIN`, `RECHOP_STORE_ID`, `SERVER_HOST_KEY`, `SITE_URL`                                                                              |
-| Secrets of the environment `Server`  | `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET`, `SERVER_SSH_KEY`, `SESSION_KEY`, `TUNNEL_SERVICE_TOKEN_ID`, `TUNNEL_SERVICE_TOKEN_SECRET` |
+| GitHub                              | Names                                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository variables                | `DOMAIN`, `RECHOP_STORE_ID`, `SERVER_HOST_KEY`, `SITE_URL`                                                                            |
+| Secrets of the environment `Server` | `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET`, `SERVER_SSH_KEY`, `SESSION_KEY`, `TUNNEL_SERVICE_TOKEN_ID`, `TUNNEL_SERVICE_TOKEN_SECRET` |
 
-This repository is public: restrict the environment `Server` to the branch that deploys, and never make these repository secrets. In Rechop, the site must allow `<SITE_URL>/admin/callback`.
+This repository is public: restrict the environment `Server` to the branch that deploys, and never make these repository secrets. A site connected in Rechop has a single return address: a new `SITE_URL` needs a new connection, with its own `RECHOP_CLIENT_ID` and `RECHOP_CLIENT_SECRET`.
 
 To go back, re-run the workflow of an older commit.
+
+The videos are on R2, in the bucket `rechop-media` of Rechop (`infra/README.md` there tells how to send one): Cloudflare's terms refuse videos through its cache. Their first images stay in `public/videos`.

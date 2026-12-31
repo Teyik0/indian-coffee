@@ -88,7 +88,7 @@ function HeroDish() {
           playsInline
           preload="none"
           ref={video}
-          src="/public/videos/bol.mp4"
+          src={site.hero.video}
           tabIndex={-1}
           width={720}
         />

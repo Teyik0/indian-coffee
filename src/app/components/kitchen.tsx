@@ -132,7 +132,7 @@ export function Kitchen() {
           <circle cx="50" cy="50" pathLength="1" r="49.5" />
         </svg>
         <ol>
-          {gestures.map(({ name, text, url, verb }, index) => (
+          {gestures.map(({ name, text, url, verb, video }, index) => (
             <li
               className="madras-gesture"
               data-silent={index > 0 || undefined}
@@ -159,10 +159,10 @@ export function Kitchen() {
                   playsInline
                   poster={`/public/videos/${name}.webp`}
                   preload="none"
-                  ref={(video) => {
-                    videos.current[index] = video;
+                  ref={(element) => {
+                    videos.current[index] = element;
                   }}
-                  src={`/public/videos/${name}.mp4`}
+                  src={video}
                   tabIndex={-1}
                   width={720}
                 />
