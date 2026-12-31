@@ -1,3 +1,4 @@
+import { Link } from "@teyik0/furin/link";
 import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
@@ -5,7 +6,7 @@ import { DishChoices } from "../../../components/dish-choices";
 import { DishPhoto } from "../../../components/dish-photo";
 import { ChiliIcon } from "../../../components/tag-icons";
 import { Badge } from "../../../components/ui/badge";
-import { Button } from "../../../components/ui/button";
+import { Button, buttonVariants } from "../../../components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -32,8 +33,23 @@ const searchedText = ({ choices, description, name }: Dish) =>
     [name, description, ...choices.map(({ label }) => label)].join(" ")
   );
 
-export function Menu({ categories }: { categories: MenuCategory[] }) {
-  const [activeId, setActiveId] = useState<string>();
+/** On a phone the categories overflow: bring the current one into sight. */
+const showCurrent = (nav: HTMLElement | null) => {
+  const tab = nav?.querySelector("[aria-current]");
+  if (nav && tab) {
+    nav.scrollLeft +=
+      tab.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16;
+  }
+};
+
+/** `slug` is the category of the address: without it, the first one shows. */
+export function Menu({
+  categories,
+  slug: shown,
+}: {
+  categories: MenuCategory[];
+  slug?: string;
+}) {
   const [search, setSearch] = useState("");
   const query = useDeferredValue(searchable(search.trim()));
   const searching = query.length > 0;
@@ -57,7 +73,8 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
     (total, { dishes }) => total + dishes.length,
     0
   );
-  const current = categories.find(({ id }) => id === activeId) ?? categories[0];
+  const current =
+    categories.find(({ slug }) => slug === shown) ?? categories[0];
 
   let menuContent: ReactNode;
   if (!searching) {
@@ -84,23 +101,32 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
   }
 
   return (
-    <div className="madras-menu mx-auto max-w-[90rem] px-5 py-16 lg:px-8 lg:py-20">
+    <div
+      className="madras-menu mx-auto max-w-[90rem] px-5 py-16 lg:px-8 lg:py-20"
+      id="carte"
+    >
       <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">
         <aside className="print-hidden max-w-full min-w-0 lg:sticky lg:top-24 lg:h-fit">
-          <div className="madras-menu-nav flex max-w-full gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible">
-            {categories.map(({ id, name }) => {
+          <nav
+            aria-label="Catégories de la carte"
+            className="madras-menu-nav flex max-w-full gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible"
+            ref={showCurrent}
+          >
+            {categories.map(({ id, name, slug }) => {
+              const active = !searching && id === current?.id;
               const matched = matchedDishes.get(id) ?? 0;
               return (
-                <Button
-                  className="shrink-0 justify-start gap-2"
+                <Link
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    buttonVariants({ variant: active ? "default" : "ghost" }),
+                    "shrink-0 justify-start gap-2"
+                  )}
+                  hash="carte"
                   key={id}
-                  onClick={() => {
-                    setActiveId(id);
-                    setSearch("");
-                  }}
-                  variant={
-                    !searching && id === current?.id ? "default" : "ghost"
-                  }
+                  onClick={() => setSearch("")}
+                  params={{ slug }}
+                  to="/menu/:slug"
                 >
                   {name}
                   {searching ? (
@@ -111,10 +137,10 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
                       {matched}
                     </Badge>
                   ) : null}
-                </Button>
+                </Link>
               );
             })}
-          </div>
+          </nav>
         </aside>
 
         <div className="min-w-0">

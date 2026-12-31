@@ -204,12 +204,6 @@ export async function getMenu() {
   return Promise.all(categories.map((one) => detailed(one, tagsOf)));
 }
 
-/** One category of the menu, without reading the choices of the others. */
-export async function getCategory(slug: string) {
-  const category = (await getCategories()).find((entry) => entry.slug === slug);
-  return category && detailed(category, await readTags());
-}
-
 /** The categories that hold a dish, in the order the restaurant gave them in Rechop. */
 export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
   const [categories, products] = await Promise.all([
