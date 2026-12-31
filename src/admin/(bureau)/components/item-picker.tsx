@@ -70,7 +70,7 @@ function Found({
   if (value.items.length === 0) {
     return (
       <p className="py-6 text-center text-muted-foreground">
-        Aucun plat à ce nom. Un plat retiré de la carte ne va pas dans un menu.
+        Rien à ce nom. Un plat retiré de la carte ne va pas dans un menu.
       </p>
     );
   }
@@ -165,27 +165,27 @@ function PickerForm({
 
 /** Picks what a step of a set menu offers, among the whole menu. */
 export const ItemPicker = ({
-  name,
   onOpenChange,
   onPick,
   open,
   slot,
+  title,
 }: {
-  /** « Entrée », « Plat »… */
-  name: string;
   onOpenChange: (open: boolean) => void;
   onPick: (items: MenuItem[]) => void;
   open: boolean;
   /** Null until the first time it opens. */
   slot: DraftSlot | null;
+  /** « Choisir les desserts »… */
+  title: string;
 }) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogContent className="sm:max-w-md" showCloseButton={false}>
       <DialogHeader>
-        <DialogTitle>{name}</DialogTitle>
+        <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
-          Cherchez un plat par son nom, puis cochez-le. S’il y en a plusieurs,
-          le client choisit.
+          Cherchez par nom, puis cochez. S’il y en a plusieurs, le client
+          choisit.
         </DialogDescription>
       </DialogHeader>
       {slot ? <PickerForm onPick={onPick} slot={slot} /> : null}

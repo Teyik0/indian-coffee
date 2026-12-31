@@ -9,6 +9,21 @@ import type { Office } from "./model";
 const COURSES = ["Entrée", "Plat", "Dessert", "Boisson"] as const;
 type Course = (typeof COURSES)[number];
 
+/** What the button that fills a step says. */
+const CHOOSE: Record<Course, string> = {
+  Boisson: "Choisir les boissons",
+  Dessert: "Choisir les desserts",
+  Entrée: "Choisir les entrées",
+  Plat: "Choisir les plats",
+};
+
+export interface NamedStep {
+  /** « Choisir les desserts ». */
+  choose: string;
+  /** « Dessert », or « Plat 2 » for the second one. */
+  name: string;
+}
+
 /** The category of each dish, by its id. */
 export type CategoryOf = ReadonlyMap<string, string>;
 
@@ -55,11 +70,11 @@ function courseAfter(previous: Course | undefined, isEmpty: boolean): Course {
   return COURSES[COURSES.indexOf(previous) + 1] ?? previous;
 }
 
-/** One name per step, such as « Entrée », « Plat » and « Plat 2 ». */
+/** One name per step, in the same order. */
 export function coursesOf(
   slots: DraftSlot[],
   categoryOf: CategoryOf
-): string[] {
+): NamedStep[] {
   const courses: Course[] = [];
   return slots.map((slot) => {
     const course =
@@ -67,6 +82,9 @@ export function coursesOf(
       courseAfter(courses.at(-1), slot.items.length === 0);
     courses.push(course);
     const rank = courses.filter((one) => one === course).length;
-    return rank > 1 ? `${course} ${rank}` : course;
+    return {
+      choose: CHOOSE[course],
+      name: rank > 1 ? `${course} ${rank}` : course,
+    };
   });
 }

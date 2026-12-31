@@ -56,10 +56,10 @@ export const quantityOf = (typed: string) => {
 
 function slotProblem(slot: DraftSlot): string | null {
   if (slot.items.length === 0) {
-    return "Ajoutez au moins un plat, ou supprimez cette étape.";
+    return "Choisissez au moins un article, ou supprimez cette partie du menu.";
   }
   if (slot.items.length > MAX_ITEMS) {
-    return `${MAX_ITEMS} plats au maximum dans une étape.`;
+    return `${MAX_ITEMS} articles au maximum dans une partie du menu.`;
   }
   if (quantityOf(slot.quantity) === null) {
     return "La quantité est un nombre, comme 1.";
@@ -73,7 +73,7 @@ function slotProblem(slot: DraftSlot): string | null {
 /** What to correct, under `steps:<name>` for a menu that has none. */
 export const slotProblems = (slots: DraftSlot[], name: string): Problems =>
   slots.length === 0
-    ? { [`steps:${name}`]: "Un menu a au moins une étape." }
+    ? { [`steps:${name}`]: "Un menu a au moins une partie, comme un plat." }
     : Object.fromEntries(
         slots.flatMap((slot) => {
           const problem = slotProblem(slot);

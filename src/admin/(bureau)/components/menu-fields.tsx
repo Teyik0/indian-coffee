@@ -25,6 +25,7 @@ const KINDS = {
 };
 
 function SlotFields({
+  choose,
   name,
   onChange,
   onPick,
@@ -33,6 +34,7 @@ function SlotFields({
   problem,
   slot,
 }: {
+  choose: string;
   /** « Entrée », « Plat »… */
   name: string;
   onChange: (slot: DraftSlot) => void;
@@ -146,13 +148,13 @@ function SlotFields({
         </ul>
         {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
         <Button
-          aria-label={`Choisir les plats : ${name}`}
+          aria-label={`${choose} : ${name}`}
           className="self-start"
           onClick={onPick}
           variant="outline"
         >
           <PlusIcon data-icon="inline-start" />
-          Choisir les plats
+          {choose}
         </Button>
       </div>
     </li>
@@ -193,8 +195,9 @@ export function MenuFields({
       <ol className="flex flex-col gap-3">
         {slots.map((slot, index) => (
           <SlotFields
+            choose={courses[index]?.choose ?? ""}
             key={slot.key}
-            name={courses[index] ?? ""}
+            name={courses[index]?.name ?? ""}
             onChange={replace}
             onPick={() => {
               setPicked(slot);
@@ -224,11 +227,10 @@ export function MenuFields({
           variant="ghost"
         >
           <PlusIcon data-icon="inline-start" />
-          Ajouter une étape
+          Ajouter une partie
         </Button>
       ) : null}
       <ItemPicker
-        name={courses[slots.findIndex(({ key }) => key === picked?.key)] ?? ""}
         onOpenChange={setPicking}
         onPick={(items) => {
           if (picked) {
@@ -238,6 +240,10 @@ export function MenuFields({
         }}
         open={picking}
         slot={picked}
+        title={
+          courses[slots.findIndex(({ key }) => key === picked?.key)]?.choose ??
+          ""
+        }
       />
     </fieldset>
   );

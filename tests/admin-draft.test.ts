@@ -215,7 +215,7 @@ test("a step is called after the dishes it holds", () => {
         )
       ),
       categoryOf
-    );
+    ).map(({ name }) => name);
   expect(names(["badji"], ["thali"], ["glace"], ["vin"])).toEqual([
     "Entrée",
     "Plat",
