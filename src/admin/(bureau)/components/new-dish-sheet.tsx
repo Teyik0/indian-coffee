@@ -18,27 +18,33 @@ import {
 } from "../../components/ui/dropdown-menu";
 import { useAction } from "../../components/use-action";
 import type { Problems } from "../../lib/draft";
-import { newDishOf } from "../../lib/draft";
+import { newDishOf, newMenuOf } from "../../lib/draft";
+import { newSlot } from "../../lib/menu-draft";
 import type { Category, DishSheet } from "../../lib/model";
 import { MAX_DESCRIPTION, MAX_NAME } from "../../lib/model";
-import { addDish } from "../../lib/send";
+import { addDish, addMenu } from "../../lib/send";
+import { MenuFields } from "./menu-fields";
 
 function NewDishForm({
   categories,
   initialCategory,
+  isMenu,
   onAdded,
 }: {
   categories: Category[];
   initialCategory: string | null;
+  /** A set menu, made of dishes, rather than a dish. */
+  isMenu: boolean;
   onAdded: (dish: DishSheet) => void;
 }) {
   const { forget, pending, refusal, run } = useAction();
-  const [typed, setTyped] = useState({
+  const [typed, setTyped] = useState(() => ({
     categoryId: initialCategory ?? "",
     description: "",
     name: "",
     price: "",
-  });
+    slots: [newSlot()],
+  }));
   const [photo, setPhoto] = useState<File | null>(null);
   const [problems, setProblems] = useState<Problems>({});
   const change = (edit: Partial<typeof typed>) =>
@@ -46,6 +52,14 @@ function NewDishForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (isMenu) {
+      const checked = newMenuOf(typed);
+      setProblems(checked.problems ?? {});
+      if (!checked.problems) {
+        run(() => addMenu(checked.menu, photo), onAdded);
+      }
+      return;
+    }
     const checked = newDishOf(typed);
     setProblems(checked.problems ?? {});
     if (!checked.problems) {
@@ -68,37 +82,41 @@ function NewDishForm({
             />
           )}
         </Field>
-        <Field label="Catégorie" problem={problems.category}>
-          {(attributes) => (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    {...attributes}
-                    className="h-10 justify-between px-3 font-normal"
-                    variant="outline"
-                  />
-                }
-              >
-                {categories.find(({ id }) => id === typed.categoryId)?.name ??
-                  "Choisir une catégorie"}
-                <ChevronsUpDownIcon className="text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuRadioGroup
-                  onValueChange={(categoryId: string) => change({ categoryId })}
-                  value={typed.categoryId}
+        {isMenu ? null : (
+          <Field label="Catégorie" problem={problems.category}>
+            {(attributes) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      {...attributes}
+                      className="h-10 justify-between px-3 font-normal"
+                      variant="outline"
+                    />
+                  }
                 >
-                  {categories.map(({ id, name }) => (
-                    <DropdownMenuRadioItem closeOnClick key={id} value={id}>
-                      {name}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </Field>
+                  {categories.find(({ id }) => id === typed.categoryId)?.name ??
+                    "Choisir une catégorie"}
+                  <ChevronsUpDownIcon className="text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuRadioGroup
+                    onValueChange={(categoryId: string) =>
+                      change({ categoryId })
+                    }
+                    value={typed.categoryId}
+                  >
+                    {categories.map(({ id, name }) => (
+                      <DropdownMenuRadioItem closeOnClick key={id} value={id}>
+                        {name}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </Field>
+        )}
         <Field label="Description" problem={problems.description}>
           {(attributes) => (
             <Textarea
@@ -110,7 +128,11 @@ function NewDishForm({
           )}
         </Field>
         <Field
-          hint="Vous ajouterez d’autres choix (poulet, agneau…) juste après."
+          hint={
+            isMenu
+              ? undefined
+              : "Vous ajouterez d’autres choix (poulet, agneau…) juste après."
+          }
           label="Prix TTC, en euros"
           problem={problems.price}
         >
@@ -125,6 +147,15 @@ function NewDishForm({
             />
           )}
         </Field>
+        {isMenu ? (
+          <MenuFields
+            legend="Composition"
+            name="new"
+            onChange={(slots) => change({ slots })}
+            problems={problems}
+            slots={typed.slots}
+          />
+        ) : null}
       </div>
       <SheetFooter className="border-t">
         <Button disabled={pending} size="lg" type="submit">
@@ -147,7 +178,7 @@ export const NewDishSheet = ({
     description="Il reste invisible sur le site jusqu’à ce que vous le mettiez en ligne."
     onOpenChange={onOpenChange}
     open={open}
-    title="Nouveau plat"
+    title={form.isMenu ? "Nouveau menu" : "Nouveau plat"}
   >
     <NewDishForm {...form} />
   </SideSheet>

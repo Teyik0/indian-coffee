@@ -175,11 +175,7 @@ export function ChoiceFields({
           />
         ))}
       </ul>
-      {dish.isMenu ? (
-        <p className="border-t pt-2 text-sm text-muted-foreground">
-          Les plats d’un menu se composent dans Rechop.
-        </p>
-      ) : (
+      {dish.isMenu ? null : (
         <div className="border-t pt-2">
           <Button
             onClick={() =>

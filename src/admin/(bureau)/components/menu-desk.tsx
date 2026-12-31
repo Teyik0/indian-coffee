@@ -78,13 +78,10 @@ export function MenuDesk({
   return (
     <Desk
       action={
-        // A set menu is composed in Rechop.
-        group === MENUS ? null : (
-          <Button onClick={() => setAdding(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Nouveau plat
-          </Button>
-        )
+        <Button onClick={() => setAdding(true)}>
+          <PlusIcon data-icon="inline-start" />
+          {group === MENUS ? "Nouveau menu" : "Nouveau plat"}
+        </Button>
       }
       lead={leadOf(office, group)}
       notice={notice}
@@ -128,6 +125,7 @@ export function MenuDesk({
         initialCategory={
           office.categories.some(({ id }) => id === group) ? group : null
         }
+        isMenu={group === MENUS}
         onAdded={async (dish) => {
           setAdding(false);
           // Opened at once: a new dish often has choices, and waits to go online.

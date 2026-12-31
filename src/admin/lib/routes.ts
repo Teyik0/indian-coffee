@@ -4,6 +4,7 @@ import { Elysia, t } from "elysia";
 import type { Result } from "./catalog";
 import {
   addDish,
+  addMenu,
   addPhoto,
   captionPhoto,
   changeDish,
@@ -13,13 +14,16 @@ import {
   refusalOf,
   removePhoto,
 } from "./catalog";
+import { findItems } from "./composition";
 import type { Refusal } from "./model";
+import { MAX_NAME } from "./model";
 import { changeOpening } from "./opening";
 import {
   captionChange,
   dishChanges,
   galleryOrder,
   newDish,
+  newMenu,
   openingChanges,
   statusChange,
 } from "./schemas";
@@ -119,6 +123,25 @@ const dishes = new Elysia({ name: "admin-dishes", prefix: "/admin/api/plats" })
       asMember(request, (rechop) => changeStatus(rechop, params.id, body))
   );
 
+const menus = new Elysia({ name: "admin-menus", prefix: "/admin/api/menus" })
+  .post(
+    "/",
+    {
+      body: t.Object({
+        menu: t.ObjectString(newMenu.properties),
+        photo: t.Optional(photo),
+      }),
+    },
+    ({ body, request }) =>
+      asMember(request, (rechop) => addMenu(rechop, body.menu, body.photo))
+  )
+  .get(
+    "/articles",
+    { query: t.Object({ q: t.String({ maxLength: MAX_NAME, minLength: 1 }) }) },
+    ({ query, request }) =>
+      asMember(request, (rechop) => findItems(rechop, query.q))
+  );
+
 const gallery = new Elysia({
   name: "admin-gallery",
   prefix: "/admin/api/galerie",
@@ -166,5 +189,6 @@ export const adminRoutes = new Elysia({ name: "admin" })
     isOurs(request) ? signOut() : new Response(null, { status: FORBIDDEN })
   )
   .use(dishes)
+  .use(menus)
   .use(gallery)
   .use(hours);

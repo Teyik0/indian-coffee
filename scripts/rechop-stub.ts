@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { Data } from "@rechop/sdk";
 import type { Place, Seller } from "../src/lib/api";
 import { createAdminStub } from "./rechop-admin-stub";
-import type { Shelf, ShelfDish } from "./stub-shelf";
+import type { Shelf, ShelfDish, ShelfSlot } from "./stub-shelf";
 import { categoryAttributes, TIMES, uuid } from "./stub-shelf";
 
 /**
@@ -182,6 +182,17 @@ const MENU: Record<string, Dish[]> = {
   ],
 };
 
+/** Not sold alone: only a set menu serves it. */
+const STOCKS = [{ id: uuid(13, 1), name: "boule de glace" }];
+
+/** What each step of the set menu offers, by name. */
+const STEPS = [
+  ["samossa viande", "badji crevettes 3 pièces"],
+  ["kottu roti", "biryani agneau"],
+  ["naan à l'ail"],
+  ["gulab jamun", "boule de glace"],
+];
+
 /** A pack has no category in Rechop. */
 const PACKS: Dish[] = [
   {
@@ -219,68 +230,100 @@ const categories = names.map(
   })
 );
 
+/** The steps of the set menu, among the dishes of a shelf. */
+function stepsOf(dishes: ShelfDish[]): ShelfSlot[] {
+  const named = new Map([
+    ...dishes.flatMap(({ choices, name }) =>
+      choices.map((choice): [string, string] => [
+        [name, ...choice.values].join(" "),
+        choice.id,
+      ])
+    ),
+    ...STOCKS.map((stock): [string, string] => [stock.name, stock.id]),
+  ]);
+  return STEPS.map((offered, index) => ({
+    id: uuid(14, index),
+    options: offered.map((name) => ({
+      id: named.get(name) ?? "",
+      surcharge: name === "biryani agneau" ? 200 : 0,
+    })),
+    quantity: 1,
+  }));
+}
+
+function composed(shelf: Shelf): Shelf {
+  for (const { choices, kind } of shelf.dishes) {
+    for (const choice of kind === "BUNDLE" ? choices : []) {
+      choice.slots = stepsOf(shelf.dishes);
+    }
+  }
+  return shelf;
+}
+
 /** The dishes and photos of one stand-in, which its back-office changes. */
-const newShelf = (): Shelf => ({
-  categories: names.map((name, index) => ({
-    attributes: categoryAttributes(
-      index,
-      (MENU[name] ?? []).flatMap(({ choices = [] }) =>
-        choices.map(([values]) => values)
-      )
-    ),
-    id: id(1, index),
-    name,
-    version: 1,
-  })),
-  dishes: [
-    ...names.flatMap((name, index) =>
-      (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
-    ),
-    ...PACKS.map((dish) => ({ categoryId: null, dish })),
-  ].map(
-    ({ categoryId, dish }, index): ShelfDish => ({
-      categoryId,
-      choices: (dish.choices ?? [[[], dish.price] satisfies Choice]).map(
-        ([values, price, stock], position) => ({
-          id: id(9, index * 10 + position),
-          price,
-          stockState: stock ?? dish.stockState ?? "in",
-          values,
-        })
+const newShelf = (): Shelf =>
+  composed({
+    categories: names.map((name, index) => ({
+      attributes: categoryAttributes(
+        index,
+        (MENU[name] ?? []).flatMap(({ choices = [] }) =>
+          choices.map(([values]) => values)
+        )
       ),
-      description: dish.description,
-      id: id(2, index),
-      kind: dish.kind ?? "SINGLE",
-      name: dish.name,
-      photo: dish.photo ? `${dish.photo}.webp` : null,
-      status: "PUBLISHED",
-      stockState: dish.stockState ?? "in",
+      id: id(1, index),
+      name,
       version: 1,
-    })
-  ),
-  gallery: GALLERY.map(([photo, caption], index) => ({
-    caption,
-    id: id(6, index),
-    photo: `${photo}.webp`,
-  })),
-  pickups: [
-    // Two Fridays at 12:30: a closure then leaves them without anyone to serve them.
-    {
-      number: 1042,
-      orderId: id(12, 1),
-      pickupAt: new Date("2027-02-05T11:30Z"),
-    },
-    {
-      number: 1047,
-      orderId: id(12, 2),
-      pickupAt: new Date("2027-02-12T11:30Z"),
-    },
-  ],
-  place: structuredClone(place),
-  placeVersion: 1,
-  storeVersion: 1,
-  uploads: new Map(),
-});
+    })),
+    dishes: [
+      ...names.flatMap((name, index) =>
+        (MENU[name] ?? []).map((dish) => ({ categoryId: id(1, index), dish }))
+      ),
+      ...PACKS.map((dish) => ({ categoryId: null, dish })),
+    ].map(
+      ({ categoryId, dish }, index): ShelfDish => ({
+        categoryId,
+        choices: (dish.choices ?? [[[], dish.price] satisfies Choice]).map(
+          ([values, price, stock], position) => ({
+            id: id(9, index * 10 + position),
+            price,
+            stockState: stock ?? dish.stockState ?? "in",
+            values,
+          })
+        ),
+        description: dish.description,
+        id: id(2, index),
+        kind: dish.kind ?? "SINGLE",
+        name: dish.name,
+        photo: dish.photo ? `${dish.photo}.webp` : null,
+        status: "PUBLISHED",
+        stockState: dish.stockState ?? "in",
+        version: 1,
+      })
+    ),
+    gallery: GALLERY.map(([photo, caption], index) => ({
+      caption,
+      id: id(6, index),
+      photo: `${photo}.webp`,
+    })),
+    pickups: [
+      // Two Fridays at 12:30: a closure then leaves them without anyone to serve them.
+      {
+        number: 1042,
+        orderId: id(12, 1),
+        pickupAt: new Date("2027-02-05T11:30Z"),
+      },
+      {
+        number: 1047,
+        orderId: id(12, 2),
+        pickupAt: new Date("2027-02-12T11:30Z"),
+      },
+    ],
+    place: structuredClone(place),
+    placeVersion: 1,
+    stocks: structuredClone(STOCKS),
+    storeVersion: 1,
+    uploads: new Map(),
+  });
 
 const productOf =
   (origin: string) =>

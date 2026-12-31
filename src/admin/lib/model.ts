@@ -23,12 +23,37 @@ export interface Category {
   name: string;
 }
 
+/** What a step of a set menu may offer. */
+export interface MenuItem {
+  id: string;
+  /** A choice of a dish, an item not sold alone, or any dish of a collection. */
+  kind: "COLLECTION" | "DISH" | "STOCK";
+  name: string;
+  /** False for a draft: a menu that holds one cannot go online. */
+  online: boolean;
+}
+
+/** A step of a set menu: always served with one item, picked among several. */
+export interface Slot {
+  id: string;
+  items: (MenuItem & { surcharge: number })[];
+  quantity: number;
+}
+
+export interface FoundItems {
+  items: MenuItem[];
+  /** True when a more precise search would show others. */
+  more: boolean;
+}
+
 export interface Choice {
   id: string;
   /** Empty for a dish with a single price. */
   label: string;
   /** Null when this store has no price for it yet. */
   price: number | null;
+  /** What a set menu is made of, in the order of the meal. Empty for a dish. */
+  slots: Slot[];
 }
 
 export interface DishSheet {
@@ -101,5 +126,8 @@ export const MAX_NAME = 100;
 export const MAX_DESCRIPTION = 5000;
 export const MAX_CAPTION = 200;
 export const MAX_PHOTOS = 100;
+export const MAX_SLOTS = 20;
+export const MAX_ITEMS = 20;
+export const MAX_QUANTITY = 100;
 export const MAX_RANGES = 3;
 export const MAX_REASON = 120;

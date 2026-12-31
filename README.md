@@ -88,7 +88,7 @@ The cart lives in the browser's storage, so cached pages hold nothing about a cu
 
 ## Back-office
 
-At `/admin`, the team adds dishes and their choices, changes names, prices and photos, puts a dish online or back to draft, takes it off the menu, manages the gallery, and changes the opening hours and the closures. Members sign in with their Rechop account, and Rechop checks their rights on every change.
+At `/admin`, the team adds dishes and their choices, composes the set menus (their steps, what the customer picks among, the surcharges), changes names, prices and photos, puts a dish online or back to draft, takes it off the menu, manages the gallery, and changes the opening hours and the closures. Members sign in with their Rechop account, and Rechop checks their rights on every change.
 
 To connect the site, once: in Rechop, _Réglages › Équipe_, connect a site with the return address `https://indiancoffee.fr/admin/callback` and three rights: change the menu, the gallery and the opening hours (`catalog:write`, `gallery:write`, `hours:write`). Rechop refuses the sign-in when one is missing, and a right is only given when the site is connected: to add one, delete the site there and connect it again. Then give the host `RECHOP_CLIENT_ID`, `RECHOP_CLIENT_SECRET` and `SESSION_KEY`.
 
@@ -97,7 +97,7 @@ To connect the site, once: in Rechop, _Réglages › Équipe_, connect a site wi
 - Photos are made smaller in the browser before they are sent, because Vercel refuses a request over 4.5 MB.
 - After a closure, the page lists the paid orders to collect while the restaurant is closed: Rechop neither moves them nor tells their customers.
 - The public pages follow within one to two minutes.
-- New categories, new set menus and the order of the choices are managed in Rechop.
+- New categories, the order of the choices, a second version of a set menu, and the items only a set menu serves are created in Rechop. The back-office finds those items by name.
 
 ## Caching
 

@@ -1,6 +1,13 @@
+import type { DraftSlot } from "./menu-draft";
+import {
+  draftSlots,
+  isRecomposed,
+  slotProblems,
+  slotsToSend,
+} from "./menu-draft";
 import type { DishSheet, Status } from "./model";
 import { MIN_NAME } from "./model";
-import type { DishChanges, NewDish } from "./schemas";
+import type { DishChanges, NewDish, NewMenu } from "./schemas";
 import { parsePrice, priceField, storedName } from "./text";
 
 export interface AddedChoice {
@@ -21,6 +28,8 @@ export interface DishDraft {
   name: string;
   prices: Record<string, string>;
   removed: string[];
+  /** What each version of a set menu is made of. */
+  slots: Record<string, DraftSlot[]>;
   status: Status;
 }
 
@@ -37,6 +46,11 @@ export const draftOf = (dish: DishSheet): DishDraft => ({
     dish.choices.map(({ id, price }) => [id, priceField(price)])
   ),
   removed: [],
+  slots: Object.fromEntries(
+    dish.isMenu
+      ? dish.choices.map(({ id, slots }) => [id, draftSlots(slots)])
+      : []
+  ),
   status: dish.status,
 });
 
@@ -82,14 +96,24 @@ export function changesOf(
   draft: DishDraft
 ): { changes: DishChanges; problems: null } | { problems: Problems } {
   const kept = dish.choices.filter(({ id }) => !draft.removed.includes(id));
-  const edited = kept.filter(
+  const priced = kept.filter(
     ({ id, price }) => draft.prices[id]?.trim() !== priceField(price)
   );
+  const composed = dish.choices.flatMap(({ id, slots }) => {
+    const edited = draft.slots[id];
+    return edited && isRecomposed(slots, edited) ? [{ id, slots: edited }] : [];
+  });
   const problems = {
     ...textProblems(draft),
     ...addedProblems(dish, draft),
+    ...Object.assign(
+      {},
+      ...Object.entries(draft.slots).map(([id, slots]) =>
+        slotProblems(slots, id)
+      )
+    ),
     ...Object.fromEntries(
-      edited
+      priced
         .filter(({ id }) => parsePrice(draft.prices[id] ?? "") === null)
         .map(({ id }) => [`price:${id}`, PRICE])
     ),
@@ -98,7 +122,7 @@ export function changesOf(
     return { problems };
   }
   const named = dish.attributes.length > 0;
-  const prices = edited.map(({ id }) => ({
+  const prices = priced.map(({ id }) => ({
     amount: parsePrice(draft.prices[id] ?? "") ?? 0,
     id,
   }));
@@ -113,6 +137,12 @@ export function changesOf(
           })),
           ...(!named && { current: [draft.current] }),
         },
+      }),
+      ...(composed.length > 0 && {
+        composed: composed.map(({ id, slots }) => ({
+          id,
+          slots: slotsToSend(slots),
+        })),
       }),
       ...(draft.description.trim() !== dish.description.trim() && {
         description: draft.description,
@@ -147,4 +177,27 @@ export function newDishOf(typed: {
   }
   const { categoryId, description, name } = typed;
   return { dish: { amount, categoryId, description, name }, problems: null };
+}
+
+/** A new set menu, or what to correct before it can be added. */
+export function newMenuOf(typed: {
+  description: string;
+  name: string;
+  price: string;
+  slots: DraftSlot[];
+}): { menu: NewMenu; problems: null } | { problems: Problems } {
+  const amount = parsePrice(typed.price);
+  const problems = {
+    ...textProblems(typed),
+    ...slotProblems(typed.slots, "new"),
+    ...(amount === null && { price: PRICE }),
+  };
+  if (amount === null || Object.keys(problems).length > 0) {
+    return { problems };
+  }
+  const { description, name, slots } = typed;
+  return {
+    menu: { amount, description, name, slots: slotsToSend(slots) },
+    problems: null,
+  };
 }

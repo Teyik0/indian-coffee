@@ -1,5 +1,12 @@
-import type { DishSheet, Gallery, Opening, Refusal, Status } from "./model";
-import type { DishChanges, NewDish, OpeningChanges } from "./schemas";
+import type {
+  DishSheet,
+  FoundItems,
+  Gallery,
+  Opening,
+  Refusal,
+  Status,
+} from "./model";
+import type { DishChanges, NewDish, NewMenu, OpeningChanges } from "./schemas";
 
 /** What the pages ask the routes of the back-office. It never throws. */
 
@@ -66,6 +73,15 @@ export const readDish = (id: string) => send<DishSheet>("GET", `/plats/${id}`);
 
 export const addDish = (dish: NewDish, photo: File | null) =>
   send<DishSheet>("POST", "/plats", form("dish", dish, photo));
+
+export const addMenu = (menu: NewMenu, photo: File | null) =>
+  send<DishSheet>("POST", "/menus", form("menu", menu, photo));
+
+export const findItems = (search: string) =>
+  send<FoundItems>(
+    "GET",
+    `/menus/articles?${new URLSearchParams({ q: search })}`
+  );
 
 export const saveDish = (
   id: string,

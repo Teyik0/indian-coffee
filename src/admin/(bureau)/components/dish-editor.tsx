@@ -18,6 +18,7 @@ import { MAX_DESCRIPTION, MAX_NAME } from "../../lib/model";
 import type { Reply } from "../../lib/send";
 import { saveDish, saveStatus } from "../../lib/send";
 import { ChoiceFields } from "./choice-fields";
+import { MenuFields } from "./menu-fields";
 import { RetireDialog } from "./retire-dialog";
 import { StatusField } from "./status-field";
 
@@ -94,6 +95,24 @@ function DishForm({ dish, onReload, onSaved }: Handlers & { dish: DishSheet }) {
           onChange={change}
           problems={problems}
         />
+        {dish.isMenu
+          ? dish.choices.map(({ id, label }) => (
+              <MenuFields
+                key={id}
+                legend={
+                  dish.choices.length > 1
+                    ? `Composition de ${label}`
+                    : "Composition"
+                }
+                name={id}
+                onChange={(slots) =>
+                  change({ slots: { ...draft.slots, [id]: slots } })
+                }
+                problems={problems}
+                slots={draft.slots[id] ?? []}
+              />
+            ))
+          : null}
       </div>
       <SheetFooter className="flex-row justify-between border-t">
         {dish.status === "ARCHIVED" ? (

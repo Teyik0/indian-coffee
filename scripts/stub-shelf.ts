@@ -2,11 +2,22 @@ import type { Place } from "../src/lib/api";
 
 /** What the stand-in for Rechop holds, for its public API and its back-office. */
 
+export interface ShelfSlot {
+  id: string;
+  /** Each `id` is the one of a choice of a dish, or of a stock of the shelf. */
+  options: { id: string; surcharge: number }[];
+  quantity: number;
+}
+
 export interface ShelfDish {
   categoryId: string | null;
   choices: {
     id: string;
+    /** Only the versions of a set menu have a name of their own. */
+    name?: string;
     price: number;
+    /** What a set menu is made of. */
+    slots?: ShelfSlot[];
     stockState: "in" | "low" | "out";
     /** One value per attribute, in the order of the category. */
     values: string[];
@@ -41,6 +52,8 @@ export interface Shelf {
   pickups: { number: number; orderId: string; pickupAt: Date }[];
   place: Place;
   placeVersion: number;
+  /** Items a set menu holds that are not sold alone. */
+  stocks: { id: string; name: string }[];
   storeVersion: number;
   uploads: Map<string, File>;
 }

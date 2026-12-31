@@ -4,10 +4,13 @@ import { t } from "elysia";
 import {
   MAX_CAPTION,
   MAX_DESCRIPTION,
+  MAX_ITEMS,
   MAX_NAME,
   MAX_PHOTOS,
+  MAX_QUANTITY,
   MAX_RANGES,
   MAX_REASON,
+  MAX_SLOTS,
 } from "./model";
 
 /** The bodies the routes of the back-office accept. */
@@ -33,6 +36,29 @@ export const newDish = t.Object({
 });
 export type NewDish = UnwrapSchema<typeof newDish>;
 
+const slot = t.Object({
+  /** Missing for a new step. */
+  id: t.Optional(id),
+  items: t.Array(
+    t.Object({
+      id,
+      kind: t.Union([
+        t.Literal("COLLECTION"),
+        t.Literal("DISH"),
+        t.Literal("STOCK"),
+      ]),
+      surcharge: amount,
+    }),
+    { maxItems: MAX_ITEMS, minItems: 1 }
+  ),
+  quantity: t.Integer({ maximum: MAX_QUANTITY, minimum: 1 }),
+});
+export type NewSlot = UnwrapSchema<typeof slot>;
+const slots = t.Array(slot, { maxItems: MAX_SLOTS, minItems: 1 });
+
+export const newMenu = t.Object({ amount, description, name, slots });
+export type NewMenu = UnwrapSchema<typeof newMenu>;
+
 /** Only what the member changed. */
 export const dishChanges = t.Object({
   /** New choices, each with one value per name of `attributes`. */
@@ -47,6 +73,8 @@ export const dishChanges = t.Object({
       current: t.Optional(t.Array(name, { minItems: 1 })),
     })
   ),
+  /** Every step of the set menus whose content changed. */
+  composed: t.Optional(t.Array(t.Object({ id, slots }))),
   description: t.Optional(description),
   name: t.Optional(name),
   prices: t.Optional(t.Array(t.Object({ amount, id }))),

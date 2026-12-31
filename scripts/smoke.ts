@@ -132,6 +132,7 @@ try {
   await Promise.all(
     [
       ["/admin", "Samossa viande"],
+      ["/admin?categorie=menus", "Menu indian coffee"],
       ["/admin/galerie", "Butter chicken et riz basmati"],
       ["/admin/horaires", "Jour de l’An"],
     ].map(async ([path = "", text = ""]) => {

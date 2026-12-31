@@ -3,6 +3,7 @@ import type { Body, Data, Problem, RechopAdmin } from "@rechop/sdk/admin";
 import { messageOf } from "@rechop/sdk/admin";
 import { env } from "../../lib/env";
 import { choiceLabel, displayName } from "../../lib/format";
+import { slotsOf, slotWrites } from "./composition";
 import type {
   Choice,
   DishRow,
@@ -12,7 +13,7 @@ import type {
   Refusal,
   Status,
 } from "./model";
-import type { DishChanges, NewDish } from "./schemas";
+import type { DishChanges, NewDish, NewMenu } from "./schemas";
 import { storedName } from "./text";
 
 const LOCALE = "fr";
@@ -37,7 +38,14 @@ export function refusalOf(error: Problem): Refusal {
   }
   return {
     code: error.code,
-    messages: [...new Set(reasons.map((one) => messageOf(one, LOCALE)))],
+    // Rechop says « coffret » for what this restaurant calls « menu ».
+    messages: [
+      ...new Set(
+        reasons.map((one) =>
+          messageOf(one, LOCALE).replaceAll("coffret", "menu")
+        )
+      ),
+    ],
   };
 }
 
@@ -113,16 +121,18 @@ const usedAttributes = (product: Extract<Product, { kind: "SINGLE" }>) => {
 
 function choicesOf(product: Product): Choice[] {
   if (product.kind === "BUNDLE") {
-    return product.variants.map(({ id, names, prices }) => ({
+    return product.variants.map(({ id, names, prices, slots }) => ({
       id,
       label: displayName(names.fr ?? ""),
       price: prices[storeId] ?? null,
+      slots: slotsOf(slots),
     }));
   }
   return product.variants.map(({ attributeValues, id, prices }) => ({
     id,
     label: choiceLabel(attributeValues.map(({ value }) => value.fr ?? "")),
     price: prices[storeId] ?? null,
+    slots: [],
   }));
 }
 
@@ -158,25 +168,54 @@ export const changeStatus = async (
 ) => sheet(await rechop.products.update(id, version, { status }));
 
 /** Added as a draft: nothing shows on the site before the member says so. */
-export const addDish = async (
+const asDraft = (
+  { description, name }: Pick<NewDish, "description" | "name">,
+  photo: File | undefined
+) =>
+  ({
+    ...(photo && { images: [{ file: photo, position: 0 }] }),
+    // A prepared dish cannot be sent back: the terms of sale rely on it.
+    perishable: true,
+    status: "DRAFT",
+    translations: [
+      {
+        description: description.trim(),
+        locale: LOCALE,
+        name: storedName(name),
+      },
+    ],
+  }) satisfies Partial<Body<"productCreate">>;
+
+export const addMenu = async (
   rechop: RechopAdmin,
-  { amount, categoryId, description, name }: NewDish,
+  { amount, slots, ...texts }: NewMenu,
   photo: File | undefined
 ) =>
   sheet(
     await rechop.products.create({
-      categoryId,
-      ...(photo && { images: [{ file: photo, position: 0 }] }),
-      // A prepared dish cannot be sent back: the terms of sale rely on it.
-      perishable: true,
-      status: "DRAFT",
-      translations: [
+      ...asDraft(texts, photo),
+      kind: "BUNDLE",
+      // Each dish keeps its own VAT rate: 20 % on the whole menu otherwise.
+      taxRate: null,
+      variants: [
         {
-          description: description.trim(),
-          locale: LOCALE,
-          name: storedName(name),
+          names: [{ locale: LOCALE, name: storedName(texts.name) }],
+          prices: [{ amount, storeId }],
+          slots: slotWrites(slots),
         },
       ],
+    })
+  );
+
+export const addDish = async (
+  rechop: RechopAdmin,
+  { amount, categoryId, ...texts }: NewDish,
+  photo: File | undefined
+) =>
+  sheet(
+    await rechop.products.create({
+      ...asDraft(texts, photo),
+      categoryId,
       variants: [
         { attributeValueIds: [], prices: [{ amount, storeId }], stock: null },
       ],
@@ -250,14 +289,15 @@ async function withValues(
     : answer;
 }
 
-type SingleVariants = NonNullable<Body<"productUpdate">["variants"]>;
+type VariantEdits = NonNullable<Body<"productUpdate">["variants"]>;
+type VariantEdit = NonNullable<VariantEdits["update"]>[number];
 
 /** Creates the choices, and names the one that had no name until now. */
 async function addedVariants(
   rechop: RechopAdmin,
   product: Product,
   added: NonNullable<DishChanges["added"]>
-): Promise<Result<Pick<SingleVariants, "create" | "update">>> {
+): Promise<Result<Pick<VariantEdits, "create" | "update">>> {
   if (product.kind === "BUNDLE") {
     return { data: {}, error: null };
   }
@@ -296,18 +336,60 @@ async function addedVariants(
   };
 }
 
-function priceEdits(product: Product, prices: DishChanges["prices"] = []) {
+function priceEdits(
+  product: Product,
+  prices: DishChanges["prices"] = []
+): VariantEdit[] {
   const priced = new Set(
     product.variants
       .filter((variant) => storeId in variant.prices)
       .map(({ id }) => id)
   );
-  return new Map(
-    prices.map(({ amount, id }) => [
+  return prices.map(({ amount, id }) => ({
+    id,
+    prices: { [priced.has(id) ? "update" : "create"]: [{ amount, storeId }] },
+  }));
+}
+
+/** The content of a set menu, and its only version, which bears its name. */
+function menuEdits(
+  product: Product,
+  { composed = [], name }: DishChanges
+): VariantEdit[] {
+  if (product.kind !== "BUNDLE") {
+    return [];
+  }
+  const [only, ...others] = product.variants;
+  const sameName =
+    others.length === 0 && only?.names.fr === product.translations.fr?.name;
+  return [
+    ...composed.map(({ id, slots }) => ({
       id,
-      { [priced.has(id) ? "update" : "create"]: [{ amount, storeId }] },
-    ])
-  );
+      slots: slotWrites(
+        slots,
+        product.variants.find((variant) => variant.id === id)?.slots
+      ),
+    })),
+    ...(name !== undefined && only?.names.fr && sameName
+      ? [
+          {
+            id: only.id,
+            names: {
+              update: [{ locale: LOCALE, name: storedName(name) } as const],
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** One edit for each variant, whatever changed on it. */
+function merged(edits: VariantEdit[]): VariantEdit[] {
+  const byId = new Map<string, VariantEdit>();
+  for (const edit of edits) {
+    byId.set(edit.id, { ...byId.get(edit.id), ...edit });
+  }
+  return [...byId.values()];
 }
 
 function photoEdits(product: Product, photo: File) {
@@ -354,15 +436,11 @@ export async function changeDish(
   if (named?.error) {
     return named;
   }
-  const updates = priceEdits(product, changes.prices);
-  const renamed = named?.data?.update?.[0];
-  const update = [
-    ...new Set([...updates.keys(), ...(renamed ? [renamed.id] : [])]),
-  ].map((variantId) => ({
-    ...(renamed?.id === variantId && renamed),
-    id: variantId,
-    ...(updates.has(variantId) && { prices: updates.get(variantId) }),
-  }));
+  const update = merged([
+    ...(named?.data?.update ?? []),
+    ...priceEdits(product, changes.prices),
+    ...menuEdits(product, changes),
+  ]);
   const create = named?.data?.create ?? [];
   const removed = changes.removed ?? [];
   const translations = textEdits(product, changes);

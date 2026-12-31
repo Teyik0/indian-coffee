@@ -1,15 +1,22 @@
 import { expect, test } from "bun:test";
-import { changesOf, draftOf, newDishOf } from "../src/admin/lib/draft";
+import {
+  changesOf,
+  draftOf,
+  newDishOf,
+  newMenuOf,
+} from "../src/admin/lib/draft";
 import { dishesIn, MENUS } from "../src/admin/lib/groups";
-import type { DishRow, DishSheet } from "../src/admin/lib/model";
+import type { DraftSlot } from "../src/admin/lib/menu-draft";
+import { newSlot, withItems } from "../src/admin/lib/menu-draft";
+import type { DishRow, DishSheet, MenuItem } from "../src/admin/lib/model";
 import { seal, unseal } from "../src/admin/lib/seal";
 import { parsePrice, priceField, storedName } from "../src/admin/lib/text";
 
 const badji: DishSheet = {
   attributes: ["Type"],
   choices: [
-    { id: "a", label: "Oignon", price: 500 },
-    { id: "b", label: "Aubergine", price: 750 },
+    { id: "a", label: "Oignon", price: 500, slots: [] },
+    { id: "b", label: "Aubergine", price: 750, slots: [] },
   ],
   description: "Beignets",
   id: "badji",
@@ -23,7 +30,7 @@ const badji: DishSheet = {
 const single: DishSheet = {
   ...badji,
   attributes: [],
-  choices: [{ id: "a", label: "", price: 500 }],
+  choices: [{ id: "a", label: "", price: 500, slots: [] }],
 };
 
 test("a price is read as it is typed in France", () => {
@@ -118,6 +125,98 @@ test("a new dish needs every field", () => {
     "name",
     "price",
   ]);
+});
+
+const naan: MenuItem = { id: "naan", kind: "DISH", name: "Naan", online: true };
+const dosa: MenuItem = { id: "dosa", kind: "DISH", name: "Dosa", online: true };
+const menu: DishSheet = {
+  ...badji,
+  choices: [
+    {
+      id: "v",
+      label: "Menu",
+      price: 1500,
+      slots: [
+        {
+          id: "s",
+          items: [
+            { ...naan, surcharge: 0 },
+            { ...dosa, surcharge: 150 },
+          ],
+          quantity: 1,
+        },
+      ],
+    },
+  ],
+  isMenu: true,
+};
+const composed = (edit: (slot: DraftSlot) => DraftSlot[]) => {
+  const draft = draftOf(menu);
+  return changesOf(menu, {
+    ...draft,
+    slots: { v: Object.values(draft.slots).flat().flatMap(edit) },
+  });
+};
+
+test("a menu is only sent when its content changed", () => {
+  expect(composed((slot) => [slot])).toEqual({
+    changes: { version: 4 },
+    problems: null,
+  });
+  // Alone, an item is always served: its surcharge would be refused.
+  expect(composed((slot) => [withItems(slot, [dosa])])).toEqual({
+    changes: {
+      composed: [
+        {
+          id: "v",
+          slots: [
+            {
+              id: "s",
+              items: [{ id: "dosa", kind: "DISH", surcharge: 0 }],
+              quantity: 1,
+            },
+          ],
+        },
+      ],
+      version: 4,
+    },
+    problems: null,
+  });
+});
+
+test("a step to correct is named", () => {
+  const wrong: ((slot: DraftSlot) => DraftSlot[])[] = [
+    (slot) => [{ ...slot, items: [] }],
+    (slot) => [{ ...slot, quantity: "0" }],
+    (slot) => [
+      {
+        ...slot,
+        items: slot.items.map((item) => ({ ...item, surcharge: "x" })),
+      },
+    ],
+  ];
+  for (const edit of wrong) {
+    expect(Object.keys(composed(edit).problems ?? {})).toEqual(["slot:s"]);
+  }
+  expect(Object.keys(composed(() => []).problems ?? {})).toEqual(["steps:v"]);
+  const step = newSlot();
+  const typed = { description: "Un naan", name: "Midi", price: "9,90" };
+  expect(
+    Object.keys(newMenuOf({ ...typed, slots: [step] }).problems ?? {})
+  ).toEqual([`slot:${step.key}`]);
+  expect(newMenuOf({ ...typed, slots: [withItems(step, [naan])] })).toEqual({
+    menu: {
+      ...{ description: "Un naan", name: "Midi" },
+      amount: 990,
+      slots: [
+        {
+          items: [{ id: "naan", kind: "DISH", surcharge: 0 }],
+          quantity: 1,
+        },
+      ],
+    },
+    problems: null,
+  });
 });
 
 test("the table filters by group, status and name, without accents", () => {

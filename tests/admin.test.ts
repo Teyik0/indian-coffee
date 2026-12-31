@@ -8,6 +8,7 @@ import {
 import type { Result } from "../src/admin/lib/catalog";
 import type {
   DishSheet,
+  FoundItems,
   Gallery,
   Office,
   Opening,
@@ -288,6 +289,120 @@ test("a dish with a single price gets choices, each with a name", async () => {
     ["Normale", 1300],
     ["Grande", 1700],
   ]);
+});
+
+/** What a step offers, by name, with the surcharge of the items that have one. */
+const stepsOf = ({ choices }: DishSheet) =>
+  choices.flatMap(({ slots }) =>
+    slots.map(({ items }) =>
+      items.map(({ name, surcharge }) =>
+        surcharge ? `${name} +${surcharge}` : name
+      )
+    )
+  );
+
+const find = async (search: string) => {
+  const { answer } = await send<FoundItems>(
+    "GET",
+    `/menus/articles?q=${encodeURIComponent(search)}`
+  );
+  return answer.items;
+};
+
+test("a set menu is recomposed: a step changes, one goes, one comes", async () => {
+  const menu = await dishNamed("Menu indian coffee");
+  expect(stepsOf(menu)).toEqual([
+    ["Samossa viande", "Badji (Crevettes 3 pièces)"],
+    ["Kottu roti", "Biryani agneau +200"],
+    ["Naan à l’ail"],
+    ["Gulab jamun", "Boule de glace"],
+  ]);
+  const [thali, drink] = await Promise.all([find("thali"), find("lassi")]);
+  const [version] = menu.choices;
+  const [starter, main, , dessert] = version?.slots ?? [];
+  const { answer, status } = await save(menu, {
+    composed: [
+      {
+        id: version?.id ?? "",
+        slots: [
+          ...(dessert ? [dessert] : []),
+          ...(starter ? [starter] : []),
+          {
+            ...(main && { id: main.id }),
+            items: [
+              ...(main?.items ?? []),
+              ...thali.map((item) => ({ ...item, surcharge: 150 })),
+            ],
+            quantity: 2,
+          },
+          {
+            items: drink.map((item) => ({ ...item, surcharge: 0 })),
+            quantity: 1,
+          },
+        ],
+      },
+    ],
+    name: "Menu du jour",
+    prices: [{ amount: 2190, id: version?.id ?? "" }],
+  });
+  expect(status).toBe(200);
+  expect(stepsOf(answer)).toEqual([
+    ["Gulab jamun", "Boule de glace"],
+    ["Samossa viande", "Badji (Crevettes 3 pièces)"],
+    ["Kottu roti", "Biryani agneau +200", "Thali +150"],
+    ["Lassi mangue"],
+  ]);
+  expect(answer.choices[0]).toMatchObject({
+    // The only version of the menu follows its name.
+    label: "Menu du jour",
+    price: 2190,
+  });
+  // The steps that stay keep their identity in Rechop.
+  expect(answer.choices[0]?.slots.slice(0, 3).map(({ id }) => id)).toEqual(
+    [dessert, starter, main].map((slot) => slot?.id ?? "")
+  );
+});
+
+test("a new set menu waits as a draft, then goes online", async () => {
+  const [naan] = await find("naan");
+  const { answer, status } = await send<DishSheet>(
+    "POST",
+    "/menus",
+    form({
+      menu: {
+        amount: 990,
+        description: "Un naan",
+        name: "Menu étudiant",
+        slots: [{ items: [{ ...naan, surcharge: 0 }], quantity: 1 }],
+      },
+      photo: PHOTO,
+    })
+  );
+  expect(status).toBe(200);
+  expect(answer).toMatchObject({ isMenu: true, status: "DRAFT" });
+  expect(await publicDish("Menu étudiant")).toBeUndefined();
+  await save(answer, { status: "PUBLISHED" });
+  expect(await publicDish("Menu étudiant")).toMatchObject({ priceMin: 990 });
+});
+
+test("a set menu and its dishes go offline in the right order", async () => {
+  const naan = await dishNamed("Naan à l’ail");
+  const { answer, status } = await save(naan, { status: "DRAFT" });
+  expect(status).toBe(409);
+  expect(answer.messages.join(" ")).toContain("menus");
+  expect(answer.messages.join(" ")).not.toContain("coffret");
+});
+
+test("the items of a menu are found by name, and only by a member", async () => {
+  expect(await find("pichet rosé")).toMatchObject([
+    { kind: "DISH", name: "Pichet de vin (25 cl rosé)", online: true },
+  ]);
+  expect(await find("glace")).toMatchObject([
+    { kind: "STOCK", name: "Boule de glace" },
+  ]);
+  const path = "/menus/articles?q=naan";
+  expect((await send("GET", path, null, "")).status).toBe(401);
+  expect((await send("GET", "/menus/articles?q=")).status).toBe(422);
 });
 
 test("a change made on an old version is refused, and says why", async () => {

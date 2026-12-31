@@ -1,21 +1,42 @@
 import type { Body, Data } from "@rechop/sdk/admin";
 import { localNow, rangesOn } from "../src/lib/opening-hours";
-import type { Shelf, ShelfDish } from "./stub-shelf";
+import type { Shelf, ShelfDish, ShelfSlot } from "./stub-shelf";
 import { TIMES } from "./stub-shelf";
 
 /**
  * A stand-in for the API a connected site changes Rechop through: the sign-in,
- * the dishes, the attributes of a category, the gallery and the opening hours.
- * It refuses what Rechop refuses: a stale version, a wrong token, photos out of
- * sequence, two choices with the same values, two closures on the same day.
+ * the dishes and the set menus, the attributes of a category, the gallery and the
+ * opening hours. It refuses what Rechop refuses: a stale version, a wrong token,
+ * photos out of sequence, two choices with the same values, a menu online with a
+ * draft in it, two closures on the same day.
  */
 
 /** 10 %, in hundredths of a percent. */
 const TAX_RATE = 1000 as const;
 const IMAGE = "https://example.com/category.webp";
 const INDEXES = /\[(?<index>\d+)\]/gu;
+/** The most dishes one search gives. */
+const HITS = 10;
 const ACCESS = "stub-access-";
 const REFRESH = "stub-refresh-";
+
+type SetMenu = Extract<Data<"product">, { kind: "BUNDLE" }>;
+type SlotOption =
+  SetMenu["variants"][number]["slots"][number]["options"][number];
+type Component = Data<"components">["variants"][number];
+interface SentSlot {
+  id?: string;
+  options: (
+    | { collectionId: string; surcharges?: Surcharge[] }
+    | { inventoryId: string; surcharges?: Surcharge[] }
+    | { surcharges?: Surcharge[]; variantId: string }
+  )[];
+  quantity: number;
+}
+interface Surcharge {
+  amount: number;
+  storeId: string;
+}
 
 const refused = (status: number, code: string, more: object = {}) =>
   Response.json(
@@ -135,6 +156,125 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     };
   };
 
+  const component = (
+    dish: ShelfDish,
+    choice: ShelfDish["choices"][number]
+  ): Component => ({
+    available: null,
+    label: choice.values.length > 0 ? { fr: choice.values.join(" ") } : null,
+    prices: { [storeId]: choice.price },
+    productId: dish.id,
+    productImage: null,
+    productName: { fr: dish.name },
+    productSlug: { fr: dish.name },
+    productStatus: dish.status,
+    sku: null,
+    stockState: choice.stockState,
+    taxRate: TAX_RATE,
+    variantId: choice.id,
+  });
+
+  /** Every choice of a dish that a set menu may hold. */
+  const components = () =>
+    shelf.dishes
+      .filter(({ kind, status }) => kind === "SINGLE" && status !== "ARCHIVED")
+      .flatMap((dish) => dish.choices.map((choice) => component(dish, choice)));
+
+  const slotOptions = ({ options }: ShelfSlot): SlotOption[] =>
+    options.flatMap(({ id, surcharge }): SlotOption[] => {
+      const surcharges = { [storeId]: surcharge };
+      const stock = shelf.stocks.find((entry) => entry.id === id);
+      if (stock) {
+        return [
+          {
+            id,
+            inventoryId: id,
+            inventoryName: stock.name,
+            stockState: "in",
+            surcharges,
+          },
+        ];
+      }
+      return components()
+        .filter(({ variantId }) => variantId === id)
+        .map((entry) => ({ ...entry, id, surcharges }));
+    });
+
+  const savedSlots = (sent: SentSlot[]): ShelfSlot[] =>
+    sent.map(({ id, options, quantity }) => ({
+      id: id ?? newId(),
+      options: options.map(({ surcharges, ...target }) => ({
+        id: Object.values(target)[0] ?? "",
+        surcharge:
+          surcharges?.find((one) => one.storeId === storeId)?.amount ?? 0,
+      })),
+      quantity,
+    }));
+
+  /** Why Rechop would refuse a menu made so. */
+  function menuProblem({
+    choices,
+    status,
+  }: Pick<ShelfDish, "choices" | "status">) {
+    const statuses = new Map<string, ShelfDish["status"]>([
+      ...components().map(
+        ({ productStatus, variantId }) => [variantId, productStatus] as const
+      ),
+      ...shelf.stocks.map(({ id }) => [id, "PUBLISHED"] as const),
+    ]);
+    const steps = choices.flatMap(({ slots = [] }) =>
+      slots.map(({ options }) => options)
+    );
+    const held = steps.flat().map(({ id }) => id);
+    if (
+      steps.some((step) => new Set(step.map(({ id }) => id)).size < step.length)
+    ) {
+      return refused(422, "BUNDLE_OPTION_DUPLICATE");
+    }
+    if (steps.some((step) => step.length === 1 && step[0]?.surcharge)) {
+      return refused(400, "INVALID_BUNDLE");
+    }
+    if (held.some((id) => !statuses.has(id))) {
+      return refused(422, "BUNDLE_COMPONENT_NOT_FOUND");
+    }
+    return status === "PUBLISHED" &&
+      held.some((id) => statuses.get(id) !== "PUBLISHED")
+      ? refused(409, "BUNDLE_COMPONENT_UNPUBLISHED", { ids: held })
+      : null;
+  }
+
+  /** Whether a menu online holds this dish, which then cannot leave the site. */
+  const isServed = ({ choices, kind }: ShelfDish) =>
+    kind === "SINGLE" &&
+    shelf.dishes.some(
+      (menu) =>
+        menu.status === "PUBLISHED" &&
+        menu.choices
+          .flatMap(({ slots = [] }) => slots.flatMap(({ options }) => options))
+          .some(({ id }) => choices.some((choice) => choice.id === id))
+    );
+
+  const search = (q: string): Data<"components"> => {
+    const words = q.split(" ");
+    const found = components().filter(({ label, productName }) =>
+      words.every((word) => `${productName.fr} ${label?.fr}`.includes(word))
+    );
+    return {
+      collections: [],
+      more: found.length > HITS,
+      stocks: shelf.stocks
+        .filter(({ name }) => name.includes(q))
+        .map(({ id, name }) => ({
+          available: 10,
+          inventoryId: id,
+          name,
+          owner: null,
+          stockState: "in",
+        })),
+      variants: found.slice(0, HITS),
+    };
+  };
+
   const page = (dish: ShelfDish, origin: string): Data<"product"> => {
     const url = `${origin}/photos/${dish.photo}`;
     const common = {
@@ -180,20 +320,26 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         category: null,
         categoryId: null,
         kind: "BUNDLE",
-        variants: dish.choices.map(({ id, price, stockState }) => ({
-          available: null,
-          choice: true,
-          fromPrice: { [storeId]: price },
-          id,
-          images: [],
-          names: { fr: dish.name },
-          prices: { [storeId]: price },
-          ready: null,
-          sku: null,
-          slots: [],
-          stockState,
-          value: {},
-        })),
+        variants: dish.choices.map(
+          ({ id, name, price, slots = [], stockState }) => ({
+            available: null,
+            choice: true,
+            fromPrice: { [storeId]: price },
+            id,
+            images: [],
+            names: { fr: name ?? dish.name },
+            prices: { [storeId]: price },
+            ready: null,
+            sku: null,
+            slots: slots.map((slot) => ({
+              id: slot.id,
+              options: slotOptions(slot),
+              quantity: slot.quantity,
+            })),
+            stockState,
+            value: {},
+          })
+        ),
       };
     }
     return {
@@ -233,21 +379,36 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
 
   function createDish(body: Body<"productCreate">): ShelfDish | null {
     const [text] = body.translations;
-    if (body.kind === "BUNDLE" || !text) {
+    if (!text) {
       return null;
     }
     const [image] = body.images ?? [];
     return {
-      categoryId: body.categoryId,
-      choices: body.variants.map(({ attributeValueIds, prices }) => ({
-        id: newId(),
-        price: prices[0]?.amount ?? 0,
-        stockState: "in",
-        values: valuesOf(attributeValueIds),
-      })),
+      ...(body.kind === "BUNDLE"
+        ? {
+            categoryId: null,
+            choices: body.variants.map(({ names, prices, slots }) => ({
+              id: newId(),
+              name: names[0]?.name,
+              price: prices[0]?.amount ?? 0,
+              slots: savedSlots(slots),
+              stockState: "in" as const,
+              values: [],
+            })),
+            kind: "BUNDLE",
+          }
+        : {
+            categoryId: body.categoryId,
+            choices: body.variants.map(({ attributeValueIds, prices }) => ({
+              id: newId(),
+              price: prices[0]?.amount ?? 0,
+              stockState: "in" as const,
+              values: valuesOf(attributeValueIds),
+            })),
+            kind: "SINGLE",
+          }),
       description: text.description,
       id: newId(),
-      kind: "SINGLE",
       name: text.name,
       photo: image && "file" in image ? upload(image.file) : null,
       status: body.status,
@@ -275,6 +436,14 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         return {
           ...choice,
           price: price?.amount ?? choice.price,
+          name:
+            (edit && "names" in edit && edit.names?.update?.[0]?.name) ||
+            choice.name,
+          ...(edit &&
+            "slots" in edit &&
+            edit.slots && {
+              slots: savedSlots(edit.slots),
+            }),
           values:
             edit && "attributeValueIds" in edit && edit.attributeValueIds
               ? valuesOf(edit.attributeValueIds)
@@ -318,6 +487,14 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         },
       });
     }
+    const status = body.status ?? dish.status;
+    const problem =
+      status !== "PUBLISHED" && dish.status === "PUBLISHED" && isServed(dish)
+        ? refused(409, "PRODUCT_IN_BUNDLE")
+        : menuProblem({ choices, status });
+    if (problem) {
+      return problem;
+    }
     const [text] = body.translations?.update ?? [];
     const [image] = [
       ...(body.images?.update ?? []),
@@ -331,7 +508,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
         image && "file" in image && image.file
           ? upload(image.file)
           : dish.photo,
-      status: body.status ?? dish.status,
+      status,
       version: dish.version + 1,
     });
     return Response.json(page(dish, origin));
@@ -537,8 +714,15 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
       if (!dish) {
         return refused(422, "validation");
       }
+      const problem = menuProblem(dish);
+      if (problem) {
+        return problem;
+      }
       shelf.dishes.push(dish);
       return Response.json(page(dish, origin));
+    }
+    if (id === "components") {
+      return Response.json(search(searchParams.get("q") ?? ""));
     }
     if (!id) {
       const skip = Number(searchParams.get("skip") ?? 0);

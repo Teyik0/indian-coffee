@@ -31,6 +31,8 @@ function DialogOverlay({
         className
       )}
       data-slot="dialog-overlay"
+      // Over a sheet too, which a nested dialog leaves lit otherwise.
+      forceRender
       {...props}
     />
   );
