@@ -24,7 +24,7 @@ const site = Bun.spawn(["./.furin/build/bun/server"], {
 
 async function answers() {
   try {
-    const { ok } = await fetch(`${origin}/robots.txt`);
+    const { ok } = await fetch(`${origin}/_furin/health/ready`);
     return ok;
   } catch {
     return false;
