@@ -487,6 +487,18 @@
   box-shadow: 0 1rem 3rem rgb(7 29 45 / 30%);
 }
 
+.madras-menu-item-preview > svg {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.25rem;
+  color: var(--paper);
+  background: rgb(7 29 45 / 70%);
+  border-radius: 999px;
+}
+
 @keyframes madras-menu-preview-in {
   from {
     opacity: 0;
@@ -499,7 +511,8 @@
   }
 }
 
-@media (hover: hover) {
+/* Some phones claim to hover, then keep it on after a tap. */
+@media (hover: hover) and (pointer: fine) {
   .madras-menu-item:hover .madras-menu-item-preview {
     display: block;
     animation: madras-menu-preview-in 220ms var(--ease-editorial) both;
@@ -512,19 +525,23 @@
   animation: madras-menu-preview-in 220ms var(--ease-editorial) both;
 }
 
+/* Opened by a tap, the photo closes with another one. */
+.madras-menu-item[data-preview-open="true"] .madras-menu-item-preview {
+  pointer-events: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .madras-menu-item-preview {
     animation: none !important;
   }
 }
 
-@media (hover: none) {
+@media (pointer: coarse) {
   .madras-menu-item-preview {
     right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    width: auto;
-    max-height: 35svh;
+    /* Above the bar with « Appeler ». */
+    bottom: 4.5rem;
+    width: 12rem;
   }
 }
 

@@ -1,6 +1,6 @@
 import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { DishChoices } from "../../../components/dish-choices";
 import { DishPhoto } from "../../../components/dish-photo";
 import { ChiliIcon } from "../../../components/tag-icons";
@@ -189,14 +189,31 @@ const DishList = ({ dishes }: { dishes: Dish[] }) => (
 
 function DishRow({ dish }: { dish: Dish }) {
   const [previewOpen, setPreviewOpen] = useState(false);
+  const row = useRef<HTMLElement>(null);
+
+  // Not on blur: Safari on iPhone never focuses a button that is tapped.
+  useEffect(() => {
+    if (!previewOpen) {
+      return;
+    }
+    const closeFromElsewhere = ({ target }: PointerEvent) => {
+      if (!(target instanceof Node && row.current?.contains(target))) {
+        setPreviewOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeFromElsewhere);
+    return () =>
+      document.removeEventListener("pointerdown", closeFromElsewhere);
+  }, [previewOpen]);
 
   return (
     <article
       className={cn(
         "madras-menu-item print-break-avoid relative -mx-3 border-t border-border px-3 py-5",
-        dish.soldOut && "opacity-70"
+        dish.soldOut && "opacity-70 data-[preview-open=true]:opacity-100"
       )}
       data-preview-open={previewOpen}
+      ref={row}
     >
       <div className="flex items-start justify-between gap-5">
         <div className="min-w-0">
@@ -243,7 +260,6 @@ function DishRow({ dish }: { dish: Dish }) {
           <button
             aria-label={`Afficher la photo de ${dish.name}`}
             className="madras-menu-item-image-trigger print-hidden absolute inset-0 cursor-pointer"
-            onBlur={() => setPreviewOpen(false)}
             onPointerUp={(event) => {
               if (event.pointerType !== "mouse") {
                 setPreviewOpen((open) => !open);
@@ -251,12 +267,20 @@ function DishRow({ dish }: { dish: Dish }) {
             }}
             type="button"
           />
-          <figure
-            aria-hidden="true"
+          <button
+            aria-label={`Fermer la photo de ${dish.name}`}
             className="madras-menu-item-preview print-hidden"
+            onClick={() => setPreviewOpen(false)}
+            tabIndex={-1}
+            type="button"
           >
-            <DishPhoto alt="" className="size-full" src={dish.imgMedium} />
-          </figure>
+            <DishPhoto
+              alt=""
+              className="size-full object-cover"
+              src={dish.imgMedium}
+            />
+            {previewOpen ? <XIcon aria-hidden="true" /> : null}
+          </button>
         </>
       ) : null}
     </article>
