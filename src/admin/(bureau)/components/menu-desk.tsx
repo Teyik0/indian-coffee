@@ -105,13 +105,12 @@ export function MenuDesk({
           />
         </InputGroup>
         <Tabs
-          className="max-w-full overflow-x-auto"
           onValueChange={(value: Filter) => setFilter(value)}
           value={filter}
         >
           <TabsList aria-label="Statut des plats">
             {FILTERS.map(({ label, value }) => (
-              <TabsTrigger className="px-3" key={value} value={value}>
+              <TabsTrigger className="px-2 sm:px-3" key={value} value={value}>
                 {label}
               </TabsTrigger>
             ))}
