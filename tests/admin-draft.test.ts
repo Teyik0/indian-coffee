@@ -127,8 +127,20 @@ test("a new dish needs every field", () => {
   ]);
 });
 
-const naan: MenuItem = { id: "naan", kind: "DISH", name: "Naan", online: true };
-const dosa: MenuItem = { id: "dosa", kind: "DISH", name: "Dosa", online: true };
+const naan: MenuItem = {
+  id: "naan",
+  kind: "DISH",
+  name: "Naan",
+  online: true,
+  photo: null,
+};
+const dosa: MenuItem = {
+  id: "dosa",
+  kind: "DISH",
+  name: "Dosa",
+  online: true,
+  photo: null,
+};
 const menu: DishSheet = {
   ...badji,
   choices: [

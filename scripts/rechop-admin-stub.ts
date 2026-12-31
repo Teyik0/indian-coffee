@@ -158,13 +158,14 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
 
   const component = (
     dish: ShelfDish,
-    choice: ShelfDish["choices"][number]
+    choice: ShelfDish["choices"][number],
+    origin: string
   ): Component => ({
     available: null,
     label: choice.values.length > 0 ? { fr: choice.values.join(" ") } : null,
     prices: { [storeId]: choice.price },
     productId: dish.id,
-    productImage: null,
+    productImage: dish.photo && `${origin}/photos/${dish.photo}`,
     productName: { fr: dish.name },
     productSlug: { fr: dish.name },
     productStatus: dish.status,
@@ -175,12 +176,14 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
   });
 
   /** Every choice of a dish that a set menu may hold. */
-  const components = () =>
+  const components = (origin: string) =>
     shelf.dishes
       .filter(({ kind, status }) => kind === "SINGLE" && status !== "ARCHIVED")
-      .flatMap((dish) => dish.choices.map((choice) => component(dish, choice)));
+      .flatMap((dish) =>
+        dish.choices.map((choice) => component(dish, choice, origin))
+      );
 
-  const slotOptions = ({ options }: ShelfSlot): SlotOption[] =>
+  const slotOptions = ({ options }: ShelfSlot, origin: string): SlotOption[] =>
     options.flatMap(({ id, surcharge }): SlotOption[] => {
       const surcharges = { [storeId]: surcharge };
       const stock = shelf.stocks.find((entry) => entry.id === id);
@@ -195,7 +198,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
           },
         ];
       }
-      return components()
+      return components(origin)
         .filter(({ variantId }) => variantId === id)
         .map((entry) => ({ ...entry, id, surcharges }));
     });
@@ -217,7 +220,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
     status,
   }: Pick<ShelfDish, "choices" | "status">) {
     const statuses = new Map<string, ShelfDish["status"]>([
-      ...components().map(
+      ...components("").map(
         ({ productStatus, variantId }) => [variantId, productStatus] as const
       ),
       ...shelf.stocks.map(({ id }) => [id, "PUBLISHED"] as const),
@@ -254,9 +257,9 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
           .some(({ id }) => choices.some((choice) => choice.id === id))
     );
 
-  const search = (q: string): Data<"components"> => {
+  const search = (q: string, origin: string): Data<"components"> => {
     const words = q.split(" ");
-    const found = components().filter(({ label, productName }) =>
+    const found = components(origin).filter(({ label, productName }) =>
       words.every((word) => `${productName.fr} ${label?.fr}`.includes(word))
     );
     return {
@@ -333,7 +336,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
             sku: null,
             slots: slots.map((slot) => ({
               id: slot.id,
-              options: slotOptions(slot),
+              options: slotOptions(slot, origin),
               quantity: slot.quantity,
             })),
             stockState,
@@ -722,7 +725,7 @@ export function createAdminStub(shelf: Shelf, storeId: string) {
       return Response.json(page(dish, origin));
     }
     if (id === "components") {
-      return Response.json(search(searchParams.get("q") ?? ""));
+      return Response.json(search(searchParams.get("q") ?? "", origin));
     }
     if (!id) {
       const skip = Number(searchParams.get("skip") ?? 0);

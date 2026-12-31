@@ -1,15 +1,10 @@
-import {
-  EllipsisIcon,
-  ImageIcon,
-  PencilIcon,
-  Trash2Icon,
-  Undo2Icon,
-} from "lucide-react";
+import { EllipsisIcon, PencilIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { useOptimistic, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { formatPrice } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
 import { RefusalAlert } from "../../components/refusal-alert";
+import { Thumbnail } from "../../components/thumbnail";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,23 +76,10 @@ function DishLine({
       <TableRow className="relative">
         <TableCell className="w-full max-w-0 py-2 pl-3 md:w-2/5">
           <div className="flex items-center gap-3">
-            {dish.photo ? (
-              <img
-                alt=""
-                className={cn(
-                  "size-10 shrink-0 rounded-md object-cover",
-                  !online && "opacity-55 grayscale"
-                )}
-                height={40}
-                loading="lazy"
-                src={dish.photo}
-                width={40}
-              />
-            ) : (
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground/60">
-                <ImageIcon className="size-4" />
-              </span>
-            )}
+            <Thumbnail
+              className={online ? undefined : "opacity-55 grayscale"}
+              photo={dish.photo}
+            />
             <span className="grid min-w-0">
               <button
                 className="truncate text-left font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"

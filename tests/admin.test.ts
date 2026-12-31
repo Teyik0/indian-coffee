@@ -397,8 +397,9 @@ test("the items of a menu are found by name, and only by a member", async () => 
   expect(await find("pichet rosé")).toMatchObject([
     { kind: "DISH", name: "Pichet de vin (25 cl rosé)", online: true },
   ]);
+  expect((await find("samossa"))[0]?.photo).toEndWith("starters/1.webp");
   expect(await find("glace")).toMatchObject([
-    { kind: "STOCK", name: "Boule de glace" },
+    { kind: "STOCK", name: "Boule de glace", photo: null },
   ]);
   const path = "/menus/articles?q=naan";
   expect((await send("GET", path, null, "")).status).toBe(401);

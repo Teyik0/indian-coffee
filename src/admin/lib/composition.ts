@@ -21,12 +21,13 @@ type Written = SlotWrite["options"][number];
 
 const dishItem = ({
   label,
+  productImage,
   productName,
   productStatus,
   variantId,
 }: Pick<
   Data<"components">["variants"][number],
-  "label" | "productName" | "productStatus" | "variantId"
+  "label" | "productImage" | "productName" | "productStatus" | "variantId"
 >): MenuItem => {
   const name = displayName(productName.fr ?? "");
   return {
@@ -34,6 +35,7 @@ const dishItem = ({
     kind: "DISH",
     name: label?.fr ? `${name} (${choiceLabel([label.fr])})` : name,
     online: productStatus === "PUBLISHED",
+    photo: productImage,
   };
 };
 
@@ -47,12 +49,14 @@ function itemOf(option: SavedOption): MenuItem {
         kind: "STOCK",
         name: displayName(option.inventoryName),
         online: true,
+        photo: null,
       }
     : {
         id: option.collectionId,
         kind: "COLLECTION",
         name: displayName(option.collectionName.fr ?? ""),
         online: true,
+        photo: null,
       };
 }
 
@@ -121,6 +125,7 @@ export async function findItems(
                   kind: "STOCK",
                   name: displayName(name),
                   online: true,
+                  photo: null,
                 })
               ),
           ],

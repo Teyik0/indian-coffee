@@ -31,6 +31,7 @@ export interface MenuItem {
   name: string;
   /** False for a draft: a menu that holds one cannot go online. */
   online: boolean;
+  photo: string | null;
 }
 
 /** A step of a set menu: always served with one item, picked among several. */

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
+import { Thumbnail } from "../../components/thumbnail";
 import type { Problems } from "../../lib/draft";
 import type { DraftSlot } from "../../lib/menu-draft";
 import {
@@ -91,6 +92,7 @@ function SlotFields({
         <ul className="divide-y">
           {items.map((item) => (
             <li className="flex items-center gap-2 py-1" key={item.id}>
+              <Thumbnail photo={item.photo} />
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="break-words">{item.name}</span>
                 {KINDS[item.kind] ? (

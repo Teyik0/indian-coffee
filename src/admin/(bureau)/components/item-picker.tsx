@@ -17,6 +17,7 @@ import {
   InputGroupInput,
 } from "../../../components/ui/input-group";
 import { RefusalAlert } from "../../components/refusal-alert";
+import { Thumbnail } from "../../components/thumbnail";
 import { Checkbox } from "../../components/ui/checkbox";
 import type { DraftSlot } from "../../lib/menu-draft";
 import type { FoundItems, MenuItem } from "../../lib/model";
@@ -44,6 +45,7 @@ const ItemList = ({
             checked={picked.some(({ id }) => id === item.id)}
             onCheckedChange={() => onToggle(item)}
           />
+          <Thumbnail photo={item.photo} />
           <span className="min-w-0 flex-1 break-words">{item.name}</span>
           {item.online ? null : <Badge variant="outline">Brouillon</Badge>}
           {item.kind === "STOCK" ? (
