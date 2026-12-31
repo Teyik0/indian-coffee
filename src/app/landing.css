@@ -79,6 +79,7 @@
     line-height: 1.1;
     color: var(--saffron);
     letter-spacing: -0.03em;
+    /* The town on one line: a hyphen must not break "Savigny-le-Temple". */
     white-space: nowrap;
   }
 }

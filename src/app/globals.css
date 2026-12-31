@@ -398,11 +398,12 @@
   letter-spacing: -0.06em;
 }
 
-.madras-page-hero-copy em,
-/* The town on one line: a hyphen must not break "Savigny-le-Temple". */
-  .madras-page-hero-copy
-  > h1
-  + p {
+.madras-page-hero-copy em {
+  font-weight: 390;
+  color: var(--saffron);
+}
+
+.madras-page-hero-copy > h1 + p {
   max-width: 35rem;
   margin-top: 2rem;
   font-size: var(--text-lead);
