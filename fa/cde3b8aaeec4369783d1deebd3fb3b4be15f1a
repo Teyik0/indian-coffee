@@ -1,0 +1,21 @@
+bun.lock
+  s_770a29e491cec9::t_b840ab4af750cc 11,360
+package.json
+  s_770a29e491cec9::t_36930222f1c47c 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "facde3b8aaeec4369783d1deebd3fb3b4be15f1a",
+  "prompts": {},
+  "sessions": {
+    "s_770a29e491cec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e0a1c79-5d0d-44eb-b526-2b4d5c692808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
