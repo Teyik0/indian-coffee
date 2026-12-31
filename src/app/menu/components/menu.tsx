@@ -116,7 +116,7 @@ export function Menu({ categories }: { categories: MenuCategory[] }) {
         </aside>
 
         <div className="min-w-0">
-          <div className="mb-10 flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-end md:justify-between">
+          <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="mb-2 eyebrow text-primary">La carte</p>
               <h2 className="font-display text-title">
