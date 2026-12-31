@@ -1,0 +1,609 @@
+/* The home page: everything is seen through the round mouth of the tandoor. */
+.madras-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  font-weight: 650;
+  color: var(--tamarind);
+  background: var(--saffron);
+  border-radius: 999px;
+  transition: background-color 180ms ease;
+
+  &:hover {
+    background: var(--paper);
+  }
+}
+
+.madras-text-link {
+  display: inline-block;
+  padding-block: 0.35rem 0.15rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--saffron);
+}
+
+.madras-pill:focus-visible,
+.madras-text-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.madras-big-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 6vw, 6rem);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+.madras-hero {
+  --dish: min(62vw, 118svh, 64rem);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: max(calc(100svh - 5rem), 38rem);
+  overflow: clip;
+  color: var(--paper);
+  background: var(--tamarind);
+}
+
+.madras-hero-copy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 90rem;
+  padding: 3rem 2rem;
+  margin-inline: auto;
+
+  & h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, min(8.6vw, 17svh), 8.4rem);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+  }
+
+  & h1,
+  & p {
+    max-width: 5.2em;
+  }
+
+  & p {
+    max-width: 27em;
+  }
+
+  & em {
+    display: block;
+    margin-top: 0.28em;
+    font-size: 0.5em;
+    line-height: 1.1;
+    color: var(--saffron);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+}
+
+.madras-hero-dish {
+  position: absolute;
+  top: 50%;
+  right: max(-9vw, calc(50vw - 52rem));
+  width: var(--dish);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #0c2739;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 14px #0d2a3d,
+    0 0 0 15px rgb(227 110 61 / 40%),
+    0 0 150px 10px rgb(227 110 61 / 22%);
+  transform: translateY(-50%);
+
+  & img,
+  & video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.madras-hero-status {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 3;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
+  color: var(--tamarind);
+  background: var(--paper);
+  border-radius: 999px;
+}
+
+.madras-hero-pause {
+  position: absolute;
+  right: 2rem;
+  bottom: 5.75rem;
+  z-index: 3;
+}
+
+/* Without scripts or with reduced motion: the gestures one after the other. */
+.madras-kitchen {
+  color: var(--paper);
+  background: var(--tamarind);
+}
+
+.madras-kitchen-title {
+  padding: 5rem 1.25rem 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+  line-height: 1.15;
+}
+
+.madras-kitchen ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 3rem 2rem;
+  padding: 2.5rem 1.25rem 5rem;
+}
+
+.madras-gesture-clip {
+  overflow: hidden;
+  border-radius: 50%;
+
+  & video {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+}
+
+.madras-gesture-verb {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+
+.madras-gesture-caption p {
+  margin-bottom: 0.6rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.madras-kitchen-ember,
+.madras-kitchen-ring,
+.madras-kitchen-steps,
+.madras-kitchen-pause {
+  display: none;
+}
+
+.madras-room {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 40rem;
+}
+
+.madras-room-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: linear-gradient(
+      80deg,
+      rgb(7 29 45 / 95%) 10%,
+      rgb(7 29 45 / 62%) 45%,
+      rgb(7 29 45 / 10%) 75%
+    );
+  }
+}
+
+.madras-room-story {
+  position: relative;
+  width: 100%;
+  max-width: 90rem;
+  padding: 4rem 2rem;
+  margin-inline: auto;
+
+  & h2 {
+    max-width: 12em;
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5vw, 4.75rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  & p {
+    max-width: 34em;
+    margin-block: 1.5rem 1rem;
+    font-size: 1.15rem;
+    color: rgb(244 234 215 / 88%);
+  }
+}
+
+.madras-plates {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr 1.05fr;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  margin-top: 4.5rem;
+
+  & li:nth-child(2) {
+    margin-top: 9rem;
+  }
+
+  & li:nth-child(3) {
+    margin-top: 2.5rem;
+  }
+}
+
+.madras-plate {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 40px 70px -40px rgb(7 29 45 / 60%);
+}
+
+.madras-craving {
+  max-width: 21em;
+  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.6vw, 4.5rem);
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+}
+
+.madras-bite {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline: 0.1em 0.2em;
+  vertical-align: -0.24em;
+  outline: 2px solid var(--saffron);
+  outline-offset: 3px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.madras-inline-link {
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--saffron);
+  text-underline-offset: 0.25em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .madras-room-photo::after {
+    background: linear-gradient(
+      rgb(7 29 45 / 40%),
+      transparent 22%,
+      rgb(7 29 45 / 96%) 66%
+    );
+  }
+
+  .madras-room-photo img {
+    object-position: 78% 50%;
+  }
+}
+
+@media (max-width: 767px) {
+  .madras-hero {
+    --dish: min(118vw, 34rem);
+
+    justify-content: flex-end;
+    min-height: max(calc(100svh - 8.6rem), 41rem);
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      content: "";
+      background: linear-gradient(
+        transparent 8%,
+        rgb(7 29 45 / 80%) 32%,
+        var(--tamarind) 56%
+      );
+    }
+  }
+
+  .madras-hero-copy {
+    padding: 0 1.25rem 5.5rem;
+
+    & h1 {
+      font-size: min(17.5vw, 7rem);
+    }
+
+    & .text-lead {
+      margin-top: 1rem;
+    }
+  }
+
+  .madras-hero-dish {
+    top: -7rem;
+    right: -38vw;
+    transform: none;
+  }
+
+  .madras-hero-status {
+    right: auto;
+    bottom: 1.5rem;
+    left: 1.25rem;
+  }
+
+  .madras-hero-pause {
+    right: 1.25rem;
+    bottom: 1.4rem;
+  }
+
+  .madras-room-story {
+    padding: 2rem 1.25rem;
+
+    & p {
+      font-size: 1.05rem;
+      line-height: 1.5;
+    }
+  }
+
+  .madras-plates {
+    grid-template-columns: 1fr;
+    gap: 2.75rem;
+    margin-top: 2.75rem;
+
+    & li:nth-child(n) {
+      margin-top: 0;
+    }
+
+    & li:nth-child(odd) .madras-plate {
+      width: 86%;
+    }
+
+    & li:nth-child(2) .madras-plate {
+      width: 72%;
+      margin-left: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .madras-kitchen {
+    /* One screen of scroll for each step of the scene, plus the screen itself. */
+    height: calc(var(--length) * 100svh + 100svh);
+  }
+
+  .madras-kitchen-pin {
+    --circle: min(72svh, 50vw);
+    --x: 64%;
+    --y: 50%;
+    --gutter: max(2rem, calc(50vw - 43rem));
+
+    position: sticky;
+    top: 5rem;
+    height: calc(100svh - 5rem);
+    overflow: clip;
+  }
+
+  .madras-kitchen-ember {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: radial-gradient(
+      circle at var(--x) var(--y),
+      #e36e3d 0,
+      rgb(165 63 28 / 53%) 34%,
+      transparent 62%
+    );
+    opacity: calc(var(--heat, 0.12) * 0.62);
+  }
+
+  .madras-kitchen-title {
+    position: absolute;
+    top: 2rem;
+    left: var(--gutter);
+    z-index: 5;
+    max-width: 11em;
+    padding: 0;
+  }
+
+  .madras-kitchen ol {
+    display: block;
+    padding: 0;
+  }
+
+  .madras-gesture-clip,
+  .madras-kitchen-ring {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: var(--circle);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%)
+      scale(calc(0.55 + 0.45 * var(--entered, 1)));
+  }
+
+  .madras-gesture-clip {
+    clip-path: circle(calc(var(--open) * 50%));
+  }
+
+  .madras-kitchen-ring {
+    display: block;
+    width: calc(var(--circle) + 3.25rem);
+    overflow: visible;
+    fill: none;
+    transform: translate(-50%, -50%) rotate(-90deg)
+      scale(calc(0.55 + 0.45 * var(--entered, 1)));
+
+    & circle {
+      stroke: rgb(244 234 215 / 22%);
+      stroke-width: 0.2;
+    }
+
+    & circle:last-child {
+      stroke: var(--saffron);
+      stroke-width: 0.8;
+      stroke-dasharray: var(--ring, 0) 2;
+    }
+  }
+
+  .madras-gesture-verb {
+    position: absolute;
+    top: var(--y);
+    left: var(--gutter);
+    z-index: 4;
+    padding: 0.05em 0.1em 0.2em 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: clamp(5rem, min(17.5vw, 34svh), 19rem);
+    line-height: 1;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-55%);
+
+    & span {
+      display: block;
+      transform: translateY(calc(var(--verb) * 130%));
+    }
+  }
+
+  .madras-gesture-caption {
+    position: absolute;
+    bottom: 2.5rem;
+    left: var(--gutter);
+    z-index: 5;
+    width: min(23em, 30vw);
+    opacity: var(--caption);
+  }
+
+  .madras-gesture[data-silent] .madras-gesture-caption {
+    visibility: hidden;
+  }
+
+  .madras-kitchen-steps {
+    position: absolute;
+    top: var(--y);
+    right: var(--gutter);
+    z-index: 6;
+    display: grid;
+    justify-items: end;
+    transform: translateY(-50%);
+
+    & button {
+      min-height: 2.75rem;
+      cursor: pointer;
+      transition: color 200ms ease;
+
+      &:hover {
+        color: var(--saffron);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--saffron);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .madras-kitchen-pause {
+    position: absolute;
+    top: calc(var(--y) + var(--circle) * 0.36);
+    left: calc(var(--x) + var(--circle) * 0.33);
+    z-index: 6;
+    display: grid;
+  }
+
+  .madras-room {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    visibility: hidden;
+    min-height: 0;
+    clip-path: circle(calc(var(--room, 0) * 90vmax) at var(--x) var(--y));
+  }
+
+  [data-room] > .madras-room {
+    visibility: visible;
+  }
+
+  .madras-room-photo img {
+    transform: scale(calc(1.25 - 0.25 * var(--room, 0)));
+  }
+
+  .madras-room-story {
+    opacity: var(--story, 0);
+    transform: translateY(calc((1 - var(--story, 0)) * 2.5rem));
+  }
+
+  @media (max-width: 1023px) {
+    .madras-kitchen-pin {
+      /* The bar with the phone number covers the bottom of the screen. */
+      --bar: 3.6rem;
+      --circle: min(84vw, 44svh);
+      --x: 50%;
+      --y: 41%;
+      --gutter: 1.25rem;
+
+      height: calc(100svh - 5rem - var(--bar));
+    }
+
+    .madras-kitchen {
+      height: calc(var(--length) * 90svh + 100svh);
+    }
+
+    .madras-kitchen-title {
+      top: 1rem;
+      max-width: none;
+    }
+
+    .madras-kitchen-ring {
+      width: calc(var(--circle) + 1.25rem);
+    }
+
+    .madras-gesture-verb {
+      top: calc(var(--y) + var(--circle) * 0.5);
+      font-size: min(25vw, 13rem);
+    }
+
+    .madras-gesture-caption {
+      right: var(--gutter);
+      bottom: 3.9rem;
+      width: auto;
+
+      & p {
+        margin-bottom: 0.3rem;
+        font-size: 1.1rem;
+      }
+    }
+
+    .madras-kitchen-steps {
+      top: auto;
+      bottom: 0.4rem;
+      left: var(--gutter);
+      display: flex;
+      justify-content: space-between;
+      transform: none;
+    }
+
+    .madras-kitchen-pause {
+      top: calc(var(--y) - var(--circle) * 0.5);
+      left: calc(var(--x) + var(--circle) * 0.32);
+    }
+  }
+}

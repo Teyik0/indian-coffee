@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@teyik0/furin/link";
 import { MenuIcon, PhoneIcon } from "lucide-react";
 import { useState } from "react";
+import { site } from "../content/site";
 import { telHref } from "../lib/format";
 import { cn } from "../lib/utils";
 import { CartLink } from "./cart-link";
@@ -51,7 +52,7 @@ export function SiteHeader({ phone }: { phone: string }) {
                 Indian Coffee
               </span>
               <span className="mt-1 hidden text-[0.62rem] tracking-[0.18em] text-paper/55 uppercase sm:block">
-                Maison depuis 2012
+                Maison depuis {site.openedIn}
               </span>
             </span>
           </Link>
@@ -98,7 +99,10 @@ function Navigation({ phone }: { phone: string }) {
 
       <div className="ml-auto flex items-center gap-3 md:ml-0">
         <a
-          className={cn(buttonVariants(), "hidden lg:inline-flex")}
+          className={cn(
+            buttonVariants(),
+            "hidden rounded-full px-4 lg:inline-flex"
+          )}
           href={telHref(phone)}
         >
           <PhoneIcon data-icon="inline-start" />
@@ -157,12 +161,18 @@ function Navigation({ phone }: { phone: string }) {
       </div>
 
       <div className="print-hidden fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-paper/15 bg-tamarind p-3 text-paper lg:hidden">
-        <a className={cn(buttonVariants(), "flex-1")} href={telHref(phone)}>
+        <a
+          className={cn(buttonVariants(), "flex-1 rounded-full")}
+          href={telHref(phone)}
+        >
           <PhoneIcon data-icon="inline-start" />
           Appeler
         </a>
         <Link
-          className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "flex-1 rounded-full"
+          )}
           to="/contact"
         >
           Nous trouver

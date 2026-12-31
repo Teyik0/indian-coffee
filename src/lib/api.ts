@@ -1,6 +1,7 @@
 import "@teyik0/furin/server-only";
 import type { Data, Problem, Route } from "@rechop/sdk";
 import { createRechop } from "@rechop/sdk";
+import { site } from "../content/site";
 import { env } from "./env";
 import { choiceLabel, displayName } from "./format";
 
@@ -9,7 +10,7 @@ export type Place = Data<"locations">[number];
 export type Seller = NonNullable<Data<"legal">["seller"]>;
 
 /** A dish as the list gives it: how many variants it has, but not which ones. */
-type ListedDish = Pick<
+export type ListedDish = Pick<
   Product,
   "description" | "id" | "imgMedium" | "name" | "priceMin" | "variantCount"
 > & { soldOut: boolean };
@@ -137,6 +138,19 @@ async function withChoices(dish: ListedDish): Promise<Dish> {
   return { ...dish, choices };
 }
 
+const allProducts = () =>
+  everyPage((page) =>
+    read(
+      "products",
+      rechop.products.list({
+        ...page,
+        locale: LOCALE,
+        sortBy: "createdAt",
+        sortDir: "asc",
+      })
+    )
+  );
+
 const detailed = async (
   category: MenuCategory<ListedDish>
 ): Promise<MenuCategory> => ({
@@ -159,17 +173,7 @@ export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
     everyPage((page) =>
       read("categories", rechop.categories.list({ ...page, locale: LOCALE }))
     ),
-    everyPage((page) =>
-      read(
-        "products",
-        rechop.products.list({
-          ...page,
-          locale: LOCALE,
-          sortBy: "createdAt",
-          sortDir: "asc",
-        })
-      )
-    ),
+    allProducts(),
   ]);
   const menu = categories.map(({ id, name }) => ({
     dishes: products.filter(({ categoryId }) => categoryId === id).map(dishOf),
@@ -189,12 +193,18 @@ export async function getCategories(): Promise<MenuCategory<ListedDish>[]> {
   return menu.filter(({ dishes }) => dishes.length > 0);
 }
 
-export async function getSignatures() {
-  const products = await read(
+export async function getSignatures(): Promise<ListedDish[]> {
+  const chosen = await read(
     "products",
     rechop.products.list({ collection: SIGNATURES, locale: LOCALE, take: 3 })
   );
-  return Promise.all(products.map(dishOf).map(withChoices));
+  if (chosen.length > 0) {
+    return chosen.map(dishOf);
+  }
+  const products = await allProducts();
+  return site.signatures.flatMap((wanted) =>
+    products.filter(({ slug }) => slug === wanted).map(dishOf)
+  );
 }
 
 /** The photos of the restaurant, in the order it gave them in Rechop. */
