@@ -123,7 +123,7 @@ bun run build && bun run smoke   # the compiled server, against the stand-in
 
 ## Deploy
 
-The site runs on the server of Rechop, at <https://nouveau.indiancoffee.fr> until it replaces the current `indiancoffee.fr`. `.github/workflows/deploy.yaml` builds each push to `test-rebuild-with-furin`, tests it, packs it (`scripts/pack.sh`) and sends it through the Cloudflare Tunnel of that server. It does nothing until the repository variable `SERVER_HOST_KEY` exists.
+The site runs on the server of Rechop, at <https://nouveau.indiancoffee.fr> until it replaces the current `indiancoffee.fr`. It is deployed from `Teyik0/rechop-restaurants`, no longer from here: a push to this repository changes nothing online.
 
 | GitHub                              | Names                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
