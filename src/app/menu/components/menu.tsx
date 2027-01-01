@@ -1,5 +1,5 @@
 import { Link } from "@teyik0/furin/link";
-import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { DishChoices } from "../../../components/dish-choices";
@@ -241,45 +241,47 @@ function DishRow({ dish }: { dish: Dish }) {
       data-preview-open={previewOpen}
       ref={row}
     >
-      <div className="flex items-start justify-between gap-5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold">{dish.name}</h3>
-            {dish.spicy ? (
-              <Badge className="gap-1 bg-destructive/10 text-destructive">
-                <ChiliIcon className="size-3.5" />
-                Pimenté
-              </Badge>
-            ) : null}
-            {dish.imgMedium ? (
-              <Badge
-                className="gap-1 border-primary/25 text-primary"
-                variant="outline"
-              >
-                <ImageIcon aria-hidden="true" className="size-3" />
-                Photo
-              </Badge>
-            ) : null}
-            {dish.soldOut ? (
-              <Badge variant="destructive">Indisponible</Badge>
+      <div className="flex items-start gap-4">
+        {dish.imgMedium ? (
+          <DishPhoto
+            alt=""
+            className="print-hidden size-16 shrink-0 rounded-lg sm:size-20"
+            src={dish.imgMedium}
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-semibold">{dish.name}</h3>
+                {dish.spicy ? (
+                  <Badge className="gap-1 bg-destructive/10 text-destructive">
+                    <ChiliIcon className="size-3.5" />
+                    Pimenté
+                  </Badge>
+                ) : null}
+                {dish.soldOut ? (
+                  <Badge variant="destructive">Indisponible</Badge>
+                ) : null}
+              </div>
+              {dish.description ? (
+                <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+                  {dish.description}
+                </p>
+              ) : null}
+            </div>
+            {dish.choices.length === 0 && dish.priceMin !== null ? (
+              <p className="shrink-0 text-right numeric font-semibold whitespace-nowrap">
+                {formatPrice(dish.priceMin)}
+              </p>
             ) : null}
           </div>
-          {dish.description ? (
-            <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
-              {dish.description}
-            </p>
-          ) : null}
+          <DishChoices choices={dish.choices} dishName={dish.name} />
+          <DishAllergens dish={dish} />
+          <div className="print-hidden relative z-10 mt-3 empty:hidden">
+            <AddDish dish={dish} />
+          </div>
         </div>
-        {dish.choices.length === 0 && dish.priceMin !== null ? (
-          <p className="shrink-0 text-right numeric font-semibold whitespace-nowrap">
-            {formatPrice(dish.priceMin)}
-          </p>
-        ) : null}
-      </div>
-      <DishChoices choices={dish.choices} dishName={dish.name} />
-      <DishAllergens dish={dish} />
-      <div className="print-hidden relative z-10 mt-3 empty:hidden">
-        <AddDish dish={dish} />
       </div>
       {dish.imgMedium ? (
         <>
