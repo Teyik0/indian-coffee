@@ -70,16 +70,22 @@ declare module "@teyik0/furin/routes" {
       parent: typeof import("./src/app/layout").route;
       pathParams: {};
     };
+    "/menu": {
+      kind: "layout";
+      pattern: "/menu";
+      parent: typeof import("./src/app/layout").route;
+      pathParams: {};
+    };
     "/menu/": {
       kind: "page";
       pattern: "/menu";
-      parent: typeof import("./src/app/layout").route;
+      parent: typeof import("./src/app/menu/layout").route;
       pathParams: {};
     };
     "/menu/$slug/": {
       kind: "page";
       pattern: "/menu/:slug";
-      parent: typeof import("./src/app/layout").route;
+      parent: typeof import("./src/app/menu/layout").route;
       pathParams: { slug: string };
     };
     "/merci/": {

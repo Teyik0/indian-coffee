@@ -432,20 +432,6 @@
   object-fit: cover;
 }
 
-.madras-page-hero-compact .madras-page-hero-inner {
-  display: block;
-  min-height: auto;
-}
-
-.madras-page-hero-compact .madras-page-hero-copy {
-  max-width: 70rem;
-}
-
-.madras-page-hero-compact .madras-page-hero-copy h1 {
-  max-width: 14ch;
-  font-size: clamp(3rem, 5.5vw, 5.5rem);
-}
-
 .madras-menu {
   background: rgb(244 234 215 / 88%);
 }

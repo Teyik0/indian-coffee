@@ -77,7 +77,12 @@ const PAGES: [path: string, ...texts: string[]][] = [
   ],
   ["/menu", "Samossa viande", '"name":"Crevettes 3 pièces","price":"7.50"'],
   ["/menu/", "La carte"],
-  ["/menu/entrees", "Gambas tandoori", 'href="/menu/plats-vegetariens#carte"'],
+  [
+    "/menu/entrees",
+    "au fil des saisons.",
+    "Gambas tandoori",
+    'href="/menu/plats-vegetariens#carte"',
+  ],
   ["/menu/plats-vegetariens", "Thali"],
   ["/menu/boissons", "Rouge 62,5 cl"],
   ["/menu/menus", "Menu indian coffee"],

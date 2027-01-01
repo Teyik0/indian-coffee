@@ -1,5 +1,4 @@
 import { defineRoute, notFound } from "@teyik0/furin";
-import { Link } from "@teyik0/furin/link";
 import { t } from "elysia";
 import { getMenu } from "../../../lib/api";
 import { pageHead } from "../../../lib/head";
@@ -39,37 +38,5 @@ export const route = defineRoute("/menu/$slug/")
     ],
   }))
   .page(({ categories, category }) => (
-    <>
-      <CategoryHero title={category.name} />
-      <Menu categories={categories} slug={category.slug} />
-    </>
+    <Menu categories={categories} slug={category.slug} />
   ));
-
-function CategoryHero({ title }: { title: string }) {
-  return (
-    <section className="madras-page-hero madras-page-hero-compact grain">
-      <div className="madras-page-hero-inner">
-        <div className="madras-page-hero-copy">
-          <nav aria-label="Fil d’Ariane" className="mb-6">
-            <ol className="flex flex-wrap items-center gap-2 text-sm text-paper/70">
-              <li>
-                <Link className="hover:text-saffron" to="/">
-                  Accueil
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li>
-                <Link className="hover:text-saffron" to="/menu">
-                  La carte
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li aria-current="page">{title}</li>
-            </ol>
-          </nav>
-          <h1>{title}</h1>
-        </div>
-      </div>
-    </section>
-  );
-}
