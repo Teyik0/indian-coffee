@@ -1,0 +1,27 @@
+furin-env.d.ts
+  s_2be0f425a2cfb2::t_002470af428e26 73-78,82,88
+scripts/smoke.ts
+  s_2be0f425a2cfb2::t_8d20cc93d8f63a 80-85
+src/app/menu/[slug]/page.tsx
+  s_2be0f425a2cfb2::t_342b411bd014c0 41
+src/app/menu/layout.tsx
+  s_2be0f425a2cfb2::t_9f334974ec60cd 1-27
+src/app/menu/page.tsx
+  s_2be0f425a2cfb2::t_47098c067915f1 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c22990d501881c28f564fe08927cb9e67875cb8b",
+  "prompts": {},
+  "sessions": {
+    "s_2be0f425a2cfb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0153c0d7-8cda-465a-8969-a094ef77b98d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "teyik0 <teyik0.fr@icloud.com>"
+    }
+  }
+}
